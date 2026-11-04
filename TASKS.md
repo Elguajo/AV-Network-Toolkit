@@ -1,5 +1,21 @@
 # Traceable task backlog
 
+## Integrated terminal / unified network workspace — 2026-11-04
+
+[Proposed scope, dependencies and acceptance matrix](docs/spec/TERMINAL_IMPLEMENTATION_PLAN.md), [source research](docs/architecture/TERMINAL_RESEARCH.md). ADR-064 authorizes planning only; Phase 07 AWAITING_REVIEW and the original 49 numbered task IDs remain unchanged. Future checkpoints below are proposals, not implementation authorization.
+
+- [x] **TERM-00** — Prepare a reviewable integrated-terminal plan informed by the current code and Tabby. **AC:** verified source references, unified-workspace scope, alternatives, security/lifecycle/data/delivery contract, ordered tasks and verification, independent bounded review, planning checks and handoff. **State:** PLAN_PREPARED / OWNER_REVIEW_PENDING — baseline b3b9b4d; one independent review/three P2 contract gaps reconciled; 1127 planning links/12 tooling/whitespace PASS. Containing commit: `git log -1 --format=%H -- docs/spec/TERMINAL_IMPLEMENTATION_PLAN.md`; product/schema/dependencies unchanged. Completes preparation only, not plan acceptance or implementation.
+- [ ] **TERM-01** — Isolated renderer/transport feasibility and go/no-go. **State:** PROPOSED / NOT_STARTED; owner review first. Prove offline packaging, supported public SSH source-bind/trust/auth/cancel APIs, pinned dependencies, resource/focus baseline and Runtime size/support cost.
+- [ ] **TERM-02** — Core sessions and secure renderer/bridge. **State:** PROPOSED / NOT_STARTED; fake-stream lifecycle, ACK/backpressure, limits, malicious output/messages, crash and cleanup acceptance.
+- [ ] **TERM-03** — Raw TCP Quick Connect. **State:** PROPOSED / NOT_STARTED; text/HEX/line-ending semantics, partial IO, source identity and no fallback.
+- [ ] **TERM-04** — Serial/COM Quick Connect. **State:** PROPOSED / NOT_STARTED; explicit port/settings, busy/unplug/flow control/overrun and disposal; no hardware action implied.
+- [ ] **TERM-05** — SSH-2, local host trust and session-only manual auth. **State:** PROPOSED / NOT_STARTED; before-auth key verification, same-IP project isolation, corruption/conflicts, cancellation and source-bind proof.
+- [ ] **TERM-06** — Telnet Quick Connect. **State:** PROPOSED / NOT_STARTED; incremental IAC/negotiation tests and explicit unencrypted warning; no silent Raw fallback.
+- [ ] **TERM-07** — Review v3 and implement saved connections only after contract acceptance. **State:** PROPOSED / NOT_STARTED; terminal-only records, v1/v2 preservation/create-new transition, references/password consent/atomic-save regressions.
+- [ ] **TERM-08** — Product entry points and tray/apply/update lifecycle integration. **State:** PROPOSED / NOT_STARTED; no implicit IO, immutable session context, all mutation-entry/race and close/exit/update checks.
+- [ ] **TERM-09** — Safe regressions and separately authorized native acceptance. **State:** PROPOSED / NOT_STARTED; unit/build/tooling/WPF/security plus isolated network/COM/packet capture/Narrator/DPI with explicit authorization.
+- [ ] **TERM-10** — Same-source offline installer/ZIP and release readiness. **State:** PROPOSED / NOT_STARTED; clean-client runtime/install/upgrade/retention/hash/notices evidence; publication remains separately authorized.
+
 ## Latest Preview corrected-package publication — 2026-11-04
 
 - [x] **REL-10** — Push completed main and replace the latest 1.1.7 Preview packages/body/source at the owner's request. **AC:** verified original backup; exact-source local/hosted checks; guarded v1.1.7-only tag/four-asset/body replacement; public hashes/CI bytes/EXE; older releases/tags preserved; redownload notice. **State:** VERIFIED_PUBLISHED / ADR-063 — source bd311e3, workflow 41846691919 SUCCESS, 1017 local/hosted unit/12 tooling/192 WPF captures and all required hosted package gates PASS. Four public files independently verified; five older releases/tags unchanged. [Review](docs/testing/RELEASE_1.1.7_REUPLOAD_REVIEW.md), [structured evidence](docs/testing/evidence/republished-v1.1.7.json). No phase/native/production-trust advancement.
