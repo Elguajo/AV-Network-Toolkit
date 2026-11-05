@@ -1,11 +1,10 @@
 using System.ComponentModel;
-using System.Net;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using NetworkProfileManager.Helpers;
 using NetworkProfileManager.Models;
-using NetworkProfileManager.ViewModels;
+using NetworkProfileManager.Services;
 
 namespace NetworkProfileManager.Views
 {
@@ -103,32 +102,32 @@ namespace NetworkProfileManager.Views
         public string IpAddress
         {
             get => _ipAddress;
-            set { _ipAddress = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsValid)); }
+            set { _ipAddress = value; FieldsChanged(); }
         }
         public string SubnetMask
         {
             get => _subnetMask;
-            set { _subnetMask = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsValid)); }
+            set { _subnetMask = value; FieldsChanged(); }
         }
         public string Gateway
         {
             get => _gateway;
-            set { _gateway = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsValid)); }
+            set { _gateway = value; FieldsChanged(); }
         }
         public string PrimaryDns
         {
             get => _primaryDns;
-            set { _primaryDns = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsValid)); }
+            set { _primaryDns = value; FieldsChanged(); }
         }
         public string SecondaryDns
         {
             get => _secondaryDns;
-            set { _secondaryDns = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsValid)); }
+            set { _secondaryDns = value; FieldsChanged(); }
         }
         public bool IsDhcp
         {
             get => _isDhcp;
-            set { _isDhcp = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsStatic)); OnPropertyChanged(nameof(IsValid)); }
+            set { _isDhcp = value; FieldsChanged(); }
         }
         public bool IsStatic
         {
@@ -141,12 +140,8 @@ namespace NetworkProfileManager.Views
             get
             {
                 if (string.IsNullOrWhiteSpace(Name)) return false;
-                if (IsDhcp) return true;
-                return AdapterViewModel.IsCanonicalIp(IpAddress)
-                    && AdapterViewModel.IsCanonicalIp(SubnetMask)
-                    && (string.IsNullOrEmpty(Gateway)      || AdapterViewModel.IsCanonicalIp(Gateway))
-                    && (string.IsNullOrEmpty(PrimaryDns)   || AdapterViewModel.IsCanonicalIp(PrimaryDns))
-                    && (string.IsNullOrEmpty(SecondaryDns) || AdapterViewModel.IsCanonicalIp(SecondaryDns));
+                return LocalProfileValidation.IsValid(Profile)
+                    && this[nameof(SubnetMask)].Length == 0;
             }
         }
 
@@ -163,30 +158,25 @@ namespace NetworkProfileManager.Views
                             : "";
                     case nameof(IpAddress):
                         if (IsDhcp || (string.IsNullOrEmpty(IpAddress) && !_showRequired)) return "";
-                        return AdapterViewModel.IsCanonicalIp(IpAddress)
-                            ? "" : Loc.Get("Validation.InvalidIp", "Geçersiz IP");
+                        return LocalProfileValidation.Error(Profile, nameof(IpProfile.IpAddress));
                     case nameof(SubnetMask):
-                        if (IsDhcp) return "";
-                        return AdapterViewModel.IsCanonicalIp(SubnetMask)
-                            ? "" : Loc.Get("Validation.InvalidSubnet", "Geçersiz subnet");
+                        return LocalProfileValidation.Error(Profile, nameof(IpProfile.SubnetMask));
                     case nameof(Gateway):
-                        if (IsDhcp || string.IsNullOrEmpty(Gateway)) return "";
-                        return AdapterViewModel.IsCanonicalIp(Gateway)
-                            ? "" : Loc.Get("Validation.InvalidGateway", "Geçersiz gateway");
+                        return LocalProfileValidation.Error(Profile, nameof(IpProfile.Gateway));
                     case nameof(PrimaryDns):
-                        if (IsDhcp || string.IsNullOrEmpty(PrimaryDns)) return "";
-                        return AdapterViewModel.IsCanonicalIp(PrimaryDns)
-                            ? "" : Loc.Get("Validation.InvalidDns", "Geçersiz DNS");
+                        return LocalProfileValidation.Error(Profile, nameof(IpProfile.PrimaryDns));
                     case nameof(SecondaryDns):
-                        if (IsDhcp || string.IsNullOrEmpty(SecondaryDns)) return "";
-                        return AdapterViewModel.IsCanonicalIp(SecondaryDns)
-                            ? "" : Loc.Get("Validation.InvalidDns", "Geçersiz DNS");
+                        return LocalProfileValidation.Error(Profile, nameof(IpProfile.SecondaryDns));
                 }
                 return "";
             }
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
+        private IpProfile Profile => new() { IsDhcp = IsDhcp, IpAddress = IpAddress, SubnetMask = SubnetMask,
+            Gateway = Gateway, PrimaryDns = PrimaryDns, SecondaryDns = SecondaryDns };
+        // IP/mask/gateway and primary/secondary DNS errors depend on each other.
+        private void FieldsChanged() => OnPropertyChanged(string.Empty);
         void OnPropertyChanged([CallerMemberName] string? n = null)
             => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
     }

@@ -150,7 +150,9 @@ internal static class ProjectApplyPolicy
     {
         ValidateIntent(desired, recovery);
         ValidateSnapshot(SourceConfiguration(snapshot), allowTransient: recovery,
-            allowLinkLocal: recovery || desired.Mode is "link-local" or "dhcp", restoringDhcp: recovery && desired.Mode == "dhcp",
+            // A classified manual Link-Local source is restorable regardless of
+            // the destination. All origin/persistence/route checks still apply.
+            allowLinkLocal: true, restoringDhcp: recovery && desired.Mode == "dhcp",
             allowDhcpWithoutLease: desired.Mode is "static" or "dhcp", allowOffline: desired.Mode is "static" or "dhcp");
         if (!recovery && desired.DnsMode == "none" && snapshot.DnsServers.Length != 0)
             throw new InvalidOperationException("Empty profile DNS cannot clear existing servers.");
@@ -266,7 +268,7 @@ internal static class ProjectApplyPolicy
         }
         return false;
     }
-    private static bool HostInSubnet(string host, string address, int prefix)
+    internal static bool HostInSubnet(string host, string address, int prefix)
     {
         uint Number(string value) => BinaryPrimitives.ReadUInt32BigEndian(IPAddress.Parse(value).GetAddressBytes());
         uint mask = uint.MaxValue << (32 - prefix), candidate = Number(host), network = Number(address) & mask;

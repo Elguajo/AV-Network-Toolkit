@@ -1,0 +1,126 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using NetworkProfileManager;
+using NetworkProfileManager.Helpers;
+using NetworkProfileManager.Models;
+using NetworkProfileManager.Services;
+using NetworkProfileManager.ViewModels;
+using NetworkProfileManager.Views;
+
+internal static partial class Program
+{
+    private static void CheckProfileFollowup(string output)
+    {
+        foreach (var theme in new[] { "Dark", "Light" })
+        foreach (var minimum in new[] { false, true })
+        {
+            ApplyRenderTheme(theme);
+            var suffix = $"{theme}-{(minimum ? "minimum" : "normal")}";
+            foreach (var kind in new[] { "mask", "gateway", "secondary-only", "duplicate-dns", "network" })
+            {
+                var dialog = new AddProfileDialog(new IpProfile { Name = "Equipment network", IpAddress = "192.0.2.20", SubnetMask = "255.255.255.0" })
+                { Width = minimum ? 380 : 440, Height = minimum ? 400 : 560 };
+                try
+                {
+                    dialog.Show(); Pump();
+                    var vm = (DialogViewModel)dialog.DataContext;
+                    var field = kind switch
+                    {
+                        "mask" => nameof(vm.SubnetMask), "gateway" => nameof(vm.Gateway),
+                        "secondary-only" => nameof(vm.PrimaryDns), "duplicate-dns" => nameof(vm.SecondaryDns), _ => nameof(vm.IpAddress)
+                    };
+                    switch (kind)
+                    {
+                        case "mask": vm.SubnetMask = "255.0.255.0"; break;
+                        case "gateway": vm.Gateway = "198.51.100.1"; break;
+                        case "secondary-only": vm.SecondaryDns = "192.0.2.54"; break;
+                        case "duplicate-dns": vm.PrimaryDns = vm.SecondaryDns = "192.0.2.53"; break;
+                        default: vm.IpAddress = "192.0.2.0"; break;
+                    }
+                    Pump();
+                    var text = BoundTextBox(dialog, field);
+                    if (vm.IsValid || !Validation.GetHasError(text) || vm[field].Length == 0)
+                        throw new Exception("Local profile error is not attached to its field: " + kind);
+                    text.BringIntoView(); Pump();
+                    var save = Descendants(dialog).OfType<Wpf.Ui.Controls.Button>().Single(b => b.IsDefault);
+                    AssertDialogActionVisible(dialog, save);
+                    Capture(dialog, Path.Combine(output, $"profile-field-{kind}-{suffix}.png"));
+                    switch (kind)
+                    {
+                        case "mask": vm.SubnetMask = "255.255.255.0"; break;
+                        case "gateway": vm.Gateway = "192.0.2.1"; break;
+                        case "secondary-only": vm.PrimaryDns = "192.0.2.53"; break;
+                        case "duplicate-dns": vm.SecondaryDns = "192.0.2.54"; break;
+                        default: vm.IpAddress = "192.0.2.20"; break;
+                    }
+                    Pump();
+                    if (!vm.IsValid || Validation.GetHasError(text)) throw new Exception("Corrected profile error did not clear: " + kind);
+                }
+                finally { dialog.Close(); Pump(); }
+            }
+
+            AppPaths.OverrideDataDirectory(Path.Combine(output, "manual-fixture-" + suffix));
+            MainViewModel? main = null; MainWindow? window = null;
+            try
+            {
+                main = new MainViewModel(() => [new() { Id = "11111111-1111-4111-8111-111111111111", Name = "Ethernet fixture",
+                    CurrentIp = "192.0.2.20", CurrentSubnet = "255.255.255.0", IsConnected = true }]);
+                window = new MainWindow(main, new ProjectViewModel(new FakeDialogs(), new FakeBrowser()), (_, _, _) => throw new Exception("Unexpected apply"))
+                { Width = minimum ? 760 : 1200, Height = minimum ? 520 : 850 };
+                window.Show(); Pump();
+                var expander = Descendants(window).OfType<Expander>().Single(e => e.Header?.ToString() == Loc.Get("Workspace.Manual"));
+                expander.IsExpanded = true; Pump();
+                var primary = BoundTextBox(window, "SelectedAdapter.EditPrimaryDns");
+                var secondary = BoundTextBox(window, "SelectedAdapter.EditSecondaryDns");
+                SetText(primary, "not-an-ip");
+                if (main.ApplyCommand.CanExecute(null) || !Validation.GetHasError(primary)) throw new Exception("Manual DNS did not disable Apply or show its error.");
+                primary.BringIntoView(); Pump();
+                Capture(window, Path.Combine(output, $"manual-invalid-dns-{suffix}.png"));
+                SetText(primary, "192.0.2.53"); SetText(secondary, "192.0.2.53");
+                if (main.ApplyCommand.CanExecute(null) || !Validation.GetHasError(secondary) || Validation.GetHasError(primary))
+                    throw new Exception("Cross-field duplicate DNS validation is stale.");
+                secondary.BringIntoView(); Pump();
+                Capture(window, Path.Combine(output, $"manual-duplicate-dns-{suffix}.png"));
+                SetText(primary, "");
+                if (!Validation.GetHasError(primary)) throw new Exception("Secondary-only DNS has no primary field guidance.");
+                Capture(window, Path.Combine(output, $"manual-secondary-only-{suffix}.png"));
+                main.SelectedAdapter!.EditIsDhcp = true; Pump();
+                if (!main.ApplyCommand.CanExecute(null) || Validation.GetHasError(primary) || Validation.GetHasError(secondary))
+                    throw new Exception("DHCP retained disabled static DNS errors.");
+                main.SelectedAdapter.EditIsDhcp = false; SetText(primary, "192.0.2.54");
+                if (!main.ApplyCommand.CanExecute(null) || Validation.GetHasError(primary) || Validation.GetHasError(secondary))
+                    throw new Exception("Corrected manual DNS did not restore Apply.");
+            }
+            finally { window?.Close(); main?.Diagnostics.Dispose(); AppPaths.OverrideDataDirectory(null); Pump(); }
+
+            var f = new ApplyFixture { Consent = true, Fail = false, FinishFails = true };
+            var profile = new ProjectProfile { Name = "Equipment network", Mode = "static", Ipv4 = new()
+                { Address = "192.0.2.20", PrefixLength = 24, Dns = new() { Mode = "leave-unchanged" } } };
+            var vmRecovery = new ProjectApplyViewModel(profile, null, f, f, f,
+                _ => Task.FromResult<IReadOnlyList<ApplyAdapterIdentity>>([f.Snapshot.Identity]),
+                () => Array.Empty<ProjectApplyRequest>(), f, verificationAttempts: 1);
+            var recovery = new ProjectApplyWindow(vmRecovery) { Width = minimum ? 620 : 760, Height = minimum ? 520 : 760 };
+            try
+            {
+                recovery.Show(); Pump(); vmRecovery.RefreshAsync().GetAwaiter().GetResult(); vmRecovery.SelectedAdapter = vmRecovery.Adapters.Single();
+                vmRecovery.ReviewAsync(false).GetAwaiter().GetResult(); vmRecovery.ApplyAsync().GetAwaiter().GetResult();
+                vmRecovery.ReviewAsync(true).GetAwaiter().GetResult(); vmRecovery.ApplyAsync().GetAwaiter().GetResult(); Pump();
+                var feedback = (TextBlock)recovery.FindName("ApplyFeedback");
+                if (!feedback.Text.Contains(Loc.Get("Apply.Recovered")) || !feedback.Text.Contains(Loc.Get("Apply.JournalWarning")) || f.Opened != 0)
+                    throw new Exception("Verified recovery lost final journal warning or opened a browser.");
+                AssertDialogActionVisible(recovery, feedback);
+                Capture(recovery, Path.Combine(output, $"recovery-journal-warning-{suffix}.png"));
+            }
+            finally { recovery.Close(); Pump(); }
+        }
+    }
+
+    private static System.Windows.Controls.TextBox BoundTextBox(DependencyObject root, string path) =>
+        Descendants(root).OfType<System.Windows.Controls.TextBox>().Single(t =>
+            BindingOperations.GetBinding(t, System.Windows.Controls.TextBox.TextProperty)?.Path.Path == path);
+
+    private static void SetText(System.Windows.Controls.TextBox text, string value)
+    { text.Text = value; text.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)!.UpdateSource(); Pump(); }
+}

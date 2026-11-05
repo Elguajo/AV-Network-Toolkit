@@ -1,5 +1,7 @@
 # Profile workflow audit and disconnected configuration — 2026-11-02
 
+2026-11-05 follow-up: SWITCH-04–07 below are historical audit findings, now corrected with [local regression/evidence](PROFILE_FOLLOWUP_REVIEW.md) under ADR-065. Native/owner/phase acceptance remains pending; earlier failed runs and audit reproductions are preserved below.
+
 Fork https://github.com/Elguajo/AV-Network-Toolkit, main, initially clean `3085ec67728f4011bd48365fc251967097926d50`. Owner requested finding further practical refusals after SWITCH-01/02, then explicitly required configuration while the cable is unplugged. Phase 07 remains AWAITING_REVIEW. Review workflow: code-review; scoped policy correction: debugging. No phase acceptance, native mutation or publication.
 
 ## Confirmed findings

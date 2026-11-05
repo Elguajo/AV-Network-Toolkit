@@ -134,6 +134,8 @@ namespace NetworkProfileManager.ViewModels
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(EditIsStatic));
                 OnPropertyChanged(nameof(IsEditValid));
+                OnPropertyChanged(nameof(EditPrimaryDns));
+                OnPropertyChanged(nameof(EditSecondaryDns));
             }
         }
 
@@ -146,13 +148,21 @@ namespace NetworkProfileManager.ViewModels
         public string EditPrimaryDns
         {
             get => _editPrimaryDns;
-            set { _editPrimaryDns = value; OnPropertyChanged(); }
+            set { _editPrimaryDns = value; DnsChanged(); }
         }
 
         public string EditSecondaryDns
         {
             get => _editSecondaryDns;
-            set { _editSecondaryDns = value; OnPropertyChanged(); }
+            set { _editSecondaryDns = value; DnsChanged(); }
+        }
+
+        private void DnsChanged()
+        {
+            OnPropertyChanged(nameof(EditPrimaryDns));
+            OnPropertyChanged(nameof(EditSecondaryDns));
+            OnPropertyChanged(nameof(IsEditValid));
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         }
 
         // ── Ping ────────────────────────────────────────────────────
@@ -188,7 +198,8 @@ namespace NetworkProfileManager.ViewModels
                 if (EditIsDhcp) return true;
                 return IsCanonicalIp(EditIp)
                     && IsCanonicalIp(EditSubnet)
-                    && (string.IsNullOrEmpty(EditGateway) || IsCanonicalIp(EditGateway));
+                    && (string.IsNullOrEmpty(EditGateway) || IsCanonicalIp(EditGateway))
+                    && this[nameof(EditPrimaryDns)].Length == 0 && this[nameof(EditSecondaryDns)].Length == 0;
             }
         }
 
@@ -215,6 +226,10 @@ namespace NetworkProfileManager.ViewModels
                         return IsCanonicalIp(EditGateway)
                             ? ""
                             : Helpers.Loc.Get("Validation.InvalidGateway", "Geçersiz gateway");
+                    case nameof(EditPrimaryDns):
+                        return LocalProfileValidation.DnsError(EditPrimaryDns, EditSecondaryDns, secondary: false);
+                    case nameof(EditSecondaryDns):
+                        return LocalProfileValidation.DnsError(EditPrimaryDns, EditSecondaryDns, secondary: true);
                 }
                 return "";
             }

@@ -1,5 +1,9 @@
 # Phase 05 — manual Link-Local implementation contract
 
+## Direct ordinary-profile follow-up — ADR-065, 2026-11-05
+
+SWITCH-04 allows a fully classified/restorable manual Link-Local source to switch directly to an ordinary static saved profile, without an intermediate DHCP mutation. Existing active/persistent, origin, route, DNS, identity/consent/worker and strict destination-verification checks remain. Its exact original is journaled; deliberate recovery returns to manual /16 through the existing connected/enabled-DAD workflow. Static-profile saving still excludes Link-Local addresses. No schema/wire-field change, automatic transition or native acceptance; older builds may reject reading this newly supported transition's journal. [Behavior, regression evidence and compatibility limits](../testing/PROFILE_FOLLOWUP_REVIEW.md). Earlier phase scope/evidence below is historical where superseded by this follow-up and ADR-055–057.
+
 2026-10-31, Asia/Tashkent. Owner explicitly requested «Начинай фазу 5 на новом чате». Base: main `48913b21b7a4ddf62a9f58663fbfcde79d630a29`. Execution is authorized; live tests, push, release and Phase 06 are not.
 
 ## Minimal architecture and compatibility

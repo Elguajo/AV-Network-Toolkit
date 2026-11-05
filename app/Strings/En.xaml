@@ -216,6 +216,11 @@
     <sys:String x:Key="Validation.InvalidSubnet">Invalid subnet mask</sys:String>
     <sys:String x:Key="Validation.InvalidGateway">Invalid gateway</sys:String>
     <sys:String x:Key="Validation.InvalidDns">Invalid DNS</sys:String>
+    <sys:String x:Key="Validation.HostAddress">Enter a usable host address, not the subnet or broadcast address.</sys:String>
+    <sys:String x:Key="Validation.ApplySubnet">Use a contiguous IPv4 subnet mask from /1 to /30.</sys:String>
+    <sys:String x:Key="Validation.GatewaySubnet">Gateway must be a different host in the same subnet.</sys:String>
+    <sys:String x:Key="Validation.PrimaryDnsRequired">Enter primary DNS before secondary DNS.</sys:String>
+    <sys:String x:Key="Validation.DuplicateDns">Primary and secondary DNS must be different.</sys:String>
     <sys:String x:Key="Validation.NameRequired">Name is required.</sys:String>
     <sys:String x:Key="Validation.FillCorrectly">Please fill the required fields correctly.</sys:String>
     <sys:String x:Key="Validation.IpRangeInvalid">Enter a valid IP range.</sys:String>

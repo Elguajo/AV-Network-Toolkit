@@ -354,12 +354,12 @@
                 </StackPanel>
                 <StackPanel Grid.Row="2" Grid.Column="0" Style="{StaticResource StaticOnlyField}">
                   <TextBlock Text="{DynamicResource EditBar.PrimaryDns}" Style="{StaticResource FieldLabel}"/>
-                  <ui:TextBox Text="{Binding SelectedAdapter.EditPrimaryDns, UpdateSourceTrigger=PropertyChanged}"
+                  <ui:TextBox Text="{Binding SelectedAdapter.EditPrimaryDns, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
                               AutomationProperties.Name="{DynamicResource EditBar.PrimaryDns}"/>
                 </StackPanel>
                 <StackPanel Grid.Row="2" Grid.Column="2" Style="{StaticResource StaticOnlyField}">
                   <TextBlock Text="{DynamicResource EditBar.SecondaryDns}" Style="{StaticResource FieldLabel}"/>
-                  <ui:TextBox Text="{Binding SelectedAdapter.EditSecondaryDns, UpdateSourceTrigger=PropertyChanged}"
+                  <ui:TextBox Text="{Binding SelectedAdapter.EditSecondaryDns, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
                               AutomationProperties.Name="{DynamicResource EditBar.SecondaryDns}"/>
                 </StackPanel>
 

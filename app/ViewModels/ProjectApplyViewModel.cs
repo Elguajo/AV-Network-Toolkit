@@ -190,14 +190,15 @@ public sealed class ProjectApplyViewModel : INotifyPropertyChanged
                 Status = ApplyOutcomeText.Failure(outcome);
             if (outcome.State == ProjectApplyState.Complete && plan.Destination == null && !plan.Request.Recovery)
                 Status = Loc.Get(IsLinkLocalTool ? "LinkLocal.Verified" : "Workspace.Verified");
-            if (outcome.JournalUpdateFailed) Status += "\n" + Loc.Get("Apply.JournalWarning");
             if (outcome.Stage == "WorkerStillRunning") Status += "\n" + Loc.Get("Apply.WorkerActive");
             if (ApplyOutcomeText.NeedsRecoveryWarning(outcome)) Status += "\n" + Loc.Get("Apply.ManualRecovery");
             if (plan.Request.Recovery && outcome.State == ProjectApplyState.Complete) Status = Loc.Get("Apply.Recovered");
             if (outcome.State == ProjectApplyState.Complete && outcome.Stage == "DhcpPolicyVerified")
-                Status = Loc.Get("Apply.DhcpPolicyVerified") + (outcome.JournalUpdateFailed ? "\n" + Loc.Get("Apply.JournalWarning") : "");
+                Status = Loc.Get("Apply.DhcpPolicyVerified");
             if (outcome.Stage == "OfflinePolicyVerified")
-                Status = Loc.Get("Apply.OfflinePolicyVerified") + (outcome.JournalUpdateFailed ? "\n" + Loc.Get("Apply.JournalWarning") : "");
+                Status = Loc.Get("Apply.OfflinePolicyVerified");
+            // Append after every outcome-specific status, including recovery.
+            if (outcome.JournalUpdateFailed) Status += "\n" + Loc.Get("Apply.JournalWarning");
             Observed = outcome.Observed == null ? Loc.Get("Apply.ObservationUnknown") : FormatSnapshot(outcome.Observed);
         });
     }
