@@ -1,5 +1,9 @@
 # Project context — persistent product brief
 
+## Profile corrections before terminal work — ADR-065, 2026-11-05
+
+Owner selected SWITCH-04–07 first. [Local correction/evidence](docs/testing/PROFILE_FOLLOWUP_REVIEW.md), source **27470dff987298445098e910be67331a932bd80a**: classified manual Link-Local → ordinary static directly, local Add/Edit semantic validation, main manual DNS eligibility/field errors and retained final-journal recovery warning. **1063 unit PASS**, 36 focused + 128 serial existing WPF captures/0 bindings; earlier intermittent focus failure retained. Separate same-source self-contained portable/ZIP and extracted-file/runtime/WPF/JSON/negative checks verified locally. Old builds may reject recovery journals containing the newly supported transition. No installation, actual OS mutation, push/release or phase completion. Phase 07 AWAITING_REVIEW/native/owner gates remain; terminal implementation stays deferred under ADR-064, Phase 08 is not started.
+
 ## Unified network workspace — TERM-00 / ADR-064, 2026-11-04
 
 Owner clarified the product goal: combine the tools needed for network setup and AV-device work in one application, and requested a PuTTY-like feature implementation plan informed by Tabby. [Concrete terminal plan](docs/spec/TERMINAL_IMPLEMENTATION_PLAN.md) and [source research](docs/architecture/TERMINAL_RESEARCH.md) propose integrated SSH-2/Telnet/Serial/Raw TCP with shared project/device context, safe lifecycle and offline delivery. Planning only: dependencies, architecture, v3 data format and implementation stages remain proposals awaiting review. Existing functions/styles and the nine-phase order are preserved; Phase 07 AWAITING_REVIEW, Phase 08/live-test/publication gates remain. Interactive terminal planning does not authorize vendor automation, automatic login or OS network actions.

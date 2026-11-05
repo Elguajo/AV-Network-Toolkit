@@ -1,5 +1,9 @@
 # Testing strategy and acceptance matrix
 
+## Profile follow-up — SWITCH-04–07 / ADR-065, 2026-11-05
+
+[Exact commands, retained failures and compatibility](PROFILE_FOLLOWUP_REVIEW.md), source 27470dff987298445098e910be67331a932bd80a. 8 expected pre-fix failures; final **1063 unit PASS / 0 failed/skipped**, builds 0 warnings/errors. **36 focused + 128 serial existing WPF captures / 0 bindings**, Light/Dark normal/minimum, actual field/command/recovery bindings; earlier focus-order failure after 56 captures retained, cause UNVERIFIED. Worker/coordinator and real temporary journal tests use fake OS commands. Same-source self-contained portable/ZIP: eight extracted-file hashes, source/runtime/WPF/JSON/create-only/malformed/retired-worker diagnostics PASS. Native NIC/UAC/DAD/reconnect/recovery/installer/client/owner acceptance NOT RUN; phase gates unchanged.
+
 ## Tray menu placement — UI-TRAY-01, 2026-11-01
 
 [Review and exact commands](TRAY_PLACEMENT_REVIEW.md): 9 focused placement tests PASS, 6 Light/Dark WPF captures PASS/0 binding errors with actual HWND position and all three action callbacks checked. Full combined working-tree unit suite 723 PASS/0 failed/skipped, including concurrent adapter filtering. Physical mixed-DPI/Explorer/native taskbar acceptance UNVERIFIED; no networking or installed-app changes.
