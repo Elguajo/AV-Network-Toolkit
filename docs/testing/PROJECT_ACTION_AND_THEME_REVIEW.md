@@ -37,3 +37,16 @@ Visual inspection of actual normal Blue main/settings and minimum Blue toolbar c
 ## Limits and next action
 
 No native NIC/apply/UAC/probe, OS theme switch, production-store write, install/upgrade, public push/release or phase acceptance. Owner's original restore failure and physical wallpaper/DPI/Narrator/driver variants remain UNVERIFIED. System Mica can still change appearance while inactive by Windows policy; choose Dark — Blue for stable blue. Existing journal/data/updater/manual acceptance limits remain. No new phase or terminal implementation; next safe action is owner review of the separate updated local package.
+
+## Same-source local packages
+
+Implementation/package source **19a360a9a98a60ab3a27ef1728caa53d8f233e68**, committed locally on main. Frozen with git archive into `out/ProjectTheme-19a360a/source.zip`, expanded to Source. From that directory, existing `scripts/build_packages.ps1 -Dotnet $sdk -Compiler "$env:LOCALAPPDATA/AVNetworkToolkit.BuildTools/InnoSetup-6.7.4/ISCC.exe" -SourceCommit 19a360a9a98a60ab3a27ef1728caa53d8f233e68 -OutputDirectory '../Packages'` PASS; source/runtime/WPF/JSON payload self-test PASS. Version remains 1.1.7 Preview, no production update key. Both contain .NET 10.0.14 and MIT/third-party notices.
+
+| Artifact | Size | SHA-256 |
+|---|---:|---|
+| `out/ProjectTheme-19a360a/Packages/AVNetworkToolkit-1.1.7-win-x64-setup.exe` | 67,894,726 bytes | `9d8228c44efc3780ee7459b5ff39fcb94a81d7f40fafb89362873c7f80136219` |
+| `out/ProjectTheme-19a360a/Packages/AVNetworkToolkit-1.1.7-win-x64-portable.zip` | 68,445,137 bytes | `bcd47dcbc7f0a92d7c8c4b12494285cf610424e3a5225a7b694afa77a842ff3e` |
+
+Root `scripts/test_packaging_tools.ps1` with the same compiler and `-ResultsDirectory out/ProjectTheme-19a360a/CompilerChecks` PASS: pinned files and four rejection controls. ZIP expanded to ZipVerified; all eight file names/counts/SHA-256 equal payload. Recomputed both package hashes equal package-manifest.json. Extracted `scripts/test_package_self_test.ps1 -Executable out/ProjectTheme-19a360a/ZipVerified/NetworkProfileManager.exe -ResultsDirectory out/ProjectTheme-19a360a/ExtractedChecks` PASS: packaged WPF/JSON load, create-only report, three malformed diagnostics and four retired-worker rejections. Report source **1.1.7+19a360a9a98a60ab3a27ef1728caa53d8f233e68**, runtime .NET 10.0.14, Preview, no production key; Success/JsonValidated/WpfRendered true.
+
+Assessment: **SHIP WITH KNOWN RISKS for local owner review**, not public-release/native/installer acceptance. Neither package was installed or substituted into a running app. Hosted-only install/runtime-isolation tests NOT RUN on this computer. Exit the older tray app before using the updated package; portable requires extraction of all adjacent files. Final planning/tooling/whitespace verification is recorded in the STATUS handoff.
