@@ -1,5 +1,9 @@
 # Traceable task backlog
 
+## Latest local build — 2026-11-06
+
+- [x] **BUILD-LOCAL-01** — Build the latest committed source locally at the owner's request. **AC:** frozen source, full unit regression, same-source self-contained installer/portable ZIP, pinned compiler checks, extracted-file identities and packaged WPF/JSON/source/runtime diagnostics; record artifacts/limits/handoff. **State:** VERIFIED_LOCAL_PACKAGES — source 26a39601102439a7819fb7ccf6ad23359465ca91; 1063 unit PASS, compiler/ZIP/package checks PASS. Artifacts under `out/LatestLocal-26a3960/Packages`; version remains 1.1.7 Preview. No installation, live-network check, push/publication or phase acceptance.
+
 ## Local Ethernet access configuration — 2026-11-06
 
 - [x] **LAN-01** — Verify existing static/Link-Local access paths and prepare a private local project with no Ethernet default gateway. **AC:** device versus computer addresses clarified, device /24 masks confirmed, explicit null gateways and preserved-DNS intent, actual application parser/round trip, focused fake-boundary regressions and handoff. **State:** VERIFIED_LOCAL_CONFIGURATION — source 667531f; 120 focused tests PASS, application parser/round trip PASS; ignored local artifact `out/DeviceAccess/ethernet-access.avnet.json` contains two saved static profiles and three device links. Link-Local remains a separate manual tool, not a saved profile. Suggested host availability/native reachability UNVERIFIED. No product/schema/phase/publication change; ADR-066.
