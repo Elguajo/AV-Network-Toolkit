@@ -156,7 +156,8 @@
     <sys:String x:Key="Settings.Title">Settings</sys:String>
     <sys:String x:Key="Settings.ColorTheme">App theme</sys:String>
     <sys:String x:Key="Settings.ThemeSystem">Use system setting</sys:String>
-    <sys:String x:Key="Settings.ThemeDark">Dark</sys:String>
+    <sys:String x:Key="Settings.ThemeDark">Dark — Black</sys:String>
+    <sys:String x:Key="Settings.ThemeDarkBlue">Dark — Blue</sys:String>
     <sys:String x:Key="Settings.ThemeLight">Light</sys:String>
     <sys:String x:Key="Settings.Language">Language</sys:String>
     <sys:String x:Key="Settings.LanguageSystem">Default language</sys:String>

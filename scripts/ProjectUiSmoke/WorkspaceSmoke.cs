@@ -50,6 +50,29 @@ internal static partial class Program
                 throw new Exception("Compact source host did not initially display saved adapter profiles.");
             var projectBar = (FrameworkElement)window.FindName("ProjectBar");
             if (projectBar.ActualHeight > 52) throw new Exception("Compact project bar expanded beyond one row.");
+            var newProject = (Wpf.Ui.Controls.Button)window.FindName("NewProject");
+            var openProject = Descendants(projectBar).OfType<Wpf.Ui.Controls.Button>().Single(b => ReferenceEquals(b.Command, project.OpenCommand));
+            var saveProject = (Wpf.Ui.Controls.Button)window.FindName("SaveProject");
+            if (!ReferenceEquals(newProject.Command, project.NewCommand) || !newProject.IsVisible || !newProject.IsEnabled
+                || AutomationProperties.GetName(newProject) != Loc.Get("Project.New"))
+                throw new Exception("Visible New project action lost its existing command or accessible name.");
+            foreach (var action in new[] { newProject, openProject, saveProject }) AssertWorkspaceBounds(window, action);
+            if (((FrameworkElement)window.FindName("ProjectIdentity")).ActualWidth < 80)
+                throw new Exception("Project actions squeezed the project identity out of the compact bar.");
+            var newPosition = newProject.TranslatePoint(new Point(), projectBar);
+            var openPosition = openProject.TranslatePoint(new Point(), projectBar);
+            var savePosition = saveProject.TranslatePoint(new Point(), projectBar);
+            if (newPosition.X + newProject.ActualWidth > openPosition.X + 1 || openPosition.X + openProject.ActualWidth > savePosition.X + 1
+                || Math.Abs(newPosition.Y + newProject.ActualHeight / 2 - openPosition.Y - openProject.ActualHeight / 2) > 1
+                || Math.Abs(openPosition.Y + openProject.ActualHeight / 2 - savePosition.Y - saveProject.ActualHeight / 2) > 1)
+                throw new Exception("New/Open/Save project actions overlap or lost their single-row order.");
+            newProject.Focus(); Pump();
+            if (!newProject.IsKeyboardFocusWithin) throw new Exception("New project cannot receive keyboard focus.");
+            newProject.MoveFocus(new(System.Windows.Input.FocusNavigationDirection.Next)); Pump();
+            if (!openProject.IsKeyboardFocusWithin) throw new Exception("New project → Open project keyboard order was lost.");
+            openProject.MoveFocus(new(System.Windows.Input.FocusNavigationDirection.Next)); Pump();
+            if (!saveProject.IsKeyboardFocusWithin) throw new Exception("Open project → Save project keyboard order was lost.");
+            CaptureToolbar(projectBar, window, Path.Combine(output, $"project-bar-{theme}-{width}.png"));
             Capture(window, Path.Combine(output, $"workspace-adapter-{theme}-{width}.png"));
             var selectedLocal = Descendants(localPanel).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Profiles.Selected"));
             if (selectedLocal.IsEnabled) throw new Exception("Selected is an executable Apply action.");
@@ -195,6 +218,30 @@ internal static partial class Program
             }
             dialogs.Discard = true;
             if (!window.ConfirmApplicationExit()) throw new Exception("Approved workspace exit was blocked.");
+            projectBar.BringIntoView(); Pump();
+            var retainedProfiles = project.Profiles.ToArray();
+            var retainedDevices = project.Devices.ToArray();
+            var retainedName = project.ProjectName;
+            var retainedRequests = requested;
+            var retainedBrowserOpens = browser.Opened;
+            var retainedAdapter = main.SelectedAdapter;
+            var retainedLocalProfiles = retainedAdapter!.Profiles.ToArray();
+            var retainedScope = scopes.SelectedIndex;
+            var invokeNew = (System.Windows.Automation.Provider.IInvokeProvider)new System.Windows.Automation.Peers.ButtonAutomationPeer(newProject)
+                .GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke);
+            dialogs.Discard = false; prompts = dialogs.DiscardPrompts;
+            invokeNew.Invoke(); Pump();
+            if (dialogs.DiscardPrompts != prompts + 1 || project.ProjectName != retainedName
+                || !project.Profiles.SequenceEqual(retainedProfiles) || !project.Devices.SequenceEqual(retainedDevices))
+                throw new Exception("Declined toolbar New project discarded the current document.");
+            dialogs.Discard = true;
+            invokeNew.Invoke(); Pump();
+            if (project.Profiles.Count != 0 || project.Devices.Count != 0 || !project.HasUnsavedChanges
+                || project.ProjectName != Loc.Get("Project.NewName") || project.FileName != Loc.Get("Project.Unsaved")
+                || !ReferenceEquals(main.SelectedAdapter, retainedAdapter) || !retainedAdapter.Profiles.SequenceEqual(retainedLocalProfiles)
+                || scopes.SelectedIndex != retainedScope || requested != retainedRequests || browser.Opened != retainedBrowserOpens)
+                throw new Exception($"Toolbar New project mismatch: profiles={project.Profiles.Count}, devices={project.Devices.Count}, dirty={project.HasUnsavedChanges}, name={project.ProjectName}, file={project.FileName}, adapter={ReferenceEquals(main.SelectedAdapter, retainedAdapter)}, local={retainedAdapter.Profiles.SequenceEqual(retainedLocalProfiles)}, scope={scopes.SelectedIndex}/{retainedScope}, requests={requested}/{retainedRequests}, browser={browser.Opened}.");
+            CaptureToolbar(projectBar, window, Path.Combine(output, $"project-bar-new-{theme}-{width}.png"));
             window.Close(); Pump();
         }
         finally { AppPaths.OverrideDataDirectory(null); }

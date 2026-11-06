@@ -165,17 +165,18 @@ namespace NetworkProfileManager
 
         private static void SaveTheme(string themeName) => AppSettingsStore.Set("Theme", themeName);
 
-        // Older versions also offered "DarkBlue"; it folds into Dark. Anything
-        // unknown (or nothing saved yet) follows Windows.
+        // DarkBlue is again an explicit palette. Older readers safely fold it
+        // into Dark; unknown values (or nothing saved yet) follow Windows.
         internal static string NormalizeTheme(string? themeName) => themeName switch
         {
             "Light"              => "Light",
-            "Dark" or "DarkBlue" => "Dark",
+            "Dark"               => "Dark",
+            "DarkBlue"           => "DarkBlue",
             _                    => "System",
         };
 
         // ── Theme ─────────────────────────────────────────────────────
-        /// <summary>"System" follows Windows' light/dark mode; "Light" and "Dark" pin it.</summary>
+        /// <summary>System follows Windows; Light, Dark and DarkBlue pin the appearance.</summary>
         public static string CurrentThemeName { get; private set; } = "System";
 
         public static void ApplyTheme(string themeName)
@@ -206,11 +207,7 @@ namespace NetworkProfileManager
             // and does not reset an owned window's previous opaque fallback brush.
             var theme = ApplicationThemeManager.GetAppTheme();
             ProfileToolbarAppearance.Apply(theme);
-            foreach (Window w in Current.Windows)
-            {
-                if (w is FluentWindow fw)
-                    WindowBackgroundManager.UpdateBackground(fw, theme, fw.WindowBackdropType);
-            }
+            WindowThemeAppearance.Refresh();
         }
 
         // Windows raises this when the user switches light/dark mode or the

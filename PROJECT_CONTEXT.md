@@ -1,5 +1,9 @@
 # Project context — persistent product brief
 
+## Project creation and explicit dark palettes — ADR-067, 2026-11-06
+
+Owner approved a visible New project action alongside Open/Save, then requested separate black/blue dark themes and stable color after minimize/restore. [Bounded local implementation/evidence](docs/testing/PROJECT_ACTION_AND_THEME_REVIEW.md): existing guarded NewCommand, responsive file actions, Dark/DarkBlue opaque surfaces and latest-state backdrop restoration, unchanged Theme storage format and network/data behavior; 1071 unit/136 default WPF captures PASS. Local packaging/owner acceptance are separate; Phase 07 AWAITING_REVIEW and terminal/Phase 08/publication gates remain.
+
 ## Profile corrections before terminal work — ADR-065, 2026-11-05
 
 Owner selected SWITCH-04–07 first. [Local correction/evidence](docs/testing/PROFILE_FOLLOWUP_REVIEW.md), source **27470dff987298445098e910be67331a932bd80a**: classified manual Link-Local → ordinary static directly, local Add/Edit semantic validation, main manual DNS eligibility/field errors and retained final-journal recovery warning. **1063 unit PASS**, 36 focused + 128 serial existing WPF captures/0 bindings; earlier intermittent focus failure retained. Separate same-source self-contained portable/ZIP and extracted-file/runtime/WPF/JSON/negative checks verified locally. Old builds may reject recovery journals containing the newly supported transition. No installation, actual OS mutation, push/release or phase completion. Phase 07 AWAITING_REVIEW/native/owner gates remain; terminal implementation stays deferred under ADR-064, Phase 08 is not started.

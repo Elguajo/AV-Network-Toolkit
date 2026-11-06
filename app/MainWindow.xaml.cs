@@ -49,6 +49,21 @@ namespace NetworkProfileManager
         {
             WorkspaceTabs.SelectedIndex = 0; ProfileScopes.SelectedIndex = 1;
         }
+        private bool _compactProjectActions;
+        private void ProjectBar_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            // Keep the project identity and visible New action at minimum width.
+            // Open/Save retain their icon, tooltip, accessible name and command.
+            bool compact = e.NewSize.Width < 620;
+            if (OpenProject == null || SaveProject == null || compact == _compactProjectActions) return;
+            _compactProjectActions = compact;
+            if (compact) { OpenProject.Content = null; SaveProject.Content = null; }
+            else
+            {
+                OpenProject.SetResourceReference(System.Windows.Controls.ContentControl.ContentProperty, "Workspace.OpenProject");
+                SaveProject.SetResourceReference(System.Windows.Controls.ContentControl.ContentProperty, "Workspace.SaveProject");
+            }
+        }
         private void ToolExpanded(object sender, RoutedEventArgs e)
         {
             if (ReferenceEquals(sender, e.OriginalSource) && sender is FrameworkElement control) control.BringIntoView();

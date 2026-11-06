@@ -1,5 +1,10 @@
 # Traceable task backlog
 
+## Project toolbar and stable dark palettes — 2026-11-06
+
+- [x] **UI-PROJECT-NEW-01** — Expose New project before Open/Save as approved in the supplied crop. **AC:** existing guarded command, existing style/localization/icon, accessible keyboard order and normal/minimum bounds without losing project identity. **State:** VERIFIED_LOCAL / OWNER_REVIEW_PENDING — [review](docs/testing/PROJECT_ACTION_AND_THEME_REVIEW.md); 52 focused workspace/136 default WPF captures, refusal/acceptance/store/target isolation PASS.
+- [x] **UI-THEME-01** — Offer Black/Blue dark choices and preserve selected palette after minimize/restore. **AC:** existing Theme preference compatibility, opaque explicit dark backgrounds, fresh/nested windows and restoration, Light/System/high-contrast transitions, unit/native-HWND/render checks. **State:** VERIFIED_LOCAL / OWNER_REVIEW_PENDING — same review; 1071 unit PASS, 10 palette/8 existing theme captures and native backdrop checks PASS. Original owner-process restore defect/physical variants UNVERIFIED; System Mica inactive color remains Windows policy. Local packages follow separately.
+
 ## Latest local build — 2026-11-06
 
 - [x] **BUILD-LOCAL-01** — Build the latest committed source locally at the owner's request. **AC:** frozen source, full unit regression, same-source self-contained installer/portable ZIP, pinned compiler checks, extracted-file identities and packaged WPF/JSON/source/runtime diagnostics; record artifacts/limits/handoff. **State:** VERIFIED_LOCAL_PACKAGES — source 26a39601102439a7819fb7ccf6ad23359465ca91; 1063 unit PASS, compiler/ZIP/package checks PASS. Artifacts under `out/LatestLocal-26a3960/Packages`; version remains 1.1.7 Preview. No installation, live-network check, push/publication or phase acceptance.

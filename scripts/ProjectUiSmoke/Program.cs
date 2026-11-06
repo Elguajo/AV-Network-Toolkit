@@ -41,6 +41,13 @@ internal static partial class Program
         ApplyRenderTheme("Dark");
         try
         {
+            if (args.Contains("--theme-palettes"))
+            {
+                CheckThemePalettes(output);
+                if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
+                Console.WriteLine("PASS: Black/Blue settings, isolated persistence, current/fresh nested windows, opaque/native backdrop agreement, minimize/restore, Light/System/high-contrast transitions; 0 binding errors.");
+                return 0;
+            }
             if (args.Contains("--profile-followup"))
             {
                 CheckProfileFollowup(output);

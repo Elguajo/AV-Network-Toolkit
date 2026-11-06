@@ -33,6 +33,7 @@
               <ComboBoxItem Tag="System" Content="{DynamicResource Settings.ThemeSystem}"/>
               <ComboBoxItem Tag="Light"  Content="{DynamicResource Settings.ThemeLight}"/>
               <ComboBoxItem Tag="Dark"   Content="{DynamicResource Settings.ThemeDark}"/>
+              <ComboBoxItem Tag="DarkBlue" Content="{DynamicResource Settings.ThemeDarkBlue}"/>
             </ComboBox>
             <TextBlock Text="{DynamicResource Settings.ColorTheme}" FontSize="14" VerticalAlignment="Center"/>
           </DockPanel>

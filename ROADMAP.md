@@ -1,5 +1,7 @@
 # Roadmap — fixed phase order
 
+ADR-067, 2026-11-06: owner-requested [visible project creation and stable Black/Blue palettes](docs/testing/PROJECT_ACTION_AND_THEME_REVIEW.md) are bounded local UI follow-ups, not new numbered phases. Existing commands/styles and Theme storage remain compatible; 1071 unit/136 default WPF captures PASS. Phase 07 AWAITING_REVIEW, native/owner/terminal/Phase 08/publication gates remain.
+
 ADR-065, 2026-11-05: owner prioritized SWITCH-04–07 before terminal implementation. [Four local corrections/evidence](docs/testing/PROFILE_FOLLOWUP_REVIEW.md) at **27470df** have 1063 unit, 36 focused/128 serial existing WPF and same-source local portable checks PASS; native/owner acceptance is pending and an earlier intermittent focus failure is retained. No numbered-phase reordering/completion, Phase 08, terminal implementation, push or public release. TERM-01–10 remain proposals; the next safe checkpoint is owner review of these corrections.
 
 TERM-00 / ADR-064, 2026-11-04: owner requested a [plan for an integrated terminal and unified network workspace](docs/spec/TERMINAL_IMPLEMENTATION_PLAN.md), informed by [Tabby source research](docs/architecture/TERMINAL_RESEARCH.md). TERM-01–10 are proposed follow-up checkpoints, not numbered phases or approved execution. No existing task IDs/order are changed; Phase 07 remains AWAITING_REVIEW and Phase 08/live-network/publication gates remain. Owner's unified-toolkit goal is recorded; architecture, delivery and format decisions await review.

@@ -1,5 +1,11 @@
 # Existing interface contract
 
+## Visible project creation and stable dark palettes — ADR-067, 2026-11-06
+
+Owner approved the [New/Open/Save toolbar crop](docs/design/project-create-target.png). Add a visible default secondary WPF-UI **+ New project** before subtle Open/Save and the existing overflow; reuse Project.New, Add20 and NewCommand, preserving discard protection. At a project-bar width below 620, Open/Save use their existing icons with full accessible names/tooltips so the project identity and labelled New action remain visible; wide layout restores text. No new wizard or visual primitive.
+
+Owner separately requested black/blue theme choices and consistent color after minimize/restore. Settings retains Light/System and adds explicit **Dark — Black** / **Dark — Blue** labels for Dark/DarkBlue. Explicit dark palettes use opaque background surfaces, independent of Mica fallback; the blue surface-only overlay lives in `app/Themes/DarkBlue.xaml`. Reuse existing text/control/accent/focus resources and profile toolbar palette. System/Light retain Mica; high contrast never inherits blue overrides. [Actual checks, compatibility and limits](docs/testing/PROJECT_ACTION_AND_THEME_REVIEW.md). This refines the previous Open/Save-only and single-dark snapshots below, without redesigning other UI.
+
 ## Compact local apply confirmation — UI-APPLY-01, 2026-11-04
 
 Local saved-profile/manual/hotkey/tray/history actions retain the existing Fluent ContentDialog host. Show the explicitly selected adapter and current/requested IP, subnet mask, gateway and DNS; label unchanged values and automatic DHCP/DNS in ordinary language. Keep disconnected, duplicate-source and address-only history warnings visible. Put the full GUID/MAC/DAD/routes/snapshot under an initially collapsed Technical details expander. Reuse SectionHeaderText/CaptionText, semantic resources, the existing dialog's scrolling body/fixed footer and primary Apply/secondary Cancel. Cancel is the default and receives initial focus; opening Enter/Escape refuses application, explicitly focusing Apply and pressing Enter confirms. No nested body scroller. Project/Link-Local windows retain their existing detailed review. [Verification and field-refusal limits](docs/testing/APPLY_CONFIRMATION_REVIEW.md).
