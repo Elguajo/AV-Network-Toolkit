@@ -1,5 +1,9 @@
 # Traceable task backlog
 
+## Local Ethernet access configuration — 2026-11-06
+
+- [x] **LAN-01** — Verify existing static/Link-Local access paths and prepare a private local project with no Ethernet default gateway. **AC:** device versus computer addresses clarified, device /24 masks confirmed, explicit null gateways and preserved-DNS intent, actual application parser/round trip, focused fake-boundary regressions and handoff. **State:** VERIFIED_LOCAL_CONFIGURATION — source 667531f; 120 focused tests PASS, application parser/round trip PASS; ignored local artifact `out/DeviceAccess/ethernet-access.avnet.json` contains two saved static profiles and three device links. Link-Local remains a separate manual tool, not a saved profile. Suggested host availability/native reachability UNVERIFIED. No product/schema/phase/publication change; ADR-066.
+
 ## Integrated terminal / unified network workspace — 2026-11-04
 
 [Proposed scope, dependencies and acceptance matrix](docs/spec/TERMINAL_IMPLEMENTATION_PLAN.md), [source research](docs/architecture/TERMINAL_RESEARCH.md). ADR-064 authorizes planning only; Phase 07 AWAITING_REVIEW and the original 49 numbered task IDs remain unchanged. Future checkpoints below are proposals, not implementation authorization.
