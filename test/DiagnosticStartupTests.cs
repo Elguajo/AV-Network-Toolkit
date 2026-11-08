@@ -11,6 +11,28 @@ namespace NetworkProfileManager.Tests;
 public class DiagnosticStartupTests
 {
     [Fact]
+    public async Task WifiDirectStaysOutOfBothBasicAndEnrichedAdapterChoices()
+    {
+        var wifi = AdapterDiagnosticsTests.Adapter(AdapterDiagnosticsTests.Wifi, "wifi") with
+            { Description = "Realtek 8852CE WiFi 6E PCI-E NIC" };
+        var direct = AdapterDiagnosticsTests.Adapter(kind: "unknown") with
+            { Description = "Microsoft Wi-Fi Direct Virtual Adapter #2", Name = "Renamed virtual adapter" };
+        var reader = new EnrichmentReader { Basic = [direct, wifi] };
+        using var vm = new AdapterDiagnosticsViewModel(reader, new(new DiagnosticFake()));
+        await vm.RefreshAsync();
+        await reader.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        vm.SelectedAdapter = Assert.Single(vm.Adapters);
+        Assert.Equal(wifi.Id, vm.SelectedAdapter.Id);
+        vm.Source = vm.Sources[0];
+
+        reader.Gates[0].SetResult([direct with { Kind = "virtual" }, wifi]);
+        await vm.DetailsCompletion;
+        Assert.Equal(wifi, Assert.Single(vm.Adapters));
+        Assert.Equal(wifi, vm.SelectedAdapter);
+        Assert.Equal("192.0.2.7", vm.Source);
+    }
+
+    [Fact]
     public async Task BasicReadBecomesUsableWhileOptionalInventoryIsBlocked()
     {
         var reader = new EnrichmentReader(); var platform = new DiagnosticFake();

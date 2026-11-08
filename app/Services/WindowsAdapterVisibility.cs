@@ -1,10 +1,22 @@
 using System;
+using System.Globalization;
 using System.Runtime.InteropServices;
 
 namespace NetworkProfileManager.Services;
 
 internal static class WindowsAdapterVisibility
 {
+    internal static bool IsWifiDirectVirtualAdapter(string description)
+    {
+        // Match the Windows driver description, including the numbered instances.
+        const string driver = "Microsoft Wi-Fi Direct Virtual Adapter";
+        const string numberedDriver = driver + " #";
+        return description.Equals(driver, StringComparison.OrdinalIgnoreCase)
+            || (description.StartsWith(numberedDriver, StringComparison.OrdinalIgnoreCase)
+                && int.TryParse(description.AsSpan(numberedDriver.Length), NumberStyles.None,
+                    CultureInfo.InvariantCulture, out _));
+    }
+
     internal static bool IsSystemInterface(string description, byte? flags, bool hasIpv4)
     {
         // FilterInterface is bit 1, not the ConnectorPresent or NotMediaConnected bits.

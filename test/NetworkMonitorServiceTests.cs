@@ -8,12 +8,13 @@ namespace NetworkProfileManager.Tests;
 public sealed class NetworkMonitorServiceTests
 {
     [Theory]
-    [InlineData(NetworkInterfaceType.Tunnel, "Teredo Tunneling Pseudo-Interface")]
-    [InlineData(NetworkInterfaceType.Tunnel, "Renamed tunnel")]
-    [InlineData(NetworkInterfaceType.Loopback, "Loopback")]
-    public void ExcludedInterfacesNeverNotifyAcrossRepeatedStatusAndAddressChanges(NetworkInterfaceType type, string name)
+    [InlineData(NetworkInterfaceType.Tunnel, "Teredo Tunneling Pseudo-Interface", "Teredo")]
+    [InlineData(NetworkInterfaceType.Tunnel, "Renamed tunnel", "Tunnel")]
+    [InlineData(NetworkInterfaceType.Loopback, "Loopback", "Loopback")]
+    [InlineData(NetworkInterfaceType.Wireless80211, "Renamed virtual adapter", "Microsoft Wi-Fi Direct Virtual Adapter #2")]
+    public void ExcludedInterfacesNeverNotifyAcrossRepeatedStatusAndAddressChanges(NetworkInterfaceType type, string name, string description)
     {
-        var nic = new FixtureNic(type, name);
+        var nic = new FixtureNic(type, name, description);
         var notifications = new List<string>();
         using var monitor = new NetworkMonitorService(() => new[] { nic }, (_, message, _) => notifications.Add(message));
         for (var cycle = 0; cycle < 5; cycle++)
@@ -73,13 +74,14 @@ public sealed class NetworkMonitorServiceTests
         Assert.Equal("Ethernet", Assert.Single(notifications));
     }
 
-    private sealed class FixtureNic(NetworkInterfaceType type, string name) : NetworkInterface
+    private sealed class FixtureNic(NetworkInterfaceType type, string name, string? description = null) : NetworkInterface
     {
         public OperationalStatus Status { get; set; } = OperationalStatus.Down;
         public string? Address { get; set; }
         public int PropertyReads { get; private set; }
         public override string Id => name;
         public override string Name => name;
+        public override string Description => description ?? name;
         public override NetworkInterfaceType NetworkInterfaceType => type;
         public override OperationalStatus OperationalStatus => Status;
         public override IPInterfaceProperties GetIPProperties() { PropertyReads++; return new FixtureProperties(Address); }

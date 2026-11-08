@@ -21,13 +21,17 @@ public interface IMdnsReceiverFactory { IMdnsReceiver Open(MdnsInterface scope);
 
 public sealed class WindowsMdnsInterfaces : IMdnsInterfaces
 {
-    public IReadOnlyList<MdnsInterface> Read()
+    public IReadOnlyList<MdnsInterface> Read() => Read(NetworkInterface.GetAllNetworkInterfaces());
+
+    internal static IReadOnlyList<MdnsInterface> Read(IEnumerable<NetworkInterface> interfaces)
     {
         var result = new List<MdnsInterface>();
-        foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+        foreach (var nic in interfaces)
         {
             if (nic.OperationalStatus != OperationalStatus.Up || !nic.SupportsMulticast
-                || nic.NetworkInterfaceType == NetworkInterfaceType.Loopback || !Guid.TryParse(nic.Id, out var id)) continue;
+                || nic.NetworkInterfaceType == NetworkInterfaceType.Loopback
+                || WindowsAdapterVisibility.IsWifiDirectVirtualAdapter(nic.Description)
+                || !Guid.TryParse(nic.Id, out var id)) continue;
             var properties = nic.GetIPProperties();
             var v4 = properties.GetIPv4Properties();
             if (v4 == null || v4.Index <= 0) continue;

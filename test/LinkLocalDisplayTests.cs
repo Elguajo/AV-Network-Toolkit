@@ -9,6 +9,20 @@ namespace NetworkProfileManager.Tests;
 
 public sealed class LinkLocalDisplayTests
 {
+    [Fact]
+    public void ProfileAndMdnsListsExcludeWifiDirectButKeepPhysicalWifiWithTheSameAlias()
+    {
+        var wifi = new FixtureNic(true, "Realtek 8852CE WiFi 6E PCI-E NIC", NetworkInterfaceType.Wireless80211);
+        var direct = new FixtureNic(true, "Microsoft Wi-Fi Direct Virtual Adapter", NetworkInterfaceType.Wireless80211);
+        var numbered = new FixtureNic(true, "Microsoft Wi-Fi Direct Virtual Adapter #2", NetworkInterfaceType.Wireless80211);
+        NetworkInterface[] adapters = [direct, numbered, wifi];
+
+        var profile = Assert.Single(new NetworkService().GetAdapters(adapters));
+        Assert.Equal(wifi.Description, profile.Description);
+        Assert.Equal("169.254.42.10", profile.CurrentIp);
+        Assert.Equal(Guid.Parse(wifi.Id), Assert.Single(WindowsMdnsInterfaces.Read(adapters)).Id);
+    }
+
     [Theory]
     [InlineData(0x02, true)][InlineData(0x05, false)][InlineData(0x15, false)][InlineData(null, false)]
     public void AdapterProjectionAnnotatesVisibilityWithoutDroppingInterfaceOrAddress(int? flags, bool system)
@@ -50,12 +64,13 @@ public sealed class LinkLocalDisplayTests
 
     // Every property is in-memory. The production projection cannot enumerate host
     // interfaces or use the disconnected registry fallback with this fixture.
-    private sealed class FixtureNic(bool? dhcp) : NetworkInterface
+    private sealed class FixtureNic(bool? dhcp, string description = "Display-only fixture",
+        NetworkInterfaceType type = NetworkInterfaceType.Ethernet) : NetworkInterface
     {
-        public override string Id => "00000000-0000-0000-0000-000000000012";
-        public override string Name => "Ethernet fixture";
-        public override string Description => "Display-only fixture";
-        public override NetworkInterfaceType NetworkInterfaceType => NetworkInterfaceType.Ethernet;
+        public override string Id { get; } = Guid.NewGuid().ToString();
+        public override string Name => "Renamed adapter";
+        public override string Description => description;
+        public override NetworkInterfaceType NetworkInterfaceType => type;
         public override OperationalStatus OperationalStatus => OperationalStatus.Up;
         public override bool IsReceiveOnly => false;
         public override bool SupportsMulticast => true;
@@ -94,6 +109,7 @@ public sealed class LinkLocalDisplayTests
     {
         public override IPAddress Address => IPAddress.Parse("169.254.42.10");
         public override IPAddress IPv4Mask => IPAddress.Parse("255.255.0.0");
+        public override int PrefixLength => 16;
         public override bool IsDnsEligible => false;
         public override bool IsTransient => false;
         public override long AddressPreferredLifetime => uint.MaxValue;

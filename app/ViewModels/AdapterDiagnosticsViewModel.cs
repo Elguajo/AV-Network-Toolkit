@@ -152,8 +152,8 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
         {
             var adapters = await _reader.ReadAsync(_lifetime.Token);
             if (_disposed) return;
-            _all = adapters; Changed(nameof(Adapters));
-            Status = Loc.Get(adapters.Count == 0 ? "Diagnostics.Empty" : "Diagnostics.Select");
+            _all = SelectableAdapters(adapters); Changed(nameof(Adapters));
+            Status = Loc.Get(_all.Count == 0 ? "Diagnostics.Empty" : "Diagnostics.Select");
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
         catch { if (!_disposed) Status = Loc.Get("Diagnostics.Error.Unavailable"); }
@@ -188,7 +188,7 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
         try
         {
             var selected = _selected; var source = _source;
-            _all = _pendingDetails; _pendingDetails = null;
+            _all = SelectableAdapters(_pendingDetails); _pendingDetails = null;
             // Restore only an explicitly selected identity; never move a source onto a replacement NIC.
             _selected = selected == null ? null : Adapters.SingleOrDefault(a => a.Id == selected.Id
                 && a.Index == selected.Index && DiagnosticPingService.Mac(a.Mac) == DiagnosticPingService.Mac(selected.Mac));
@@ -199,6 +199,9 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
         }
         finally { _updatingDetails = false; }
     }
+    private static DiagnosticAdapter[] SelectableAdapters(IReadOnlyList<DiagnosticAdapter> adapters)
+        => adapters.Where(a => !WindowsAdapterVisibility.IsWifiDirectVirtualAdapter(a.Description)).ToArray();
+
     public Task PingAsync(int count = 1) => count is >= 1 and <= 4 ? RunAsync(count, false) : Task.CompletedTask;
     public Task RunSelectedTestAsync() => !CanRun ? Task.CompletedTask : RunAsync(_test.Kind switch
     {

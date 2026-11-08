@@ -31,6 +31,7 @@ namespace NetworkProfileManager.Services
             {
                 if (nic.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
                 if (nic.NetworkInterfaceType == NetworkInterfaceType.Tunnel)   continue;
+                if (WindowsAdapterVisibility.IsWifiDirectVirtualAdapter(nic.Description)) continue;
 
                 bool connected = nic.OperationalStatus == OperationalStatus.Up;
                 var props = nic.GetIPProperties();

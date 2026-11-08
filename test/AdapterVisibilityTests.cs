@@ -6,6 +6,19 @@ namespace NetworkProfileManager.Tests;
 public sealed class AdapterVisibilityTests
 {
     [Theory]
+    [InlineData("Microsoft Wi-Fi Direct Virtual Adapter", true)]
+    [InlineData("microsoft wi-fi direct virtual adapter #2", true)]
+    [InlineData("Microsoft Wi-Fi Direct Virtual Adapter #10", true)]
+    [InlineData("Microsoft Wi-Fi Direct Virtual Adapter #", false)]
+    [InlineData("Microsoft Wi-Fi Direct Virtual Adapter #2 lab", false)]
+    [InlineData("Microsoft Wi-Fi Direct Virtual Adapter (custom)", false)]
+    [InlineData("Local Area Connection* 9", false)]
+    [InlineData("Realtek 8852CE WiFi 6E PCI-E NIC", false)]
+    [InlineData("Hyper-V Virtual Ethernet Adapter", false)]
+    public void WifiDirectMatchesOnlyWindowsDriverDescriptions(string description, bool expected)
+        => Assert.Equal(expected, WindowsAdapterVisibility.IsWifiDirectVirtualAdapter(description));
+
+    [Theory]
     [InlineData("Ethernet", 0x05, false, false)]
     [InlineData("USB Ethernet", 0x15, false, false)]
     [InlineData("Wi-Fi", 0x75, false, false)]

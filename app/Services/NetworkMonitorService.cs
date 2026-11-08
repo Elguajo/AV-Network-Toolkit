@@ -97,6 +97,7 @@ namespace NetworkProfileManager.Services
                     if (nic.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
                     // Match the profile-adapter list: OS tunnel lifecycle is not a user connection.
                     if (nic.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
+                    if (WindowsAdapterVisibility.IsWifiDirectVirtualAdapter(nic.Description)) continue;
 
                     var ip = nic.GetIPProperties()
                                 .UnicastAddresses
