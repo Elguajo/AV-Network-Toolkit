@@ -1,5 +1,12 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## UX efficiency corrections — UXS-01–12 / ADR-071, 2026-11-08
+
+- Fork / branch / final product and portable source: https://github.com/Elguajo/AV-Network-Toolkit / main / `d6443fd8e627196b8fd4d1f989747b5155035340`. Phase 07 AWAITING_REVIEW.
+- Completed locally: all twelve UX findings, covering shared IPv4 validation and entry, editable device and profile handoffs, independent diagnostic/recovery access, discovery/status and history feedback, import preview, and recent projects. [Per-finding scope and evidence](docs/testing/UX_EFFICIENCY_FIXES_REVIEW.md).
+- Tests last executed: frozen final source 1108 unit PASS, 0 failed/skipped, Release WPF build 0 warnings/errors, 104 focused captures PASS with zero binding errors. The preceding archive passed six UI modes with 364 captures. The initial-width navigation assertion also fails on the audit baseline. Packaged WPF/JSON/source and negative checks PASS.
+- In progress: none for UXS-01–12. Next action: exit the existing tray instance and review `out/UxEfficiency-d6443fd/Portable/NetworkProfileManager.exe` from the complete folder. Owner review, physical accessibility, real networking/UAC and ordinary portable startup remain pending / NOT RUN.
+
 ## Visual and motion audit — VMA-AUDIT-01, 2026-11-08
 
 - Fork / branch / exact audit baseline: https://github.com/Elguajo/AV-Network-Toolkit / main / `f751875fe4c0e89e319a03533442fc6ec57ef306`. Phase 07 AWAITING_REVIEW.
@@ -2231,3 +2238,13 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Live-network tests: NOT RUN. Windows motion-off, other physical DPI, ordinary app startup, native UAC, product unit suite and user sessions NOT RUN.
 - Known risks: parallel changes can affect which findings remain reproducible. Verify the baseline again before selecting implementation scope.
 - Decisions and next action: review VMA-01–04 on current HEAD, preserving DESIGN.md and existing safeguards. Owner/native review remains pending. Read-only reproduction can continue.
+
+## Session handoff — UX efficiency corrections, 2026-11-08
+
+- Date and environment: 2026-11-08, Asia/Tashkent, Windows/PowerShell, .NET SDK 10.0.403.
+- Fork URL / branch / exact product SHA: https://github.com/Elguajo/AV-Network-Toolkit / main / `d6443fd8e627196b8fd4d1f989747b5155035340`.
+- Current phase and task IDs: PHASE_07_AWAITING_REVIEW, UXS-01–12 locally verified under ADR-071.
+- Completed and files changed: input and workflow views/view models, existing recovery and settings read paths, localization, focused unit and WPF regressions, DESIGN.md and planning/evidence records. Implementation commits `e3077c2`, `3e1905f`, `d6443fd`. [Diff scope, commands and verification](docs/testing/UX_EFFICIENCY_FIXES_REVIEW.md).
+- Tests: frozen final source 1108 unit PASS, build 0 warnings/errors, 104 focused WPF captures and packaged self-test PASS. Six preceding-source modes passed with 364 captures. The optional navigation width assertion reproduces on baseline. Live network, real UAC, ordinary startup, physical DPI and Narrator NOT RUN.
+- Known limits and decisions: saving a draft creates a local profile. mDNS transfer requires a current complete service with a unique eligible IPv4. Existing phase review, live verification and publication gates apply. Parallel visual work was excluded from the frozen build.
+- Next smallest safe action: review the complete portable folder with fixture-like values and separate consent for actual network changes. Owner/native review remains pending. Read-only follow-up can proceed.

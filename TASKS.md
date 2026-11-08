@@ -1,5 +1,9 @@
 # Traceable task backlog
 
+## UX efficiency corrections — 2026-11-08
+
+- [x] **UXS-01–12** — Implement the twelve approved UX findings with the existing UI and explicit network safeguards. **State:** VERIFIED_LOCAL / OWNER_REVIEW_PENDING. Source `d6443fd`, 1108 unit tests, 104 focused WPF captures and packaged checks PASS. [Per-finding outcomes and limits](docs/testing/UX_EFFICIENCY_FIXES_REVIEW.md).
+
 ## Visual and motion audit — 2026-11-08
 
 - [x] **VMA-AUDIT-01** — Audit rendered WPF layouts, transition frames and motion preferences. **AC:** prioritized observations with reproducible conditions, measured evidence, primary-source research and a motion validation plan. **State:** AUDIT_COMPLETE / OWNER_REVIEW_PENDING, baseline `f751875`. VMA-01–06 are reproduced findings. VMA-07 remains conditional on the accent configuration. [Audit and evidence](docs/testing/VISUAL_MOTION_AUDIT_RU.md).

@@ -1,5 +1,9 @@
 # Existing interface contract
 
+## Workflow shortcuts and field guidance — ADR-071, 2026-11-08
+
+Use the existing inputs and field validation resources for computer IPv4. The manual form keeps its adapter-scoped Apply and offers an explicit CIDR preview and local-profile draft action. Discovery opens the existing device editor with the observed address and offers explicit HTTP/HTTPS URL filling. Device tests open the existing diagnostics window with the URL host and port staged. Opening Network tests or Recovery is independent of the main adapter selection. Keep concise result states visible, with technical details in existing expanders and nonmutating copy actions. History details and import previews use the existing Fluent dialog host. The project overflow keeps recent paths and clear history as explicit actions. [Scope and verification](docs/testing/UX_EFFICIENCY_FIXES_REVIEW.md)
+
 ## Scanner and workspace feedback — ADR-070, 2026-11-08
 
 IP Scanner uses the existing Card and FooterBar. Show the adapter used for the range suggestion, its IPv4 prefix, the range count and the Windows route notice. Keep probe options and the Scan/Stop slot visible at minimum size. The result grid keeps a frozen IP column and readable column widths with horizontal scrolling. Copy device IP is the primary result action. Fill draft opens the existing Fluent dialog pattern with Cancel focus and an address-conflict warning. Show a draft-specific outcome after confirming the original target.
