@@ -56,6 +56,7 @@ namespace NetworkProfileManager.ViewModels
         /// The existing non-network delete helper retains its prior default.
         /// </summary>
         public Func<string, string, Task<bool>>? ConfirmHandler { get; set; }
+        internal Func<string, bool, Task<bool>>? ConfirmImportHandler { get; set; }
         internal Func<ApplyConfirmation, Task<bool>>? ApplyConfirmHandler { get; set; }
 
         public const int MaxProfilesPerAdapter = 5;
@@ -141,7 +142,7 @@ namespace NetworkProfileManager.ViewModels
                 _ => ExportProfiles(),
                 _ => SelectedAdapter != null && SelectedAdapter.Profiles.Count > 0);
             ImportProfilesCommand = new RelayCommand(
-                _ => ImportProfiles(),
+                async _ => await ImportProfilesAsync(),
                 _ => SelectedAdapter != null && !IsLoading);
 
             Refresh();
@@ -268,11 +269,7 @@ namespace NetworkProfileManager.ViewModels
         internal Task ApplyAsync()
         {
             var adapter = SelectedAdapter;
-            return adapter == null ? Task.CompletedTask : ApplyCoreAsync(adapter, new IpProfile
-            {
-                IsDhcp = adapter.EditIsDhcp, IpAddress = adapter.EditIp, SubnetMask = adapter.EditSubnet,
-                Gateway = adapter.EditGateway, PrimaryDns = adapter.EditPrimaryDns, SecondaryDns = adapter.EditSecondaryDns
-            });
+            return adapter == null ? Task.CompletedTask : ApplyCoreAsync(adapter, adapter.CaptureDraft());
         }
         private Task ApplyProfileAsync(ProfileViewModel? profile)
         {
@@ -338,7 +335,7 @@ namespace NetworkProfileManager.ViewModels
         /// hand-typed ones are — a file is untrusted input, and an invalid address here
         /// would only fail later at netsh with a far less obvious message.
         /// </summary>
-        private void ImportProfiles()
+        private async Task ImportProfilesAsync()
         {
             var adapter = SelectedAdapter;
             if (adapter == null) return;
@@ -362,36 +359,47 @@ namespace NetworkProfileManager.ViewModels
                     return;
                 }
 
-                int added = 0, skipped = 0;
-                var candidate = adapter.Profiles.Select(p => p.Model).ToList();
-                var additions = new List<IpProfile>();
-                foreach (var p in incoming)
-                {
-                    if (candidate.Count >= MaxProfilesPerAdapter) { skipped++; continue; }
-                    if (p == null || string.IsNullOrWhiteSpace(p.Name)) { skipped++; continue; }
-                    if (candidate.Any(existing =>
-                            string.Equals(existing.Name, p.Name, StringComparison.OrdinalIgnoreCase)))
-                    { skipped++; continue; }
-                    if (!IsImportedProfileValid(p)) { skipped++; continue; }
-
-                    candidate.Add(p); additions.Add(p);
-                    added++;
-                }
-
-                if (added > 0)
-                {
-                    if (!SaveProfiles(adapter, candidate)) return;
-                    foreach (var item in additions) adapter.Profiles.Add(new ProfileViewModel(item));
-                }
-
-                string msg = Helpers.Loc.Format("Status.ProfilesImported", added, skipped);
-                if (added > 0) NotificationService.Success(msg);
-                else NotificationService.Warning(msg);
+                var original = adapter.Profiles.Select(p => p.Model).ToArray();
+                var preview = PreviewImport(original, incoming);
+                var summary = Loc.Format("Uxs.ImportSummary", adapter.Name, Math.Max(0, MaxProfilesPerAdapter - original.Length),
+                    preview.Additions.Count, incoming.Count - preview.Additions.Count);
+                string details = summary + "\n\n" + string.Join("\n", preview.Notes.Select(note =>
+                    Loc.Format("Uxs.ImportRow", note.Row, Loc.Get(note.Reason))));
+                if (ConfirmImportHandler == null) return;
+                bool accepted = await ConfirmImportHandler(details, preview.Additions.Count != 0);
+                if (!accepted || preview.Additions.Count == 0) return;
+                if (IsLoading || !ReferenceEquals(adapter, SelectedAdapter)
+                    || !adapter.Profiles.Select(p => p.Model).SequenceEqual(original))
+                { NotificationService.Warning(Loc.Get("Uxs.ImportChanged")); return; }
+                if (!SaveProfiles(adapter, original.Concat(preview.Additions).ToList())) return;
+                foreach (var item in preview.Additions) adapter.Profiles.Add(new ProfileViewModel(item));
+                NotificationService.Success(Loc.Format("Status.ProfilesImported", preview.Additions.Count, incoming.Count - preview.Additions.Count));
             }
-            catch (Exception ex)
+            catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException or Newtonsoft.Json.JsonException)
             {
-                NotificationService.Error(ex.Message);
+                NotificationService.Error(Loc.Get("Uxs.ImportReadFailed"));
             }
+        }
+
+        internal static (List<IpProfile> Additions, List<(int Row, string Reason)> Notes) PreviewImport(
+            IReadOnlyList<IpProfile> existing, IReadOnlyList<IpProfile> incoming)
+        {
+            var additions = new List<IpProfile>();
+            var notes = new List<(int Row, string Reason)>();
+            var names = existing.Select(profile => profile.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            for (int index = 0; index < incoming.Count; index++)
+            {
+                var profile = incoming[index];
+                string? reason = profile == null || string.IsNullOrWhiteSpace(profile.Name) ? "Uxs.ImportMissingName"
+                    : names.Contains(profile.Name) ? "Uxs.ImportDuplicate"
+                    : !IsImportedProfileValid(profile) ? "Uxs.ImportInvalidAddress"
+                    : existing.Count + additions.Count >= MaxProfilesPerAdapter ? "Uxs.ImportFull" : null;
+                if (reason != null) { notes.Add((index + 1, reason)); continue; }
+                additions.Add(profile!);
+                names.Add(profile!.Name);
+                if (!LocalProfileValidation.IsValid(profile)) notes.Add((index + 1, "Uxs.ImportEditableOnly"));
+            }
+            return (additions, notes);
         }
 
         private static bool IsImportedProfileValid(IpProfile p)

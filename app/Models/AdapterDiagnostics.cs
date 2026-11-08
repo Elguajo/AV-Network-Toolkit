@@ -28,6 +28,9 @@ public sealed record DiagnosticPingResult(DiagnosticPingRequest Request, string 
     DiagnosticEcho? Echo, string Error)
 {
     public bool Success => Error.Length == 0 && Echo?.Status == 0;
+    public string Summary => (Destination.Length == 0 ? Request.Target : Destination) + " · "
+        + (Error.Length != 0 ? Loc.Get($"Diagnostics.Error.{Error}")
+            : Loc.Format("Uxs.PingObservation", Echo?.StatusDisplay, Echo?.Milliseconds));
     public string Display => Loc.Format("Diagnostics.Request", Request.AdapterName, Request.AdapterId, Request.Source, Request.Target)
         + "\n" + (Route == null ? Loc.Get("Diagnostics.NoRoute") : Loc.Format("Diagnostics.Predicted", Route.Index,
             Route.Destination, Route.PrefixLength, Route.NextHop, Route.Metric))

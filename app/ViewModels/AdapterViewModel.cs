@@ -103,13 +103,13 @@ namespace NetworkProfileManager.ViewModels
         public string EditIp
         {
             get => _editIp;
-            set { _editIp = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsEditValid)); }
+            set { _editIp = value; OnPropertyChanged(); OnPropertyChanged(nameof(EditGateway)); OnPropertyChanged(nameof(IsEditValid)); }
         }
 
         public string EditSubnet
         {
             get => _editSubnet;
-            set { _editSubnet = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsEditValid)); }
+            set { _editSubnet = value; OnPropertyChanged(); OnPropertyChanged(nameof(EditIp)); OnPropertyChanged(nameof(EditGateway)); OnPropertyChanged(nameof(IsEditValid)); }
         }
 
         public string EditGateway
@@ -133,6 +133,9 @@ namespace NetworkProfileManager.ViewModels
                 _editIsDhcp = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(EditIsStatic));
+                OnPropertyChanged(nameof(EditIp));
+                OnPropertyChanged(nameof(EditSubnet));
+                OnPropertyChanged(nameof(EditGateway));
                 OnPropertyChanged(nameof(IsEditValid));
                 OnPropertyChanged(nameof(EditPrimaryDns));
                 OnPropertyChanged(nameof(EditSecondaryDns));
@@ -205,6 +208,12 @@ namespace NetworkProfileManager.ViewModels
 
         public bool IsEditValid => EditValidationMessage.Length == 0;
 
+        internal IpProfile CaptureDraft() => new()
+        {
+            IsDhcp = EditIsDhcp, IpAddress = EditIp, SubnetMask = EditSubnet,
+            Gateway = EditGateway, PrimaryDns = EditPrimaryDns, SecondaryDns = EditSecondaryDns
+        };
+
         // IDataErrorInfo — drives red border on TextBoxes
         public string Error => "";
 
@@ -212,28 +221,16 @@ namespace NetworkProfileManager.ViewModels
         {
             get
             {
-                if (EditIsDhcp) return "";
-                switch (columnName)
+                var field = columnName switch
                 {
-                    case nameof(EditIp):
-                        return IsCanonicalIp(EditIp)
-                            ? ""
-                            : Helpers.Loc.Get("Validation.InvalidIp", "Geçersiz IP adresi");
-                    case nameof(EditSubnet):
-                        return IsCanonicalIp(EditSubnet)
-                            ? ""
-                            : Helpers.Loc.Get("Validation.InvalidSubnet", "Geçersiz subnet maskesi");
-                    case nameof(EditGateway):
-                        if (string.IsNullOrEmpty(EditGateway)) return "";
-                        return IsCanonicalIp(EditGateway)
-                            ? ""
-                            : Helpers.Loc.Get("Validation.InvalidGateway", "Geçersiz gateway");
-                    case nameof(EditPrimaryDns):
-                        return LocalProfileValidation.DnsError(EditPrimaryDns, EditSecondaryDns, secondary: false);
-                    case nameof(EditSecondaryDns):
-                        return LocalProfileValidation.DnsError(EditPrimaryDns, EditSecondaryDns, secondary: true);
-                }
-                return "";
+                    nameof(EditIp) => nameof(IpProfile.IpAddress),
+                    nameof(EditSubnet) => nameof(IpProfile.SubnetMask),
+                    nameof(EditGateway) => nameof(IpProfile.Gateway),
+                    nameof(EditPrimaryDns) => nameof(IpProfile.PrimaryDns),
+                    nameof(EditSecondaryDns) => nameof(IpProfile.SecondaryDns),
+                    _ => null
+                };
+                return field == null ? "" : LocalProfileValidation.Error(CaptureDraft(), field);
             }
         }
 

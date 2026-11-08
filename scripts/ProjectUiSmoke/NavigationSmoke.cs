@@ -154,8 +154,12 @@ internal static partial class Program
 
                 main.SelectedAdapter = null; Pump();
                 var tests = (ButtonBase)window.FindName("RailTests");
-                if (tests.IsEnabled || tests.ToolTip?.ToString() != Loc.Get("Navigation.TestsUnavailable"))
-                    throw new Exception("No-adapter test action is not disabled with a reason.");
+                if (!tests.IsEnabled) throw new Exception("Network tests depend on the main adapter selection.");
+                tests.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
+                var independentTests = window.OwnedWindows.OfType<PingWindow>().Single();
+                if (((AdapterDiagnosticsViewModel)independentTests.DataContext).Source != null || fake.Sends != 0 || fake.Connects != 0)
+                    throw new Exception("Opening independent tests selected a source or sent traffic.");
+                independentTests.Close(); Pump();
                 window.IsSidebarExpanded = false; Pump();
                 Capture(window, Path.Combine(output, $"navigation-empty-{theme}.png"));
                 location.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();

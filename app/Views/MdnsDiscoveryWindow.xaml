@@ -27,7 +27,9 @@
         <TextBlock Text="{DynamicResource Mdns.Filter}" Style="{StaticResource FieldLabel}"/>
         <ui:TextBox Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" MaxLength="256" AutomationProperties.Name="{DynamicResource Mdns.Filter}"/>
         <TextBlock Text="{DynamicResource Mdns.Results}" Style="{StaticResource SectionHeaderText}" Margin="0,16,0,8"/>
-        <ListBox ItemsSource="{Binding Rows}" Height="320" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+        <TextBlock Text="{Binding EmptyResults}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+        <ui:Button Content="{DynamicResource Uxs.ClearFilter}" Click="ClearFilter_Click" IsEnabled="{Binding HasFilter}" Style="{StaticResource SubtleButton}" Margin="0,4,0,4"/>
+        <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedService}" Height="320" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizing="True"
                  AutomationProperties.Name="{DynamicResource Mdns.Results}" ItemContainerStyle="{StaticResource NavigationListItem}">
           <ListBox.ItemTemplate><DataTemplate>
@@ -54,11 +56,14 @@
     </ScrollViewer>
     <Border Grid.Row="2" Style="{StaticResource FooterBar}">
       <StackPanel>
+      <TextBlock x:Name="TransferFeedback" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
       <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite"
                  Visibility="{Binding HasNotice, Converter={StaticResource BoolToVis}}"/>
       <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,4"/>
       <TextBlock Text="{Binding Scope}" Style="{StaticResource CaptionText}" ToolTip="{Binding Scope}" Margin="0,0,0,8"/>
       <WrapPanel HorizontalAlignment="Right">
+        <ui:Button Content="{DynamicResource Uxs.CopyAddress}" Click="CopyAddress_Click" IsEnabled="{Binding CanTransferService}" MinWidth="96" Margin="0,0,8,8"/>
+        <ui:Button Content="{DynamicResource Uxs.AddDiscoveredDevice}" Click="AddDevice_Click" IsEnabled="{Binding CanTransferService}" MinWidth="96" Margin="0,0,8,8"/>
         <ui:Button Content="{DynamicResource Mdns.Export}" Command="{Binding ExportCommand}" MinWidth="96" Margin="0,0,8,8"/>
         <ui:Button Content="{DynamicResource Mdns.Start}" Command="{Binding StartCommand}" Appearance="Primary" MinWidth="96" Margin="0,0,8,8"/>
         <ui:Button Content="{DynamicResource Mdns.Stop}" Command="{Binding StopCommand}" MinWidth="96" Margin="0,0,8,8"/>

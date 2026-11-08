@@ -73,6 +73,11 @@ internal static partial class Program
                 window.Show(); Pump();
                 var expander = Descendants(window).OfType<Expander>().Single(e => e.Header?.ToString() == Loc.Get("Workspace.Manual"));
                 expander.IsExpanded = true; Pump();
+                var mask = BoundTextBox(window, "SelectedAdapter.EditSubnet");
+                SetText(mask, "255.0.255.0");
+                if (main.ApplyCommand.CanExecute(null) || !Validation.GetHasError(mask))
+                    throw new Exception("Manual mask passed syntactic validation without the apply semantics.");
+                SetText(mask, "255.255.255.0");
                 var primary = BoundTextBox(window, "SelectedAdapter.EditPrimaryDns");
                 var secondary = BoundTextBox(window, "SelectedAdapter.EditSecondaryDns");
                 SetText(primary, "not-an-ip");
@@ -100,6 +105,7 @@ internal static partial class Program
                 if (!main.ApplyCommand.CanExecute(null) || Validation.GetHasError(primary) || Validation.GetHasError(secondary))
                     throw new Exception("Corrected manual DNS did not restore Apply.");
                 CheckManualIpv4Input(window, main);
+                CheckSaveManualDraft(window, main);
                 Capture(window, Path.Combine(output, $"manual-ipv4-entry-{suffix}.png"));
             }
             finally { window?.Close(); main?.Diagnostics.Dispose(); AppPaths.OverrideDataDirectory(null); Pump(); }
@@ -124,6 +130,29 @@ internal static partial class Program
             }
             finally { recovery.Close(); Pump(); }
         }
+    }
+
+    private static void CheckSaveManualDraft(MainWindow window, MainViewModel main)
+    {
+        var adapter = main.SelectedAdapter!;
+        int profiles = adapter.Profiles.Count;
+        var button = Descendants(window).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Uxs.SaveDraft"));
+        Exception? failure = null;
+        window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
+        {
+            var editor = window.OwnedWindows.OfType<AddProfileDialog>().Single(w => w.IsVisible);
+            try
+            {
+                var draft = (DialogViewModel)editor.DataContext;
+                if (draft.IpAddress != adapter.EditIp || draft.SubnetMask != adapter.EditSubnet || draft.Gateway != adapter.EditGateway
+                    || draft.PrimaryDns != adapter.EditPrimaryDns || draft.SecondaryDns != adapter.EditSecondaryDns || draft.IsDhcp != adapter.EditIsDhcp)
+                    throw new Exception("Save draft did not copy the manual adapter fields.");
+            }
+            catch (Exception error) { failure = error; }
+            finally { editor.Close(); }
+        }));
+        DeviceClick(button); Pump();
+        if (failure != null || adapter.Profiles.Count != profiles) throw new Exception("Manual draft save/cancel failed.", failure);
     }
 
     private static void CheckManualIpv4Input(MainWindow window, MainViewModel main)

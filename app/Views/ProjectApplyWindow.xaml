@@ -1,7 +1,8 @@
 <ui:FluentWindow x:Class="NetworkProfileManager.Views.ProjectApplyWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:input="clr-namespace:NetworkProfileManager.Helpers"
+ xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="{Binding WindowTitle}" Width="760" Height="760" MinWidth="620" MinHeight="520"
     WindowStartupLocation="CenterOwner" ShowInTaskbar="False" WindowBackdropType="Mica" ExtendsContentIntoTitleBar="True">
   <Grid>
@@ -27,20 +28,22 @@
         <StackPanel Visibility="{Binding IsLinkLocalTool, Converter={StaticResource BoolToVis}}" Margin="0,0,0,12">
           <TextBlock Text="{DynamicResource LinkLocal.Instructions}" TextWrapping="Wrap" Margin="0,0,0,12"/>
           <TextBlock Text="{DynamicResource LinkLocal.Address}" Style="{StaticResource FieldLabel}"/>
-          <ui:TextBox Text="{Binding LinkLocalAddress, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect}"
+          <ui:TextBox input:Ipv4Entry.Enabled="True" Text="{Binding LinkLocalAddress, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect}"
                       AutomationProperties.Name="{DynamicResource LinkLocal.Address}" MaxLength="15"/>
           <TextBlock Text="{DynamicResource LinkLocal.DnsInstructions}" TextWrapping="Wrap" Margin="0,12,0,8"/>
           <TextBlock Text="{DynamicResource EditBar.PrimaryDns}" Style="{StaticResource FieldLabel}"/>
-          <ui:TextBox Text="{Binding LinkLocalDns1, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect}"
+          <ui:TextBox input:Ipv4Entry.Enabled="True" Text="{Binding LinkLocalDns1, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect}"
                       AutomationProperties.Name="{DynamicResource EditBar.PrimaryDns}" MaxLength="15"/>
           <TextBlock Text="{DynamicResource EditBar.SecondaryDns}" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
-          <ui:TextBox Text="{Binding LinkLocalDns2, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect}"
+          <ui:TextBox input:Ipv4Entry.Enabled="True" Text="{Binding LinkLocalDns2, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect}"
                       AutomationProperties.Name="{DynamicResource EditBar.SecondaryDns}" MaxLength="15"/>
           <WrapPanel Margin="0,8,0,0">
             <ui:Button Content="{DynamicResource LinkLocal.Generate}" Command="{Binding GenerateAddressCommand}"
                        Style="{StaticResource SubtleButton}" Padding="10,6" Margin="0,0,8,8"/>
             <ui:Button Content="{DynamicResource LinkLocal.ReturnDhcp}" Command="{Binding ReviewDhcpCommand}" Margin="0,0,0,8"/>
           </WrapPanel>
+          <TextBlock Text="{Binding SelectedAdapter.Alias, StringFormat={StaticResource Uxs.LinkLocalScope}, TargetNullValue=''}"
+                     Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>
         </StackPanel>
         <WrapPanel Margin="0,8,0,12">
           <ui:Button Content="{DynamicResource Apply.Refresh}" Command="{Binding RefreshCommand}" Style="{StaticResource SubtleButton}" Padding="10,6" Margin="0,0,8,8"/>
@@ -63,7 +66,7 @@
                   AutomationProperties.Name="{DynamicResource Apply.Recovery}">
           <ComboBox.ItemTemplate><DataTemplate><StackPanel>
             <TextBlock Text="{Binding Before.Identity.Alias}"/>
-            <TextBlock Text="{Binding OperationId}" Style="{StaticResource CaptionText}"/>
+            <TextBlock Text="{Binding ExpiresAt.LocalDateTime, StringFormat={StaticResource Uxs.RecoveryDeadline}}" Style="{StaticResource CaptionText}"/>
           </StackPanel></DataTemplate></ComboBox.ItemTemplate>
         </ComboBox>
       </StackPanel>

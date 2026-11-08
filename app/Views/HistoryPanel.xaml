@@ -64,21 +64,35 @@
                     <ColumnDefinition Width="Auto" SharedSizeGroup="Date"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto" SharedSizeGroup="Profile"/>
-                    <ColumnDefinition Width="40"/>
+                    <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
 
                   <TextBlock Grid.Column="0" VerticalAlignment="Center" Margin="0,0,24,0"
                              Style="{StaticResource CaptionText}"
                              Text="{Binding Timestamp, StringFormat=\{0:dd.MM HH:mm\}}"/>
-                  <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-                    <Run Text="{Binding OldIp, Mode=OneWay}"/>
-                    <Run Text="→" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
-                    <Run Text="{Binding NewIp, Mode=OneWay}"/>
-                  </TextBlock>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock TextTrimming="CharacterEllipsis">
+                      <Run Text="{Binding OldIp, Mode=OneWay}"/>
+                      <Run Text="→" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                      <Run Text="{Binding NewIp, Mode=OneWay}"/>
+                    </TextBlock>
+                    <TextBlock Text="{DynamicResource Uxs.LegacyHistory}">
+                      <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                       <Setter Property="Visibility" Value="Collapsed"/>
+                       <Style.Triggers><DataTrigger Binding="{Binding RecoveryOperationId}" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Visible"/>
+                       </DataTrigger></Style.Triggers>
+                      </Style></TextBlock.Style>
+                    </TextBlock>
+                  </StackPanel>
                   <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="16,0,0,0"
                              Style="{StaticResource CaptionText}" MaxWidth="160"
                              Text="{Binding ProfileName}"/>
-                  <ui:Button Grid.Column="3" HorizontalAlignment="Right"
+                  <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right">
+                  <ui:Button Style="{StaticResource SubtleButton}" Padding="6" Icon="{ui:SymbolIcon Info20}"
+                             ToolTip="{DynamicResource Uxs.HistoryDetails}" AutomationProperties.Name="{DynamicResource Uxs.HistoryDetails}"
+                             Tag="{Binding}" Click="HistoryDetails_Click"/>
+                  <ui:Button
                              Style="{StaticResource SubtleButton}" Padding="6"
                              Icon="{ui:SymbolIcon ArrowUndo16}"
                              ToolTip="{DynamicResource History.RevertTooltip}"
@@ -86,6 +100,7 @@
                              Command="{Binding DataContext.RevertCommand,
                                        RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                              CommandParameter="{Binding}"/>
+                  </StackPanel>
                 </Grid>
               </Border>
             </DataTemplate>

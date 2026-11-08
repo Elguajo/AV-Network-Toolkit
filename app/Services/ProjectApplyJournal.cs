@@ -82,6 +82,25 @@ internal sealed class ProjectApplyJournal : IProjectApplyJournal
     internal ProjectApplyRequest ReadSnapshot(Guid id) => id == Guid.Empty
         ? throw new InvalidDataException("Invalid journal.")
         : ReadSnapshotFile(Path.Combine(_directory, id.ToString("N") + ".request.json"));
+
+    internal ProjectApplyState? ReadOutcomeState(Guid id)
+    {
+        if (id == Guid.Empty) return null;
+        try
+        {
+            var path = ProjectStore.ValidatePath(Path.Combine(_directory, id.ToString("N") + ".outcome.json"));
+            using var stream = File.OpenRead(path);
+            if (stream.Length > ProjectApplyWire.MaxBytes) return null;
+            using var reader = new StreamReader(stream, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: false);
+            var outcome = ProjectApplyWire.Parse<ProjectApplyOutcome>(reader.ReadToEnd());
+            return outcome.State is ProjectApplyState.Complete or ProjectApplyState.Cancelled or ProjectApplyState.Rejected
+                or ProjectApplyState.ElevationDenied or ProjectApplyState.ApplyFailed or ProjectApplyState.Unverified
+                or ProjectApplyState.BrowserFailed or ProjectApplyState.JournalFailed ? outcome.State : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException
+            or System.Text.Json.JsonException or ProjectValidationException)
+        { return null; }
+    }
     private static ProjectApplyRequest ReadSnapshotFile(string file)
     {
         _ = ProjectStore.ValidatePath(file);

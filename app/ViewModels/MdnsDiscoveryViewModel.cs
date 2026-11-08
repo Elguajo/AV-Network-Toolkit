@@ -34,6 +34,7 @@ public sealed class MdnsDiscoveryViewModel : INotifyPropertyChanged, IDisposable
     private readonly MdnsDiscoverySession _session;
     private readonly IMdnsExport _export;
     private MdnsInterface? _selected;
+    private MdnsDisplayRow? _selectedService;
     private string _filter = "", _status = "", _notice = "";
     private bool _busy, _disposed;
     private MdnsSnapshot _snapshot;
@@ -54,13 +55,22 @@ public sealed class MdnsDiscoveryViewModel : INotifyPropertyChanged, IDisposable
         set { if (!CanSelect) return; _selected = value; Changed(); }
     }
     public bool CanSelect => !_disposed && !_busy && !_session.IsActive;
+    public MdnsDisplayRow? SelectedService
+    {
+        get => _selectedService;
+        set { _selectedService = value; Changed(); Changed(nameof(CanTransferService)); }
+    }
+    public bool CanTransferService => SelectedIpv4(SelectedService) != null;
+    public bool HasFilter => !string.IsNullOrEmpty(Filter);
     public bool IsListening => !_disposed && _session.IsActive && _snapshot.State == MdnsState.Listening;
     public string Scope => _snapshot.Scope?.Display ?? Loc.Get("Mdns.NoScope");
     public string Status { get => _status; private set { _status = value; Changed(); } }
     public string Notice { get => _notice; private set { _notice = value; Changed(); Changed(nameof(HasNotice)); } }
     public bool HasNotice => Notice.Length != 0;
     public string Counters => Loc.Format("Mdns.Counters", _snapshot.Received, _snapshot.Rejected, _snapshot.Limited, Rows.Count);
-    public string Filter { get => _filter; set { _filter = value.Length > 256 ? value.Substring(0, 256) : value; Changed(); UpdateRows(); } }
+    public string EmptyResults => Rows.Count != 0 ? "" : _snapshot.Services.Length != 0
+        ? Loc.Get("Uxs.MdnsNoMatches") : IsListening ? Loc.Get("Uxs.MdnsWaiting") : Loc.Get("Uxs.MdnsNoResults");
+    public string Filter { get => _filter; set { _filter = value.Length > 256 ? value.Substring(0, 256) : value; Changed(); Changed(nameof(HasFilter)); UpdateRows(); } }
     public ICommand RefreshCommand { get; }
     public ICommand StartCommand { get; }
     public ICommand StopCommand { get; }
@@ -118,6 +128,15 @@ public sealed class MdnsDiscoveryViewModel : INotifyPropertyChanged, IDisposable
             else { int old = Rows.IndexOf(existing); if (old != i) Rows.Move(old, i); existing.Update(desired[i]); }
         }
         Changed(nameof(Counters));
+        Changed(nameof(EmptyResults));
+        Changed(nameof(CanTransferService));
+    }
+
+    internal string? SelectedIpv4(MdnsDisplayRow? row)
+    {
+        if (row == null || !Rows.Contains(row) || row.Service is { Stale: true } or { Incomplete: true }) return null;
+        var candidates = row.Service.Addresses.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return candidates.Length == 1 && ProjectApplyPolicy.Usable(candidates[0]) ? candidates[0] : null;
     }
     private void Export()
     {

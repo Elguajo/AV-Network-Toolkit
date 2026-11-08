@@ -1,7 +1,11 @@
 using System;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using NetworkProfileManager.Helpers;
+using NetworkProfileManager.Models;
+using NetworkProfileManager.Services;
 using NetworkProfileManager.ViewModels;
 
 namespace NetworkProfileManager.Views;
@@ -68,6 +72,26 @@ public partial class DeviceDirectoryView : UserControl
     }
     private void New_Click(object sender, RoutedEventArgs e) => Edit(false);
     private void Edit_Click(object sender, RoutedEventArgs e) => Edit(true);
+    private void TestDevice_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ProjectViewModel { SelectedDevice: { } device } || Window.GetWindow(this) is not { } owner) return;
+        if (!Uri.TryCreate(device.WebUrl, UriKind.Absolute, out var uri)
+            || uri.Scheme is not ("http" or "https") || !DiagnosticPingService.ValidTarget(uri.IdnHost))
+        {
+            NotificationService.Warning(Loc.Get("Uxs.TestDeviceUnsupported"));
+            return;
+        }
+        if ((owner as MainWindow ?? owner.Owner as MainWindow) is { } main)
+            main.ShowNetworkTests(owner, uri.IdnHost, uri.Port);
+        else
+        {
+            var diagnostics = AdapterDiagnosticsViewModel.Create();
+            diagnostics.Target = uri.IdnHost;
+            diagnostics.SelectedTest = diagnostics.Presets.Single(p => p.Kind == DiagnosticTestKind.TcpPort);
+            diagnostics.Port = uri.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            new PingWindow(diagnostics) { Owner = owner }.Show();
+        }
+    }
     private void More_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement button || button.ContextMenu == null) return;

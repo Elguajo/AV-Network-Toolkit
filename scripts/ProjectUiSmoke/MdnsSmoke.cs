@@ -37,6 +37,9 @@ internal static partial class Program
         clock.Advance(TimeSpan.FromSeconds(2)); fake.EnqueueTick();
         Until(() => session.Snapshot.Services.Length == 2); vm.Poll(); Pump();
         if (vm.Rows.Count != 2 || vm.Rows.Count(r => r.Service.Incomplete) != 1) throw new Exception("mDNS incomplete/complete results missing.");
+        if (vm.SelectedIpv4(vm.Rows.Single(row => !row.Service.Incomplete)) != "192.0.2.44"
+            || vm.SelectedIpv4(vm.Rows.Single(row => row.Service.Incomplete)) != null)
+            throw new Exception("mDNS discovery transfer did not distinguish complete and incomplete addresses.");
         foreach (var control in Descendants(window).OfType<Control>())
             if (control is ComboBox or ListBox || control is Wpf.Ui.Controls.TextBox)
                 if (string.IsNullOrWhiteSpace(AutomationProperties.GetName(control))) throw new Exception("Unnamed mDNS control.");
@@ -59,11 +62,14 @@ internal static partial class Program
         if (fake.Saved != 0 || fake.Opened != 1) throw new Exception("mDNS selection caused a side effect.");
         filter.Text = "no matches"; Pump();
         if (vm.Rows.Count != 0 || vm.ExportCommand.CanExecute(null)) throw new Exception("mDNS filter binding failed.");
+        if (vm.EmptyResults != NetworkProfileManager.Helpers.Loc.Get("Uxs.MdnsNoMatches"))
+            throw new Exception("mDNS filter empty state is ambiguous.");
         Capture(window, Path.Combine(output, $"mdns-filter-empty-{theme}-{width}.png"));
         filter.Text = "_HTTP"; Pump(); vm.ExportCommand.Execute(null);
         if (fake.Saved != 1 || !fake.Csv.Contains("192.0.2.44")) throw new Exception("mDNS explicit filtered export failed.");
         var stopping = vm.StopAsync(); Until(() => stopping.IsCompleted); stopping.GetAwaiter().GetResult(); vm.Poll(); Pump();
         if (!fake.Disposed || vm.Rows.Any(r => !r.Service.Stale)) throw new Exception("mDNS stop failed to dispose/mark stale.");
+        if (vm.Rows.Any(r => vm.SelectedIpv4(r) != null)) throw new Exception("Stopped mDNS rows can populate a device draft.");
         Capture(window, Path.Combine(output, $"mdns-stopped-{theme}-{width}.png"));
         fake.Fail = true; var failing = vm.StartAsync(); Until(() => failing.IsCompleted); failing.GetAwaiter().GetResult(); vm.Poll(); Pump();
         if (!vm.CanSelect || vm.Status.Contains("NEVER_ECHO")) throw new Exception("mDNS failure not redacted/recoverable.");

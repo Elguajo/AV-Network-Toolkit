@@ -25,7 +25,7 @@ internal static class LocalProfileValidation
         var validIp = ProjectApplyPolicy.Usable(profile.IpAddress);
         return field switch
         {
-            nameof(IpProfile.IpAddress) => !validIp ? Loc.Get("Validation.InvalidIp")
+            nameof(IpProfile.IpAddress) => !validIp ? Loc.Get("Validation.InvalidIp", "Invalid IP address.")
                 : validPrefix && !ProjectApplyPolicy.HostInSubnet(profile.IpAddress, profile.IpAddress, prefix!.Value)
                     ? Loc.Get("Validation.HostAddress") : "",
             nameof(IpProfile.SubnetMask) => !validPrefix

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
@@ -49,6 +51,30 @@ public partial class ProjectWindow : Wpf.Ui.Controls.FluentWindow
 
 internal sealed class ProjectDialogs(Window owner) : IProjectDialogs
 {
+    private const string RecentKey = "RecentProjectPaths";
+
+    public IReadOnlyList<string> ReadRecentProjects() => ParseRecentProjects(AppSettingsStore.Get(RecentKey));
+
+    private static IReadOnlyList<string> ParseRecentProjects(string? value)
+    {
+        if (string.IsNullOrEmpty(value) || value.Length > 32768) return Array.Empty<string>();
+        try
+        {
+            return (System.Text.Json.JsonSerializer.Deserialize<string[]>(value) ?? Array.Empty<string>())
+                .Where(path => !string.IsNullOrWhiteSpace(path) && !path.Any(char.IsControl))
+                .Distinct(StringComparer.OrdinalIgnoreCase).Take(5).ToArray();
+        }
+        catch (System.Text.Json.JsonException) { return Array.Empty<string>(); }
+    }
+
+    public void RememberProject(string path)
+    {
+        AppSettingsStore.TryUpdate(RecentKey, previous => System.Text.Json.JsonSerializer.Serialize(
+            ParseRecentProjects(previous).Prepend(path).Distinct(StringComparer.OrdinalIgnoreCase).Take(5)));
+    }
+
+    public void ClearRecentProjects() => AppSettingsStore.Set(RecentKey, "[]");
+
     public string? OpenPath()
     {
         var dialog = new OpenFileDialog

@@ -19,6 +19,7 @@ public class ProjectViewModelTests : IDisposable
     {
         public string? Open, Save, Folder;
         public bool Discard = true, Overwrite = true, Delete = true;
+        public List<string> Remembered { get; } = new();
         public int OverwritePrompts, SavePickers;
         public string? OpenPath() => Open;
         public string? ChooseFolder() => Folder;
@@ -28,6 +29,30 @@ public class ProjectViewModelTests : IDisposable
         public bool ConfirmDeleteDevice() => Delete;
         public bool ConfirmOpenDevice(string destination, bool isHttp, bool hostMismatch, bool unlinked) => false;
         public bool ConfirmOverwrite(string path) { OverwritePrompts++; return Overwrite; }
+        public void RememberProject(string path) => Remembered.Add(path);
+    }
+
+    [Fact]
+    public void RecentOpenValidatesTheFileAndRespectsUnsavedChanges()
+    {
+        var (vm, dialogs) = OpenSample();
+        var original = vm.FilePath;
+        var another = Path.Combine(_root, "another.avnet.json");
+        new ProjectStore().Save(ProjectJsonTests.Sample(), another);
+        vm.ProjectName = "Unsaved fixture";
+        dialogs.Discard = false;
+        vm.OpenRecentCommand.Execute(another);
+        Assert.Equal(original, vm.FilePath);
+        Assert.Equal("Unsaved fixture", vm.ProjectName);
+        Assert.Single(dialogs.Remembered);
+
+        dialogs.Discard = true;
+        vm.OpenRecentCommand.Execute(Path.Combine(_root, "missing.avnet.json"));
+        Assert.Equal(original, vm.FilePath);
+        Assert.NotEmpty(vm.Error);
+        vm.OpenRecentCommand.Execute(another);
+        Assert.Equal(another, vm.FilePath);
+        Assert.Equal(new[] { original, another }, dialogs.Remembered);
     }
 
     private (ProjectViewModel Vm, Dialogs Dialog) OpenSample()

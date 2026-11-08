@@ -26,20 +26,24 @@ internal static partial class Program
                 var settings = Path.Combine(root, "scanner_settings.json");
                 File.WriteAllText(settings, "{\"FutureKey\":42}");
                 var browser = new FakeBrowser();
-                var project = new ProjectViewModel(new FakeDialogs { Open = true }, browser);
+                var dialogs = new FakeDialogs { Open = true };
+                var project = new ProjectViewModel(dialogs, browser);
                 var profile = new ProjectProfileEditor { Name = "Panel network" };
                 if (!project.TryStoreProfile(profile)) throw new Exception("Project profile setup failed.");
                 project.DeviceEditor.Name = "Test panel";
-                project.DeviceEditor.WebUrl = "https://192.0.2.20/panel";
+                project.DeviceEditor.WebUrl = "https://192.0.2.20:8443/panel";
+                project.DeviceEditor.Ip = "192.0.2.21";
                 project.DeviceEditor.ProfileId = project.Profiles[0].Id;
                 project.KeepDeviceCommand.Execute(null);
+                var fake = new DiagnosticsSurface();
+                using var diagnostics = new AdapterDiagnosticsViewModel(fake, new(fake), tcp: new(fake, fake));
                 var vm = new MainViewModel(() =>
                 [
                     new() { Id = "11111111-1111-4111-8111-111111111111", Name = "Ethernet fixture", AdapterType = "Ethernet",
                         CurrentIp = "192.0.2.100", CurrentSubnet = "255.255.254.0", IsConnected = true },
                     new() { Id = "22222222-2222-4222-8222-222222222222", Name = "Wi-Fi fixture", AdapterType = "Wireless80211",
                         CurrentIp = "198.51.100.25", CurrentSubnet = "255.255.255.0", IsDhcp = true, IsConnected = true }
-                ]);
+                ], diagnostics);
                 var main = new MainWindow(vm, project, (_, _, _) => throw new Exception("Unexpected network action."))
                     { Width = minimum ? 760 : 1200, Height = minimum ? 520 : 850 };
                 main.Show(); Pump();
@@ -51,7 +55,7 @@ internal static partial class Program
                     scanner.Width = minimum ? 720 : 980;
                     scanner.Height = minimum ? 460 : 640;
                     Pump();
-                    CheckScannerActions(output, suffix, scanner, vm);
+                    CheckScannerActions(output, suffix, scanner, vm, project, dialogs);
                     if (Directory.GetFiles(root, "*.bak").Length != 1 || !File.ReadAllText(settings).Contains("FutureKey"))
                         throw new Exception("Scanner did not save one coalesced preference snapshot while preserving unknown fields.");
 
@@ -67,6 +71,33 @@ internal static partial class Program
                     DeviceClick(open);
                     if (browser.Opened != 1) throw new Exception("Open-only failed without an adapter.");
                     Capture(main, Path.Combine(output, $"project-no-adapter-{suffix}.png"));
+
+                    var railTests = (Button)main.FindName("RailTests");
+                    if (!railTests.IsEnabled) throw new Exception("Network tests depend on the main adapter selection.");
+                    DeviceClick(railTests); Pump();
+                    var independent = main.OwnedWindows.OfType<PingWindow>().Single();
+                    if (((AdapterDiagnosticsViewModel)independent.DataContext).Source != null || fake.Sends != 0 || fake.Connects != 0)
+                        throw new Exception("Opening independent tests selected a source or sent traffic.");
+                    independent.Close(); Pump();
+
+                    var test = Descendants(main).OfType<Button>().Single(b => b.Content?.ToString() == Loc.Get("Uxs.TestDevice") && b.IsVisible);
+                    DeviceClick(test); Pump();
+                    var testWindow = main.OwnedWindows.OfType<PingWindow>().Single();
+                    var peer = (AdapterDiagnosticsViewModel)testWindow.DataContext;
+                    if (peer.Target != "192.0.2.20" || peer.Port != "8443" || !peer.IsTcp || peer.Source != null
+                        || fake.Sends != 0 || fake.Connects != 0 || browser.Opened != 1)
+                        throw new Exception("Device test did not stage the URL host/port without side effects.");
+                    Capture(testWindow, Path.Combine(output, $"device-test-draft-{suffix}.png"));
+                    testWindow.Close(); Pump();
+
+                    var recent = new ProjectDialogs(main);
+                    for (int i = 0; i < 7; i++) recent.RememberProject(Path.Combine(root, $"fixture-{i}.avnet.json"));
+                    var previous = recent.ReadRecentProjects()[2];
+                    recent.RememberProject(previous);
+                    if (recent.ReadRecentProjects().Count != 5 || recent.ReadRecentProjects()[0] != previous)
+                        throw new Exception("Recent projects did not bound or reorder local paths.");
+                    recent.ClearRecentProjects();
+                    if (recent.ReadRecentProjects().Count != 0) throw new Exception("Recent projects did not clear.");
                 }
                 finally { main.Close(); Pump(); }
             }
@@ -74,7 +105,8 @@ internal static partial class Program
         }
     }
 
-    private static void CheckScannerActions(string output, string suffix, IpScannerWindow scanner, MainViewModel vm)
+    private static void CheckScannerActions(string output, string suffix, IpScannerWindow scanner, MainViewModel vm,
+        ProjectViewModel project, FakeDialogs dialogs)
     {
         try
         {
@@ -99,6 +131,32 @@ internal static partial class Program
             if (grid.ActualHeight < 110 || grid.Columns.Any(column => column.ActualWidth + 1 < column.MinWidth))
                 throw new Exception("Scanner results lost readable column widths or minimum table space.");
             Capture(scanner, Path.Combine(output, $"scanner-{suffix}.png"));
+
+            var add = Descendants(scanner).OfType<Button>().Single(b => b.Content?.ToString() == Loc.Get("Uxs.AddDiscoveredDevice"));
+            int deviceCount = project.Devices.Count;
+            WithDeviceModal(scanner, add, dialogs, modal =>
+            {
+                if (modal.Draft.Ip != row.IpAddress || modal.Draft.Name != row.HostName || modal.Draft.WebUrl.Length != 0)
+                    throw new Exception("Scanner did not stage the selected row in an editable device draft.");
+                Capture(modal, Path.Combine(output, $"scanner-device-draft-{suffix}.png"));
+            });
+            if (project.Devices.Count != deviceCount || ethernet.EditIp != "192.0.2.100")
+                throw new Exception("Cancelled device draft changed the project or computer IP draft.");
+
+            var originalDevice = project.SelectedDevice;
+            WithDeviceModal(scanner, add, dialogs, modal =>
+            {
+                DeviceClick((Button)modal.FindName("UseDiscoveredHttps"));
+                if (modal.Draft.WebUrl != "https://192.0.2.20/") throw new Exception("Discovered IP could not fill the web URL.");
+                modal.Draft.WebUrl += "control";
+                grid.SelectedItem = null; Pump();
+                DeviceClick((Button)modal.FindName("KeepButton"));
+            });
+            if (project.Devices.Count != deviceCount + 1 || project.SelectedDevice?.Ip != row.IpAddress
+                || ethernet.EditIp != "192.0.2.100")
+                throw new Exception("Saving the device draft lost its original IP or edited the computer draft.");
+            project.SelectedDevice = originalDevice;
+            grid.SelectedItem = row; Pump();
 
             foreach (var action in new[] { "cancel", "switch", "confirm" })
             {

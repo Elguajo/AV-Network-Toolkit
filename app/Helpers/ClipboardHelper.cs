@@ -14,6 +14,12 @@ namespace NetworkProfileManager.Helpers
         /// <summary>Copies <paramref name="text"/>; false if the clipboard is busy.</summary>
         public static bool TrySetText(string text) => TrySetText(text, Clipboard.SetText);
 
+        internal static string? ReadText()
+        {
+            try { return Clipboard.GetText(); }
+            catch (ExternalException) { return null; }
+        }
+
         internal static bool TrySetText(string text, Action<string> setText)
         {
             try

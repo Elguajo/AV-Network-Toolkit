@@ -15,6 +15,10 @@ public sealed record DiagnosticTcpResult(DiagnosticPingRequest Request, int Port
     PredictedRoute? Route, DiagnosticTcpObservation? Observation, string Error)
 {
     public bool Success => Error.Length == 0 && Observation?.Status == "Accepted";
+    public string Summary => Loc.Format("NetworkTests.TcpEndpoint", Destination.Length == 0 ? Request.Target : Destination, Port) + " · "
+        + (Error.Length != 0 ? Loc.Get($"NetworkTests.Error.{Error}")
+            : Observation == null ? Loc.Get("Uxs.DiagnosticNoObservation")
+            : Loc.Format("NetworkTests.TcpObserved", Loc.Get($"NetworkTests.Tcp.{Observation.Status}"), Observation.Milliseconds));
     public string Display => Loc.Format("Diagnostics.Request", Request.AdapterName, Request.AdapterId, Request.Source, Request.Target)
         + "\n" + Loc.Format("NetworkTests.TcpEndpoint", Destination.Length == 0 ? Request.Target : Destination, Port)
         + "\n" + (Route == null ? Loc.Get("Diagnostics.NoRoute") : Loc.Format("Diagnostics.Predicted", Route.Index,

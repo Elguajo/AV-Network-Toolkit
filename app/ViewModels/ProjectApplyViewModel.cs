@@ -24,6 +24,7 @@ public sealed class ProjectApplyViewModel : INotifyPropertyChanged
     private readonly Func<int, IReadOnlyList<ProjectApplyRequest>>? _readPage;
     private readonly Func<bool>? _hasMore;
     private readonly Func<int>? _unreadable;
+    private readonly Func<Guid, ProjectApplyState?>? _readOutcome;
     private int _snapshotOffset;
     private readonly IProjectApplyDialogs _dialogs;
     private readonly ApplyIntent? _intent;
@@ -43,13 +44,15 @@ public sealed class ProjectApplyViewModel : INotifyPropertyChanged
         Func<CancellationToken, Task<IReadOnlyList<ApplyAdapterIdentity>>> enumerate,
         Func<IReadOnlyList<ProjectApplyRequest>> readJournals, IProjectApplyDialogs dialogs,
         int verificationAttempts = 10, string projectName = "", bool linkLocalTool = false, Guid? targetAdapterId = null,
-        Func<int, IReadOnlyList<ProjectApplyRequest>>? readPage = null, Func<bool>? hasMore = null, Func<int>? unreadable = null)
+        Func<int, IReadOnlyList<ProjectApplyRequest>>? readPage = null, Func<bool>? hasMore = null, Func<int>? unreadable = null,
+        Func<Guid, ProjectApplyState?>? readOutcome = null)
     {
         _intent = profile == null ? null : ProjectApplyPolicy.FromProfile(profile);
         _device = device == null ? null : device with { Password = null };
         _targetAdapterId = targetAdapterId;
         _enumerate = enumerate; _readJournals = readJournals; _dialogs = dialogs;
         _readPage = readPage; _hasMore = hasMore; _unreadable = unreadable;
+        _readOutcome = readOutcome;
         _coordinator = new(boundary, journal, browser, verificationAttempts: verificationAttempts);
         ProfileName = profile?.Name ?? "";
         ProjectName = projectName;
@@ -68,7 +71,8 @@ public sealed class ProjectApplyViewModel : INotifyPropertyChanged
     public string ProfileName { get; }
     public bool IsLinkLocalTool { get; }
     public bool IsProjectAction => !IsLinkLocalTool;
-    public string WindowTitle => Loc.Get(IsLinkLocalTool ? "LinkLocal.Title" : _device == null && _intent != null ? "Workspace.ApplyProfile" : "Apply.Title");
+    public string WindowTitle => Loc.Get(IsLinkLocalTool ? "LinkLocal.Title" : _device != null ? "Apply.Title"
+        : _intent != null ? "Workspace.ApplyProfile" : "Apply.Recovery");
     public string LinkLocalAddress
     {
         get => _linkLocalAddress;
@@ -98,7 +102,11 @@ public sealed class ProjectApplyViewModel : INotifyPropertyChanged
     {
         get => _saved;
         set { if (IsBusy) return; DiscardPlan(); _saved = value; _recoveryTarget = null;
-            Observed = value == null ? "" : Loc.Get("Apply.SavedSnapshot") + "\n" + FormatSnapshot(value.Before); Changed(); }
+            var outcome = value == null ? null : _readOutcome?.Invoke(value.OperationId);
+            Observed = value == null ? "" : Loc.Get("Apply.SavedSnapshot") + "\n"
+                + (outcome is { } state ? Loc.Format("Uxs.SnapshotOutcome", Loc.Get($"Uxs.SnapshotState.{state}", state.ToString()))
+                    : Loc.Get("Uxs.SnapshotOutcomeUnknown"))
+                + "\n" + Loc.Format("Uxs.SnapshotId", value.OperationId) + "\n" + FormatSnapshot(value.Before); Changed(); }
     }
     public bool IsBusy { get => _busy; private set { _busy = value; Changed(); Changed(nameof(CanSelect)); Changed(nameof(CanSelectAdapter)); } }
     public bool CanSelect => !IsBusy;

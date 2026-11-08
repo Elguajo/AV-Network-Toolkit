@@ -26,6 +26,9 @@ public interface IProjectDialogs
     bool ConfirmOpenDevice(string destination, bool isHttp, bool hostMismatch, bool unlinked);
     // Fail closed for older/injected dialog implementations.
     bool ConfirmPasswordSave(bool initialV2, bool backupHasPassword) => false;
+    IReadOnlyList<string> ReadRecentProjects() => Array.Empty<string>();
+    void RememberProject(string path) { }
+    void ClearRecentProjects() { }
 }
 
 public sealed partial class ProjectViewModel : INotifyPropertyChanged
@@ -42,6 +45,7 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
     private string _error = "";
     private string _fileFeedback = "";
     private string? _folder;
+    internal int DocumentRevision { get; private set; }
 
     public ProjectViewModel(IProjectDialogs dialogs) : this(dialogs, new ProjectStore(), new DefaultBrowserLauncher()) { }
     public ProjectViewModel(IProjectDialogs dialogs, IBrowserLauncher browser) : this(dialogs, new ProjectStore(), browser) { }
@@ -51,7 +55,9 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
         _copyPassword = copyPassword ?? (value => DevicePasswordClipboard.Shared.Copy(value));
         AttachEditor();
         NewCommand = new RelayCommand(_ => Run(() => { if (CanDiscard()) Load(Empty(), null); }));
-        OpenCommand = new RelayCommand(_ => Run(Open));
+        OpenCommand = new RelayCommand(_ => Run(() => Open(_dialogs.OpenPath())));
+        OpenRecentCommand = new RelayCommand(path => Run(() => Open(path as string)), path => path is string);
+        ClearRecentCommand = new RelayCommand(_ => { _dialogs.ClearRecentProjects(); Changed(nameof(RecentProjects)); });
         ChooseFolderCommand = new RelayCommand(_ => Run(ChooseFolder));
         SaveAsCommand = new RelayCommand(_ => Run(() => Save(true)));
         SaveCommand = new RelayCommand(_ => Run(() => Save(false)), _ => _snapshot == null || HasUnsavedChanges);
@@ -106,6 +112,9 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
     public bool HasUnsavedChanges => _documentDirty || _editorDirty || _deviceEditorDirty;
     public ICommand NewCommand { get; }
     public ICommand OpenCommand { get; }
+    public ICommand OpenRecentCommand { get; }
+    public ICommand ClearRecentCommand { get; }
+    public IReadOnlyList<string> RecentProjects => _dialogs.ReadRecentProjects();
     public ICommand ChooseFolderCommand { get; }
     public ICommand SaveAsCommand { get; }
     public ICommand SaveCommand { get; }
@@ -153,12 +162,17 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
         return result;
     }
 
-    private void Open()
+    private void Open(string? path)
     {
-        var path = _dialogs.OpenPath();
         if (path == null) return;
         var snapshot = _store.Open(path); // Validate before replacing any current state.
-        if (CanDiscard()) { Load(snapshot.Data, snapshot); FileFeedback = Loc.Get("Ux.Opened"); }
+        if (CanDiscard())
+        {
+            Load(snapshot.Data, snapshot);
+            _dialogs.RememberProject(snapshot.Path);
+            Changed(nameof(RecentProjects));
+            FileFeedback = Loc.Get("Ux.Opened");
+        }
     }
     private void ChooseFolder()
     {
@@ -194,6 +208,8 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
         _snapshot = saved;
         _project = data;
         _documentDirty = false;
+        _dialogs.RememberProject(saved.Path);
+        Changed(nameof(RecentProjects));
         _folder = Path.GetDirectoryName(saved.Path);
         Changed(nameof(FilePath)); Changed(nameof(FileName)); Changed(nameof(Folder)); Changed(nameof(BackupPath)); Changed(nameof(HasUnsavedChanges));
         FileFeedback = Loc.Get("Ux.Saved");
@@ -241,6 +257,7 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
     }
     private void Load(NetworkProject project, ProjectSnapshot? snapshot)
     {
+        DocumentRevision++;
         // Suppress selection callbacks while replacing the collection.
         _editorDirty = false;
         _selected = null;

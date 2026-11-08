@@ -11,14 +11,18 @@ namespace NetworkProfileManager.Views;
 public partial class ProjectDeviceDialog : Wpf.Ui.Controls.FluentWindow
 {
     private bool _dirty, _kept, _exitApproved;
+    private readonly int _documentRevision;
     public ProjectViewModel Project { get; }
     public ProjectDeviceEditor Draft { get; }
     public string EditorTitle { get; }
     public string KeepCaption { get; }
-    public ProjectDeviceDialog(ProjectViewModel project, ProjectDevice? device = null)
+    public ProjectDeviceDialog(ProjectViewModel project, ProjectDevice? device = null) : this(project, device, null) { }
+
+    internal ProjectDeviceDialog(ProjectViewModel project, ProjectDevice? device, ProjectDevice? seed)
     {
         Project = project;
-        Draft = new ProjectDeviceEditor(device ?? new ProjectDevice());
+        _documentRevision = project.DocumentRevision;
+        Draft = new ProjectDeviceEditor(device ?? seed ?? new ProjectDevice());
         EditorTitle = Loc.Get(device == null ? "Device.AddTitle" : "Device.EditTitle");
         KeepCaption = Loc.Get(device == null ? "Device.Add" : "Device.SaveChanges");
         InitializeComponent();
@@ -26,6 +30,7 @@ public partial class ProjectDeviceDialog : Wpf.Ui.Controls.FluentWindow
         // Keep the form's outer viewport responsible for keyboard/validation focus.
         EditorViewport.AddHandler(RequestBringIntoViewEvent, new RequestBringIntoViewEventHandler(EditorBringIntoView), true);
         DataContext = Draft;
+        if (seed != null) DiscoveredAddressActions.Visibility = Visibility.Visible;
         PasswordFields.CopyPassword = project.CopyDevicePassword;
         Draft.PropertyChanged += DraftChanged;
         Loaded += (_, _) => DeviceNameInput.Focus();
@@ -40,6 +45,11 @@ public partial class ProjectDeviceDialog : Wpf.Ui.Controls.FluentWindow
     }
     private void Keep_Click(object sender, RoutedEventArgs e)
     {
+        if (_documentRevision != Project.DocumentRevision)
+        {
+            EditorError.Text = Loc.Get("Uxs.ProjectChanged");
+            return;
+        }
         if (Project.TryStoreDevice(Draft)) { _kept = true; Close(); return; }
         EditorError.Text = Project.Error;
         if (string.IsNullOrWhiteSpace(Draft.Name)) { DeviceNameInput.Focus(); DeviceNameInput.BringIntoView(); return; }
@@ -53,6 +63,14 @@ public partial class ProjectDeviceDialog : Wpf.Ui.Controls.FluentWindow
         DetailsSection.IsExpanded = true; DeviceIpInput.Focus(); DeviceIpInput.BringIntoView();
     }
     private void Unlink_Click(object sender, RoutedEventArgs e) => Draft.ProfileId = "";
+    private void UseDiscoveredAddress_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string scheme } || !string.IsNullOrWhiteSpace(Draft.WebUrl)
+            || !ProjectApplyPolicy.Usable(Draft.Ip)) return;
+        Draft.WebUrl = new System.UriBuilder(scheme, Draft.Ip).Uri.AbsoluteUri;
+        DeviceUrlInput.Focus();
+        DeviceUrlInput.CaretIndex = DeviceUrlInput.Text.Length;
+    }
     private void EditorBringIntoView(object sender, RequestBringIntoViewEventArgs e)
     {
         if (e.TargetObject is not FrameworkElement field || field == EditorViewport || !field.IsDescendantOf(EditorViewport)) return;

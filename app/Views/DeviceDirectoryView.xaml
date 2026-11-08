@@ -58,6 +58,7 @@
        <TextBlock Text="{Binding DeviceDestination}" TextWrapping="Wrap" TextTrimming="None" AutomationProperties.Name="{DynamicResource Device.Destination}"/>
        <WrapPanel Margin="0,16,0,0">
         <ui:Button Content="{DynamicResource Device.Open}" Command="{Binding OpenDeviceCommand}" Appearance="Primary" Margin="0,0,8,8"/>
+        <ui:Button Content="{DynamicResource Uxs.TestDevice}" Click="TestDevice_Click" Margin="0,0,8,8"/>
         <ui:Button x:Name="EditDeviceButton" Content="{DynamicResource Device.EditTitle}" Click="Edit_Click" Margin="0,0,0,8"/>
        </WrapPanel>
        <TextBlock Text="{DynamicResource Device.OpenHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>

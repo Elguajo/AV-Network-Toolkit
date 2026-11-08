@@ -12,6 +12,7 @@ namespace NetworkProfileManager.Views
     {
         public IpProfile? Result { get; private set; }
         internal System.Func<IpProfile, bool>? Commit { get; set; }
+        internal System.Func<string>? CommitError { get; set; }
 
         private DialogViewModel _vm;
 
@@ -22,7 +23,9 @@ namespace NetworkProfileManager.Views
             DataContext = _vm;
         }
 
-        public AddProfileDialog(IpProfile existing)
+        public AddProfileDialog(IpProfile existing) : this(existing, editing: true) { }
+
+        internal AddProfileDialog(IpProfile existing, bool editing)
         {
             _vm = new DialogViewModel
             {
@@ -36,8 +39,11 @@ namespace NetworkProfileManager.Views
             };
             InitializeComponent();
             DataContext = _vm;
-            Title = Loc.Get("AddProfile.TitleEdit", "Profil Düzenle");
-            DialogTitleBar.Title = Loc.Get("AddProfile.TitleEdit", "Profil Düzenle");
+            if (editing)
+            {
+                Title = Loc.Get("AddProfile.TitleEdit", "Profil Düzenle");
+                DialogTitleBar.Title = Title;
+            }
         }
 
         private void Save_Click(object sender, RoutedEventArgs e)
@@ -62,7 +68,11 @@ namespace NetworkProfileManager.Views
                 IsDhcp       = _vm.IsDhcp
             };
 
-            if (Commit != null && !Commit(Result)) { _vm.SaveError = Loc.Get("Storage.SaveFailed"); return; }
+            if (Commit != null && !Commit(Result))
+            {
+                _vm.SaveError = CommitError?.Invoke() is { Length: > 0 } message ? message : Loc.Get("Storage.SaveFailed");
+                return;
+            }
             DialogResult = true;
         }
 

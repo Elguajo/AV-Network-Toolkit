@@ -16,7 +16,17 @@
     <ui:TextBox x:Name="DeviceNameInput" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Device.RequiredName}"/>
     <TextBlock Text="{DynamicResource Device.RequiredUrl}" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
     <ui:TextBox x:Name="DeviceUrlInput" Text="{Binding WebUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Device.RequiredUrl}" AutomationProperties.HelpText="{DynamicResource Device.UrlHint}"/>
-    <TextBlock Text="{DynamicResource Device.UrlHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,16"/>
+    <TextBlock Text="{DynamicResource Device.UrlHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,12"/>
+    <StackPanel x:Name="DiscoveredAddressActions" Visibility="Collapsed" Margin="0,0,0,12">
+     <TextBlock Text="{Binding Ip, StringFormat={StaticResource Uxs.DiscoveredAddress}}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>
+     <WrapPanel Margin="0,4,0,0">
+      <WrapPanel.Style><Style TargetType="WrapPanel"><Setter Property="IsEnabled" Value="False"/>
+       <Style.Triggers><DataTrigger Binding="{Binding WebUrl}" Value=""><Setter Property="IsEnabled" Value="True"/></DataTrigger></Style.Triggers>
+      </Style></WrapPanel.Style>
+      <ui:Button x:Name="UseDiscoveredHttps" Content="{DynamicResource Uxs.UseHttps}" Tag="https" Click="UseDiscoveredAddress_Click" Margin="0,0,8,4"/>
+      <ui:Button Content="{DynamicResource Uxs.UseHttp}" Tag="http" Click="UseDiscoveredAddress_Click" Margin="0,0,0,4"/>
+     </WrapPanel>
+    </StackPanel>
     <Expander x:Name="NetworkSection" AutomationProperties.Name="{DynamicResource Device.NetworkOptional}">
      <Expander.Header><Grid Margin="0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <ui:SymbolIcon Symbol="Link20" FontSize="20" Margin="0,0,12,0" VerticalAlignment="Center"/>

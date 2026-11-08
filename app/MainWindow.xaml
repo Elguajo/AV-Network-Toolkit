@@ -1,7 +1,8 @@
 <ui:FluentWindow x:Class="NetworkProfileManager.MainWindow" x:Name="MainRoot"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:input="clr-namespace:NetworkProfileManager.Helpers"
+ xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:vm="clr-namespace:NetworkProfileManager.ViewModels"
         xmlns:views="clr-namespace:NetworkProfileManager.Views"
         Title="{DynamicResource App.Title}"
@@ -108,10 +109,6 @@
                 <ui:Button.Style>
                   <Style TargetType="ui:Button" BasedOn="{StaticResource RailButton}">
                     <Setter Property="ToolTip" Value="{Binding AreTestsRunning, ElementName=MainRoot, Converter={StaticResource TestsActivityText}}"/>
-                    <Style.Triggers><DataTrigger Binding="{Binding SelectedAdapter}" Value="{x:Null}">
-                      <Setter Property="IsEnabled" Value="False"/>
-                      <Setter Property="ToolTip" Value="{DynamicResource Navigation.TestsUnavailable}"/>
-                    </DataTrigger></Style.Triggers>
                   </Style>
                 </ui:Button.Style>
               </ui:Button>
@@ -255,6 +252,9 @@
                   <ui:Button.ContextMenu><ContextMenu>
                    <MenuItem Header="{DynamicResource Project.SaveAs}" Command="{Binding SaveAsCommand}"/>
                    <MenuItem Header="{DynamicResource Workspace.ManageProject}" Click="OpenProjectClick"/>
+                   <MenuItem x:Name="RecentProjectsMenu" Header="{DynamicResource Uxs.RecentProjects}"/>
+                   <MenuItem Header="{DynamicResource Uxs.ClearRecent}" Command="{Binding ClearRecentCommand}"/>
+                   <MenuItem Header="{DynamicResource Apply.Recovery}" Click="Recovery_Click"/>
                   </ContextMenu></ui:Button.ContextMenu>
                  </ui:Button>
                 </StackPanel>
@@ -343,37 +343,39 @@
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0" Grid.Column="0" Style="{StaticResource StaticOnlyField}">
-                  <TextBlock Text="{DynamicResource EditBar.Ip}" Style="{StaticResource FieldLabel}"/>
-                  <ui:TextBox Text="{Binding SelectedAdapter.EditIp, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
-                              PreviewTextInput="ManualIpv4_PreviewTextInput"
-                              AutomationProperties.Name="{DynamicResource EditBar.Ip}"/>
+                  <TextBlock Text="{DynamicResource Ux.ComputerIp}" Style="{StaticResource FieldLabel}"/>
+                  <ui:TextBox input:Ipv4Entry.Enabled="True" Text="{Binding SelectedAdapter.EditIp, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                              AutomationProperties.Name="{DynamicResource Ux.ComputerIp}"/>
                 </StackPanel>
                 <StackPanel Grid.Row="0" Grid.Column="2" Style="{StaticResource StaticOnlyField}">
                   <TextBlock Text="{DynamicResource EditBar.Subnet}" Style="{StaticResource FieldLabel}"/>
-                  <ui:TextBox Text="{Binding SelectedAdapter.EditSubnet, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
-                              PreviewTextInput="ManualIpv4_PreviewTextInput"
+                  <ui:TextBox input:Ipv4Entry.Enabled="True" Text="{Binding SelectedAdapter.EditSubnet, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
                               AutomationProperties.Name="{DynamicResource EditBar.Subnet}"/>
                 </StackPanel>
                 <StackPanel Grid.Row="0" Grid.Column="4" Style="{StaticResource StaticOnlyField}">
                   <TextBlock Text="{DynamicResource EditBar.Gateway}" Style="{StaticResource FieldLabel}"/>
-                  <ui:TextBox Text="{Binding SelectedAdapter.EditGateway, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
-                              PreviewTextInput="ManualIpv4_PreviewTextInput"
+                  <ui:TextBox input:Ipv4Entry.Enabled="True" Text="{Binding SelectedAdapter.EditGateway, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
                               AutomationProperties.Name="{DynamicResource EditBar.Gateway}"/>
                 </StackPanel>
                 <StackPanel Grid.Row="2" Grid.Column="0" Style="{StaticResource StaticOnlyField}">
                   <TextBlock Text="{DynamicResource EditBar.PrimaryDns}" Style="{StaticResource FieldLabel}"/>
-                  <ui:TextBox Text="{Binding SelectedAdapter.EditPrimaryDns, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
-                              PreviewTextInput="ManualIpv4_PreviewTextInput"
+                  <ui:TextBox input:Ipv4Entry.Enabled="True" Text="{Binding SelectedAdapter.EditPrimaryDns, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
                               AutomationProperties.Name="{DynamicResource EditBar.PrimaryDns}"/>
                 </StackPanel>
                 <StackPanel Grid.Row="2" Grid.Column="2" Style="{StaticResource StaticOnlyField}">
                   <TextBlock Text="{DynamicResource EditBar.SecondaryDns}" Style="{StaticResource FieldLabel}"/>
-                  <ui:TextBox Text="{Binding SelectedAdapter.EditSecondaryDns, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
-                              PreviewTextInput="ManualIpv4_PreviewTextInput"
+                  <ui:TextBox input:Ipv4Entry.Enabled="True" Text="{Binding SelectedAdapter.EditSecondaryDns, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
                               AutomationProperties.Name="{DynamicResource EditBar.SecondaryDns}"/>
                 </StackPanel>
 
               </Grid>
+              <TextBlock Text="{DynamicResource Uxs.StaticFieldsHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                         Margin="0,8,0,0" Visibility="{Binding SelectedAdapter.EditIsStatic, Converter={StaticResource BoolToVis}}"/>
+              <WrapPanel Margin="0,4,0,0">
+                <ui:Button Content="{DynamicResource Uxs.PasteCidr}" Click="PasteCidr_Click" IsEnabled="{Binding SelectedAdapter.EditIsStatic}"
+                           Style="{StaticResource SubtleButton}" Margin="0,0,8,0"/>
+                <ui:Button Content="{DynamicResource Uxs.SaveDraft}" Click="SaveDraft_Click" Style="{StaticResource SubtleButton}"/>
+              </WrapPanel>
               <TextBlock x:Name="ManualValidation" Text="{Binding SelectedAdapter.EditValidationMessage}"
                          Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
                          Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite">

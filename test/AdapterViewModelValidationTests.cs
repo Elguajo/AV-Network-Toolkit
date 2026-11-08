@@ -62,7 +62,7 @@ public class AdapterViewModelValidationTests
         vm.EditIp = "garbage";
         Assert.False(vm.IsEditValid);
 
-        vm.EditIp = "10.0.0.5";
+        vm.EditIp = "192.168.1.5";
 
         Assert.True(vm.IsEditValid);
         Assert.Equal("", vm["EditIp"]);
@@ -75,6 +75,23 @@ public class AdapterViewModelValidationTests
         vm.EditGateway = "";
         Assert.True(vm.IsEditValid);
         Assert.Equal("", vm["EditGateway"]);
+    }
+
+    [Fact]
+    public void ManualDraftChecksMaskAndGatewayAgainstTheCurrentAddress()
+    {
+        var vm = CreateVm();
+        vm.EditSubnet = "255.0.255.0";
+        Assert.False(vm.IsEditValid);
+        Assert.NotEmpty(vm[nameof(vm.EditSubnet)]);
+        vm.EditSubnet = "255.255.255.0";
+        vm.EditIp = "10.0.0.5";
+        Assert.False(vm.IsEditValid);
+        Assert.NotEmpty(vm[nameof(vm.EditGateway)]);
+        vm.EditGateway = "";
+        Assert.True(vm.IsEditValid);
+        vm.EditIp = "10.0.0.255";
+        Assert.NotEmpty(vm[nameof(vm.EditIp)]);
     }
 
     [Fact]

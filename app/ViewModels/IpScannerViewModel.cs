@@ -291,6 +291,7 @@ namespace NetworkProfileManager.ViewModels
             IsScanning = true;
 
             _cts = new CancellationTokenSource();
+            string start = StartIp, end = EndIp;
             var prog = new Progress<ScanProgress>(p =>
             {
                 Application.Current.Dispatcher.Invoke(() =>
@@ -313,13 +314,15 @@ namespace NetworkProfileManager.ViewModels
                     UseArp      = UseArp,
                     UseTcpProbe = UseTcpProbe
                 };
-                await _svc.ScanRangeAsync(StartIp, EndIp, options, prog, _cts.Token);
-                StatusText = Loc.Format("Status.ScanComplete", Results.Count);
+                await _svc.ScanRangeAsync(start, end, options, prog, _cts.Token);
+                var methods = Loc.Get("Uxs.ScanIcmp") + (options.UseArp ? Loc.Get("Uxs.ScanArp") : "")
+                    + (options.UseTcpProbe ? Loc.Get("Uxs.ScanTcp") : "");
+                StatusText = Loc.Format(Results.Count == 0 ? "Uxs.ScanNoReplies" : "Uxs.ScanReplies", Results.Count, start, end, methods);
                 ReconcileKnownDevices(announceNew);
             }
             catch (OperationCanceledException)
             {
-                StatusText = Loc.Get("Status.ScanCancelled", "Tarama durduruldu.");
+                StatusText = Loc.Format("Uxs.ScanStopped", Results.Count, start, end);
             }
             catch (Exception ex)
             {

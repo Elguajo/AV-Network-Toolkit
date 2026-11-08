@@ -104,7 +104,7 @@ internal static partial class Program
         if (readiness.Text != Loc.Get("NetworkTests.EnterDestination")) throw new Exception("Run footer does not explain the missing destination.");
         vm.Target = "192.0.2.229"; Pump();
         if (readiness.IsVisible) throw new Exception("Valid inputs retained a disabled-state hint.");
-        var facts = Descendants(window).OfType<Expander>().Single(); facts.IsExpanded = true; SettleDiagnostics();
+        var facts = Descendants(window).OfType<Expander>().Single(e => e.Name == "FactsExpander"); facts.IsExpanded = true; SettleDiagnostics();
         if (!vm.Details.Contains("\nIndex:") || !vm.Details.Contains("192.0.2.0/24")) throw new Exception("Reported facts lost line breaks or routes.");
         Capture(window, Path.Combine(output, $"diagnostics-facts-{suffix}.png"));
         facts.IsExpanded = false; SettleDiagnostics();

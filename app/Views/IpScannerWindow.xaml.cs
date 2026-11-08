@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using NetworkProfileManager.Helpers;
 using NetworkProfileManager.Models;
+using NetworkProfileManager.Services;
 using NetworkProfileManager.ViewModels;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
@@ -18,6 +19,7 @@ namespace NetworkProfileManager.Views
         private readonly ContentDialogService _dialogs = new();
         private readonly CancellationTokenSource _lifetime = new();
         private bool _reviewing;
+        internal Action<Window, ProjectDevice>? AddDeviceDraft { get; init; }
 
         internal IpScannerWindow(AdapterViewModel? adapter, Func<AdapterViewModel?> currentDraftTarget)
         {
@@ -111,5 +113,15 @@ namespace NetworkProfileManager.Views
             => Helpers.ClipboardHelper.TrySetText(text)
                 ? Helpers.Loc.Format("Status.Copied", label)
                 : Helpers.Loc.Get("Status.CopyFailed", "Panoya kopyalanamadı.");
+
+        private void AddDevice_Click(object sender, RoutedEventArgs e)
+        {
+            if (_vm.SelectedResult is not { IsOnline: true } row || !ProjectApplyPolicy.Usable(row.IpAddress)) return;
+            AddDeviceDraft?.Invoke(this, new ProjectDevice
+            {
+                Ip = row.IpAddress,
+                Name = string.IsNullOrWhiteSpace(row.HostName) ? row.IpAddress : row.HostName
+            });
+        }
     }
 }

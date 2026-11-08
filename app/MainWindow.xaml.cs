@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -70,24 +69,30 @@ namespace NetworkProfileManager
             if (ReferenceEquals(sender, e.OriginalSource) && sender is FrameworkElement control) control.BringIntoView();
         }
 
-        private void ManualIpv4_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        private async void PasteCidr_Click(object sender, RoutedEventArgs e)
         {
-            if (e.Text.Length != 1 || e.Text[0] is < '0' or > '9'
-                || sender is not TextBox textBox || !textBox.IsEnabled
-                || textBox.SelectionStart != textBox.Text.Length || textBox.Text.Length is < 3 or > 11)
+            if (DataContext is not MainViewModel { SelectedAdapter: { EditIsStatic: true } adapter } vm) return;
+            if (ClipboardHelper.ReadText() is not { } text || !Ipv4Entry.TryReadCidr(text, out var ip, out var mask))
+            {
+                NotificationService.Warning(Loc.Get("Uxs.CidrInvalid"));
                 return;
+            }
+            var original = (adapter.EditIp, adapter.EditSubnet);
+            if (!await ConfirmDraftAsync(Loc.Get("Uxs.PasteCidr"), Loc.Format("Uxs.CidrReview", adapter.Name, ip, mask), Loc.Get("Uxs.FillCidr"))) return;
+            if (!ReferenceEquals(vm.SelectedAdapter, adapter) || vm.IsLoading || !adapter.EditIsStatic
+                || original != (adapter.EditIp, adapter.EditSubnet))
+            { NotificationService.Warning(Loc.Get("Uxs.CidrChanged")); return; }
+            adapter.EditIp = ip;
+            adapter.EditSubnet = mask;
+            NotificationService.Info(Loc.Format("Uxs.CidrFilled", ip, mask));
+        }
 
-            // Short octets need an explicit dot. Only continue a valid decimal prefix.
-            var octets = textBox.Text.Split('.');
-            if (octets.Length >= 4 || octets[^1].Length != 3 || !octets.All(octet =>
-                byte.TryParse(octet, NumberStyles.None, CultureInfo.InvariantCulture, out _)
-                && (octet.Length == 1 || octet[0] != '0')))
-                return;
-
-            int end = textBox.Text.Length;
-            textBox.SelectedText = "." + e.Text;
-            textBox.CaretIndex = end + 2;
-            e.Handled = true;
+        private void SaveDraft_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is not MainViewModel { SelectedAdapter: { } target } vm) return;
+            var dialog = new AddProfileDialog(target.CaptureDraft(), editing: false)
+                { Owner = this, Commit = profile => vm.TryAddProfile(profile, target), CommitError = () => vm.StorageError };
+            dialog.ShowDialog();
         }
 
         public bool ConfirmApplicationExit()
@@ -96,6 +101,8 @@ namespace NetworkProfileManager
             if (OwnedWindows.OfType<ProjectApplyWindow>().Any(w => !w.ConfirmApplicationExit())) return false;
             if (OwnedWindows.OfType<ProjectProfileDialog>().Any(w => !w.ConfirmApplicationExit())) return false;
             if (OwnedWindows.OfType<ProjectDeviceDialog>().Any(w => !w.ConfirmApplicationExit())) return false;
+            if (OwnedWindows.OfType<Window>().Where(w => w is IpScannerWindow or MdnsDiscoveryWindow)
+                .SelectMany(w => w.OwnedWindows.OfType<ProjectDeviceDialog>()).Any(w => !w.ConfirmApplicationExit())) return false;
             return Project.CanDiscard();
         }
 
@@ -104,6 +111,7 @@ namespace NetworkProfileManager
             if (_mdnsWindow != null) { _mdnsWindow.Activate(); return; }
             _mdnsWindow = MdnsDiscoveryWindow.Create();
             _mdnsWindow.Owner = this;
+            _mdnsWindow.AddDeviceDraft = ShowDeviceDraft;
             TrackMdnsWindow(_mdnsWindow);
             _mdnsWindow.Closed += (_, _) => _mdnsWindow = null;
             _mdnsWindow.Show();
@@ -133,6 +141,19 @@ namespace NetworkProfileManager
         {
             if (sender is not FrameworkElement button || button.ContextMenu == null) return;
             button.ContextMenu.DataContext = Project;
+            RecentProjectsMenu.Items.Clear();
+            foreach (string path in Project.RecentProjects)
+            {
+                var item = new System.Windows.Controls.MenuItem { Header = path.Replace("_", "__"), ToolTip = path };
+                item.Click += (_, _) =>
+                {
+                    int revision = Project.DocumentRevision;
+                    Project.OpenRecentCommand.Execute(path);
+                    if (Project.DocumentRevision != revision) ProjectOpened_Click(this, new RoutedEventArgs());
+                };
+                RecentProjectsMenu.Items.Add(item);
+            }
+            RecentProjectsMenu.IsEnabled = RecentProjectsMenu.Items.Count > 0;
             button.ContextMenu.PlacementTarget = button;
             button.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
             button.ContextMenu.IsOpen = true;
@@ -212,14 +233,26 @@ namespace NetworkProfileManager
 
         // ── Ping window ──────────────────────────────────────────────
         private void OpenPingWindowClick(object sender, RoutedEventArgs e)
+            => ShowNetworkTests(this);
+
+        internal void ShowNetworkTests(Window owner, string? target = null, int? port = null)
         {
             var vm = DataContext as MainViewModel;
-            if (vm?.SelectedAdapter == null) return;
+            if (vm == null) return;
 
             var diagnostics = vm.Diagnostics.CreatePeer();
-            if (string.IsNullOrWhiteSpace(diagnostics.Target))
-                diagnostics.Target = vm.SelectedAdapter.PingTarget.Trim();
-            var window = new PingWindow(diagnostics) { Owner = this };
+            if (target != null)
+            {
+                diagnostics.Target = target;
+                if (port is int destinationPort)
+                {
+                    diagnostics.SelectedTest = diagnostics.Presets.Single(p => p.Kind == DiagnosticTestKind.TcpPort);
+                    diagnostics.Port = destinationPort.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+            }
+            else if (string.IsNullOrWhiteSpace(diagnostics.Target))
+                diagnostics.Target = vm.SelectedAdapter?.PingTarget.Trim() ?? "";
+            var window = new PingWindow(diagnostics) { Owner = owner };
             TrackDiagnosticWindow(window, diagnostics);
             window.Show();
         }
@@ -228,7 +261,15 @@ namespace NetworkProfileManager
         private void OpenScannerClick(object sender, RoutedEventArgs e)
         {
             var vm = (MainViewModel)DataContext;
-            new IpScannerWindow(vm.SelectedAdapter, () => vm.IsLoading ? null : vm.SelectedAdapter) { Owner = this }.Show();
+            new IpScannerWindow(vm.SelectedAdapter, () => vm.IsLoading ? null : vm.SelectedAdapter)
+                { Owner = this, AddDeviceDraft = ShowDeviceDraft }.Show();
+        }
+
+        private void ShowDeviceDraft(Window owner, ProjectDevice seed)
+        {
+            var dialog = new ProjectDeviceDialog(Project, device: null, seed) { Owner = owner };
+            dialog.ShowDialog();
+            if (Project.Devices.Any(device => device.Id == seed.Id)) WorkspaceTabs.SelectedIndex = 1;
         }
 
         // ── Right panel fade-in on adapter change ────────────────────
@@ -238,6 +279,8 @@ namespace NetworkProfileManager
 
             // Route destructive-action confirmations through the Fluent dialog host.
             vm.ConfirmHandler = ConfirmAsync;
+            vm.ConfirmImportHandler = (detail, canAdd) => ConfirmDraftAsync(Loc.Get("Uxs.ImportTitle"), detail,
+                canAdd ? Loc.Get("Uxs.ImportAdd") : "");
             vm.ApplyConfirmHandler = ConfirmApplyAsync;
 
             vm.PropertyChanged += (s, args) =>
@@ -282,6 +325,31 @@ namespace NetworkProfileManager
             return result == ContentDialogResult.Primary;
         }
 
+        internal async Task ShowHistoryDetailsAsync(HistoryEntry entry)
+        {
+            string detail = Loc.Get("LocalApply.OldHistory") + "\n" + entry.OldIp + " → " + entry.NewIp;
+            if (entry.RecoveryOperationId is Guid operation)
+            {
+                try
+                {
+                    var request = await Task.Run(() => new ProjectApplyJournal().ReadSnapshot(operation));
+                    if (!Guid.TryParse(entry.AdapterId, out var adapterId) || adapterId != request.Before.Identity.Id)
+                        throw new System.IO.InvalidDataException();
+                    var review = new ApplyConfirmation(request);
+                    detail = review.Adapter + "\n" + string.Join("\n", review.Rows.Select(row => row.Label + ": " + row.Value));
+                }
+                catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException or ArgumentException
+                    or InvalidOperationException or System.Text.Json.JsonException or ProjectValidationException)
+                { detail = Loc.Get("Uxs.HistorySnapshotUnavailable"); }
+            }
+            await _dialogService.ShowAsync(new ContentDialog
+            {
+                Title = Loc.Get("Uxs.HistoryDetails"),
+                Content = new System.Windows.Controls.TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap },
+                CloseButtonText = Loc.Get("Common.Close"), DefaultButton = ContentDialogButton.Close
+            }, System.Threading.CancellationToken.None);
+        }
+
         private async Task<bool> ConfirmAsync(string title, string message)
         {
             var dialog = new ContentDialog
@@ -293,6 +361,23 @@ namespace NetworkProfileManager
             };
             var result = await _dialogService.ShowAsync(dialog, System.Threading.CancellationToken.None);
             return result == ContentDialogResult.Primary;
+        }
+
+        private async Task<bool> ConfirmDraftAsync(string title, string message, string action)
+        {
+            var dialog = new ContentDialog
+            {
+                Title = title,
+                Content = new System.Windows.Controls.ScrollViewer
+                {
+                    MaxHeight = 240, VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+                    Content = new System.Windows.Controls.TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }
+                },
+                PrimaryButtonText = action, CloseButtonText = Loc.Get("Common.Cancel"), DefaultButton = ContentDialogButton.Close
+            };
+            dialog.Loaded += (_, _) => dialog.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input,
+                new Action(() => dialog.MoveFocus(new TraversalRequest(FocusNavigationDirection.Last))));
+            return await _dialogService.ShowAsync(dialog, System.Threading.CancellationToken.None) == ContentDialogResult.Primary;
         }
 
         private static void FadeIn(UIElement el)

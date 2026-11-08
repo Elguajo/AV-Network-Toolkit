@@ -140,8 +140,9 @@ internal static partial class Program
             AssertWorkspaceBounds(window, more);
             more.Focus(); more.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
             var menu = more.ContextMenu!;
-            if (!menu.IsOpen || !ReferenceEquals(menu.DataContext, project) || menu.Items.Count != 2
-                || !ReferenceEquals(((MenuItem)menu.Items[0]).Command, project.SaveAsCommand))
+            if (!menu.IsOpen || !ReferenceEquals(menu.DataContext, project)
+                || !ReferenceEquals(((MenuItem)menu.Items[0]).Command, project.SaveAsCommand)
+                || !menu.Items.OfType<MenuItem>().Any(item => item.Header?.ToString() == Loc.Get("Apply.Recovery")))
                 throw new Exception("Compact project menu lost its commands or project context.");
             ((MenuItem)menu.Items[1]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Pump();
             var manager = window.OwnedWindows.OfType<ProjectWindow>().Single(w => w.IsVisible);

@@ -105,21 +105,36 @@
    <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Card}">
     <Style.Triggers><DataTrigger Binding="{Binding TcpResult}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
    </Style></Border.Style>
-   <TextBlock Text="{Binding TcpResult.Display}" TextWrapping="Wrap"/>
+   <StackPanel>
+    <TextBlock Text="{Binding TcpResult.Summary}" TextWrapping="Wrap"/>
+    <Expander Header="{DynamicResource Uxs.TechnicalResult}"><TextBlock Text="{Binding TcpResult.Display}" TextWrapping="Wrap"/></Expander>
+   </StackPanel>
   </Border>
   <ItemsControl ItemsSource="{Binding Results}">
    <ItemsControl.ItemTemplate><DataTemplate>
     <Border Style="{StaticResource Card}" Margin="0,0,0,8">
-     <TextBlock Text="{Binding Display}" TextWrapping="Wrap"/>
+     <StackPanel>
+      <TextBlock Text="{Binding Summary}" TextWrapping="Wrap"/>
+      <Expander Header="{DynamicResource Uxs.TechnicalResult}"><TextBlock Text="{Binding Display}" TextWrapping="Wrap"/></Expander>
+     </StackPanel>
     </Border>
    </DataTemplate></ItemsControl.ItemTemplate>
   </ItemsControl>
+  <ui:Button Content="{DynamicResource Uxs.CopyTestResult}" Click="CopyResult_Click" Margin="0,0,0,4">
+   <ui:Button.Style><Style TargetType="ui:Button" BasedOn="{StaticResource SubtleButton}">
+    <Style.Triggers><MultiDataTrigger>
+     <MultiDataTrigger.Conditions><Condition Binding="{Binding Results.Count}" Value="0"/><Condition Binding="{Binding TcpResult}" Value="{x:Null}"/></MultiDataTrigger.Conditions>
+     <Setter Property="Visibility" Value="Collapsed"/>
+    </MultiDataTrigger></Style.Triggers>
+   </Style></ui:Button.Style>
+  </ui:Button>
+  <TextBlock x:Name="CopyResultFeedback" Style="{StaticResource CaptionText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
   <TextBlock Text="{DynamicResource NetworkTests.ResultLimit}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,8">
    <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
     <Style.Triggers><DataTrigger Binding="{Binding Results.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
    </Style></TextBlock.Style>
   </TextBlock>
-  <Expander Header="{DynamicResource Diagnostics.FactsHeader}" Margin="0,0,0,12">
+  <Expander x:Name="FactsExpander" Header="{DynamicResource Diagnostics.FactsHeader}" Margin="0,0,0,12">
    <StackPanel>
     <TextBlock Text="{Binding DetailsNotice}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
     <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Margin="0,12,0,0"/>

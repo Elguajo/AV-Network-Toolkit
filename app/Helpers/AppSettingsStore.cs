@@ -33,13 +33,19 @@ public static class AppSettingsStore
         }
     }
     public static void Set(string key, string value) => TrySet(key, value);
-    internal static bool TrySet(string key, string value)
+    internal static bool TrySet(string key, string value) => TryUpdate(key, _ => value, writeUnchanged: true);
+
+    internal static bool TryUpdate(string key, Func<string?, string> update, bool writeUnchanged = false)
     {
         lock (Gate)
         {
             try
             {
-                var store = Store(); var values = Load(store); values[key] = value; store.Save(values); return true;
+                var store = Store(); var values = Load(store);
+                var previous = (string?)values[key];
+                var value = update(previous);
+                if (previous != value || writeUnchanged) { values[key] = value; store.Save(values); }
+                return true;
             }
             catch { StorageFeedback.Report(); return false; }
         }
