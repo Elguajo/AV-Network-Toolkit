@@ -344,26 +344,31 @@
                 <StackPanel Grid.Row="0" Grid.Column="0" Style="{StaticResource StaticOnlyField}">
                   <TextBlock Text="{DynamicResource EditBar.Ip}" Style="{StaticResource FieldLabel}"/>
                   <ui:TextBox Text="{Binding SelectedAdapter.EditIp, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                              PreviewTextInput="ManualIpv4_PreviewTextInput"
                               AutomationProperties.Name="{DynamicResource EditBar.Ip}"/>
                 </StackPanel>
                 <StackPanel Grid.Row="0" Grid.Column="2" Style="{StaticResource StaticOnlyField}">
                   <TextBlock Text="{DynamicResource EditBar.Subnet}" Style="{StaticResource FieldLabel}"/>
                   <ui:TextBox Text="{Binding SelectedAdapter.EditSubnet, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                              PreviewTextInput="ManualIpv4_PreviewTextInput"
                               AutomationProperties.Name="{DynamicResource EditBar.Subnet}"/>
                 </StackPanel>
                 <StackPanel Grid.Row="0" Grid.Column="4" Style="{StaticResource StaticOnlyField}">
                   <TextBlock Text="{DynamicResource EditBar.Gateway}" Style="{StaticResource FieldLabel}"/>
                   <ui:TextBox Text="{Binding SelectedAdapter.EditGateway, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                              PreviewTextInput="ManualIpv4_PreviewTextInput"
                               AutomationProperties.Name="{DynamicResource EditBar.Gateway}"/>
                 </StackPanel>
                 <StackPanel Grid.Row="2" Grid.Column="0" Style="{StaticResource StaticOnlyField}">
                   <TextBlock Text="{DynamicResource EditBar.PrimaryDns}" Style="{StaticResource FieldLabel}"/>
                   <ui:TextBox Text="{Binding SelectedAdapter.EditPrimaryDns, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                              PreviewTextInput="ManualIpv4_PreviewTextInput"
                               AutomationProperties.Name="{DynamicResource EditBar.PrimaryDns}"/>
                 </StackPanel>
                 <StackPanel Grid.Row="2" Grid.Column="2" Style="{StaticResource StaticOnlyField}">
                   <TextBlock Text="{DynamicResource EditBar.SecondaryDns}" Style="{StaticResource FieldLabel}"/>
                   <ui:TextBox Text="{Binding SelectedAdapter.EditSecondaryDns, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                              PreviewTextInput="ManualIpv4_PreviewTextInput"
                               AutomationProperties.Name="{DynamicResource EditBar.SecondaryDns}"/>
                 </StackPanel>
 

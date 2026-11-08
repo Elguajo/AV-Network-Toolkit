@@ -52,7 +52,7 @@ internal static partial class Program
             {
                 CheckProfileFollowup(output);
                 if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
-                Console.WriteLine("PASS: 36 Light/Dark normal/minimum profile-field/manual-DNS/recovery captures; actual validation bindings, cross-field corrections, Apply/DHCP and footer states; 0 binding errors; fake network boundaries.");
+                Console.WriteLine("PASS: 40 Light/Dark normal/minimum profile-field/manual-IPv4/recovery captures; actual text input, validation bindings, cross-field corrections, Apply/DHCP and footer states; 0 binding errors; fake network boundaries.");
                 return 0;
             }
             if (args.Contains("--apply-result-feedback"))

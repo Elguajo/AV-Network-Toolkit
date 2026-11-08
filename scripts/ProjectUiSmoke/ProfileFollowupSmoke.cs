@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using NetworkProfileManager;
 using NetworkProfileManager.Helpers;
 using NetworkProfileManager.Models;
@@ -92,6 +93,8 @@ internal static partial class Program
                 main.SelectedAdapter.EditIsDhcp = false; SetText(primary, "192.0.2.54");
                 if (!main.ApplyCommand.CanExecute(null) || Validation.GetHasError(primary) || Validation.GetHasError(secondary))
                     throw new Exception("Corrected manual DNS did not restore Apply.");
+                CheckManualIpv4Input(window, main);
+                Capture(window, Path.Combine(output, $"manual-ipv4-entry-{suffix}.png"));
             }
             finally { window?.Close(); main?.Diagnostics.Dispose(); AppPaths.OverrideDataDirectory(null); Pump(); }
 
@@ -116,6 +119,68 @@ internal static partial class Program
             finally { recovery.Close(); Pump(); }
         }
     }
+
+    private static void CheckManualIpv4Input(MainWindow window, MainViewModel main)
+    {
+        foreach (var (field, typed, expected) in new[]
+        {
+            ("EditIp", "1920.2.100", "192.0.2.100"),
+            ("EditSubnet", "2552552550", "255.255.255.0"),
+            ("EditGateway", "1920.2.1", "192.0.2.1"),
+            ("EditPrimaryDns", "1920.2.53", "192.0.2.53"),
+            ("EditSecondaryDns", "19851.10054", "198.51.100.54")
+        })
+        {
+            var text = BoundTextBox(window, "SelectedAdapter." + field);
+            text.BringIntoView(); text.Focus(); Pump();
+            SetText(text, "");
+            foreach (char character in typed) ComposeText(text, character.ToString());
+            if (text.Text != expected || text.CaretIndex != expected.Length || Validation.GetHasError(text))
+                throw new Exception($"Manual IPv4 entry in {field} produced '{text.Text}' at {text.CaretIndex} instead of '{expected}'.");
+        }
+        if (!main.ApplyCommand.CanExecute(null)) throw new Exception("Formatted IPv4 drafts did not enable Apply.");
+
+        var ip = BoundTextBox(window, "SelectedAdapter.EditIp");
+        ip.BringIntoView(); ip.Focus(); Pump();
+        ip.Select(8, 3);
+        ComposeText(ip, "20");
+        ip.Select(4, 1);
+        ComposeText(ip, "1");
+        if (ip.Text != "192.1.2.20") throw new Exception("Selection or middle edit was changed by IPv4 formatting.");
+
+        SetText(ip, "192");
+        ip.CaretIndex = 3;
+        ComposeText(ip, "0");
+        DiscardKey(window, Key.Back);
+        if (ip.Text != "192." || ip.CaretIndex != 4) throw new Exception("Backspace lost the caret or altered the IPv4 draft.");
+        DiscardKey(window, Key.Back);
+        ComposeText(ip, "0.2.20");
+        if (ip.Text != "1920.2.20" || !Validation.GetHasError(ip) || main.ApplyCommand.CanExecute(null))
+            throw new Exception("Multi-character composition was formatted or invalid IPv4 enabled Apply.");
+
+        SetText(ip, "999");
+        ip.CaretIndex = 3;
+        ComposeText(ip, "1");
+        if (ip.Text != "9991" || main.ApplyCommand.CanExecute(null))
+            throw new Exception("Invalid IPv4 prefix was reformatted or enabled Apply.");
+
+        SetText(ip, "");
+        ComposeText(ip, "192.0.2.20");
+        if (main.SelectedAdapter!.EditIp != ip.Text || !main.ApplyCommand.CanExecute(null))
+            throw new Exception("Complete IPv4 text did not reach the existing binding.");
+
+        SetText(ip, "192");
+        ip.CaretIndex = 3;
+        ComposeText(ip, "0");
+        ip.Undo();
+        if (ip.Text != "192") throw new Exception("Undo did not remove the automatic dot together with its digit.");
+        foreach (char character in ".0.2.20") ComposeText(ip, character.ToString());
+        if (ip.Text != "192.0.2.20" || !main.ApplyCommand.CanExecute(null))
+            throw new Exception("An explicit dot after a three-digit octet did not work.");
+    }
+
+    private static void ComposeText(System.Windows.Controls.TextBox text, string input) =>
+        TextCompositionManager.StartComposition(new TextComposition(InputManager.Current, text, input));
 
     private static System.Windows.Controls.TextBox BoundTextBox(DependencyObject root, string path) =>
         Descendants(root).OfType<System.Windows.Controls.TextBox>().Single(t =>

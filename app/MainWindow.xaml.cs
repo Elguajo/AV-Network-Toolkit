@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -68,6 +69,27 @@ namespace NetworkProfileManager
         {
             if (ReferenceEquals(sender, e.OriginalSource) && sender is FrameworkElement control) control.BringIntoView();
         }
+
+        private void ManualIpv4_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        {
+            if (e.Text.Length != 1 || e.Text[0] is < '0' or > '9'
+                || sender is not TextBox textBox || !textBox.IsEnabled
+                || textBox.SelectionStart != textBox.Text.Length || textBox.Text.Length is < 3 or > 11)
+                return;
+
+            // Short octets need an explicit dot. Only continue a valid decimal prefix.
+            var octets = textBox.Text.Split('.');
+            if (octets.Length >= 4 || octets[^1].Length != 3 || !octets.All(octet =>
+                byte.TryParse(octet, NumberStyles.None, CultureInfo.InvariantCulture, out _)
+                && (octet.Length == 1 || octet[0] != '0')))
+                return;
+
+            int end = textBox.Text.Length;
+            textBox.SelectedText = "." + e.Text;
+            textBox.CaretIndex = end + 2;
+            e.Handled = true;
+        }
+
         public bool ConfirmApplicationExit()
         {
             if (DataContext is MainViewModel vm && !vm.ConfirmApplicationExit()) return false;
