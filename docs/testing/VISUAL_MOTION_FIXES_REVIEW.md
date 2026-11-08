@@ -1,6 +1,6 @@
 # Исправления визуального аудита и микроанимации
 
-8 ноября 2026, ветка `main`, фаза 07 AWAITING_REVIEW. Исправления VMA-01–07 добавлены поверх UX-правок с продуктовой базой `d6443fd`. Исходные наблюдения и замеры сохранены отдельно. [Аудит](VISUAL_MOTION_AUDIT_RU.md), [визуальный контракт](../../DESIGN.md)
+8 ноября 2026, ветка `main`, фаза 07 AWAITING_REVIEW. Исходник исправлений VMA-01–07 — `9d5b770b537a9d4ceaeaedd256c05da048cc4cb9`, поверх UX-правок с продуктовой базой `d6443fd`. Исходные наблюдения и замеры сохранены отдельно. [Аудит](VISUAL_MOTION_AUDIT_RU.md), [визуальный контракт](../../DESIGN.md)
 
 | Пункт | Исправление | Проверка |
 |---|---|---|
@@ -22,5 +22,6 @@
 - Тем же EXE в каталоге `TestResults/VisualMotionFix/final` прошли `navigation-followup` (8 PNG), `phase07` (64), `workspace` (52), `audit-fixes-ui` (20), `device-passwords` (52), `theme-palettes` (10), `apply-confirmation` (44), `tray-placement` (6), `profile-followup` (40) и общий прогон без флага (136). `scripts/ProjectUiSmoke/bin/VisualMotionVerified/ProjectUiSmoke.exe TestResults/VisualMotionFix/verified/navigation --navigation` дал ещё 24 снимка. Итого 474 PNG в 12 успешных прогонах, 0 ошибок привязки.
 - В тестах навигации допуск округления 1 DIP. 150% симуляция прошла. При 200% требуемые 1520×1040 DIPs превышают 1491×938, доступные на этом рабочем столе. Этот сценарий отмечен NOT RUN. Доступный нативный DPI прошёл через EXE.
 - Первый общий прогон остановился на переходе фокуса к mDNS Stop. Чистая база `d6443fd` и финальная версия затем прошли тот же прогон с 136 PNG каждая. Причина единичного сбоя фокуса остаётся UNVERIFIED.
+- `dotnet build app/NetworkProfileManager.csproj -c Release -o out/VisualMotionFix-9d5b770/Review -v quiet` — 0 предупреждений и ошибок. `scripts/test_package_self_test.ps1 -Executable out/VisualMotionFix-9d5b770/Review/NetworkProfileManager.exe -ResultsDirectory TestResults/VisualMotionFix/review-exe` — WPF, JSON, идентификатор сборки и отрицательные проверки PASS. Это локальная сборка с установленным desktop runtime .NET 10.0.9.
 
 Нативные сеть и UAC, Narrator, смена системной настройки анимаций, пользовательское исследование и запуск установленного приложения — NOT RUN. Проверка выполнялась на одном мониторе с 125 DPI. Безопасный следующий шаг — открыть локальную Release-сборку и оценить закреплённые панели, длинные подписи и короткие эффекты. Фаза 07 ожидает ревью.

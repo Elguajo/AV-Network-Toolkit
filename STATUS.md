@@ -1,5 +1,12 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Visual and motion corrections — VMA-01–07 / ADR-072, 2026-11-08
+
+- Fork / branch / product and review executable source: https://github.com/Elguajo/AV-Network-Toolkit / main / `9d5b770b537a9d4ceaeaedd256c05da048cc4cb9`. Phase 07 AWAITING_REVIEW.
+- Completed locally: pinned project and tab navigation, readable full adapter name, stable scanner geometry, successful-save feedback, visible diagnostic status, accent button contrast, and 120 ms motion cues governed by Windows preferences. [Changes and evidence](docs/testing/VISUAL_MOTION_FIXES_REVIEW.md)
+- Tests last executed: 1109 unit PASS, 0 failed/skipped. Twelve WPF modes PASS, 474 PNG with 0 binding errors. Release builds clean. Review EXE WPF/JSON, exact source and negative self-test cases PASS. 200% simulation NOT RUN due to host size. The earlier mDNS focus assertion passed in both the clean baseline and final retries. [Limits](docs/testing/VISUAL_MOTION_FIXES_REVIEW.md#проверка)
+- In progress: none for VMA-01–07. Next action: exit the older tray instance and open `out/VisualMotionFix-9d5b770/Review/NetworkProfileManager.exe` for owner visual review. Ordinary startup, native network/UAC, physical mixed-DPI and the actual Windows animation toggle remain NOT RUN.
+
 ## UX efficiency corrections — UXS-01–12 / ADR-071, 2026-11-08
 
 - Fork / branch / final product and portable source: https://github.com/Elguajo/AV-Network-Toolkit / main / `d6443fd8e627196b8fd4d1f989747b5155035340`. Phase 07 AWAITING_REVIEW.
@@ -2248,3 +2255,14 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Tests: frozen final source 1108 unit PASS, build 0 warnings/errors, 104 focused WPF captures and packaged self-test PASS. Six preceding-source modes passed with 364 captures. The optional navigation width assertion reproduces on baseline. Live network, real UAC, ordinary startup, physical DPI and Narrator NOT RUN.
 - Known limits and decisions: saving a draft creates a local profile. mDNS transfer requires a current complete service with a unique eligible IPv4. Existing phase review, live verification and publication gates apply. Parallel visual work was excluded from the frozen build.
 - Next smallest safe action: review the complete portable folder with fixture-like values and separate consent for actual network changes. Owner/native review remains pending. Read-only follow-up can proceed.
+
+## Session handoff — Visual and motion corrections, 2026-11-08
+
+- Date and environment: 2026-11-08, Asia/Tashkent, Windows/PowerShell, private SDK 10.0.403 and desktop runtime 10.0.9.
+- Fork URL / branch / exact product SHA: https://github.com/Elguajo/AV-Network-Toolkit / main / `9d5b770b537a9d4ceaeaedd256c05da048cc4cb9`. This outcome documentation follows the product commit.
+- Current phase and task IDs: PHASE_07_AWAITING_REVIEW, VMA-01–07 locally verified under ADR-072.
+- Completed and files changed: WPF layout, scanner footer, diagnostic and project feedback, motion and accent helpers, focused regression coverage, DESIGN.md and planning records. [Per-finding diff scope and verification](docs/testing/VISUAL_MOTION_FIXES_REVIEW.md)
+- Tests: 1109 unit PASS, twelve WPF modes and 474 captures PASS with zero binding errors. Release builds had zero warnings/errors. The local review EXE passed WPF/JSON and negative startup diagnostics, with informational version reporting the exact product SHA. The planning validator, twelve validator unit tests and scoped whitespace check passed.
+- Live-network tests: NOT RUN. Native UAC, Narrator, physical mixed-DPI, 200% simulation, actual Windows reduced-motion toggle and ordinary app startup NOT RUN. Initial mDNS focus discrepancy passed in both baseline and final reruns.
+- Known limits and decisions: localized animation applies to decorative cues, while existing WPF-UI template motion retains its own behavior. User acceptance and phase review remain pending.
+- Next smallest safe action: exit the existing tray instance and open `out/VisualMotionFix-9d5b770/Review/NetworkProfileManager.exe` for visual review. Read-only review can proceed.
