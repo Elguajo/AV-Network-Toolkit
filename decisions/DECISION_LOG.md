@@ -478,3 +478,9 @@ The owner asked to omit the two Wi-Fi Direct interfaces shown as configurable ad
 ## ADR-069 — Automatic dots in manual IPv4 input, 2026-11-08
 
 The owner requested automatic dots for typing in the pictured manual settings form. Add the behavior to IP, subnet mask, gateway and both DNS fields. On a single digit appended after a valid three-digit octet, insert a dot if there is room for another octet. Short octets use explicit dots because their boundaries are ambiguous. Keep ordinary text edits, paste, presets and binding-driven values on their existing paths. Field validation, explicit network application, JSON and storage semantics stay in force. [Local evidence and limits](../STATUS.md#session-handoff--manual-ipv4-input-2026-11-08).
+
+## ADR-070 — Professional audit corrections, 2026-11-08
+
+The owner authorized all findings in the 2026-11-08 code and interface audit. Scope AUDIT-SCANNER-01 and AUDIT-WORKSPACE-01 to the existing scanner, manual Apply, Network tests and project workspace. Use the adapter's reported IPv4/prefix for a bounded range suggestion and preserve a saved or custom range until the user chooses the suggestion. Scanner probes retain Windows routing. Make Copy device IP primary and preserve the existing draft transfer as an explicit confirmation for the original adapter. Batch scanner preference edits using the existing revision-checked atomic writer. Expose project file commands and Open without a selected adapter, and require the explicit target for Apply & Open in the main workspace.
+
+Keep existing styles, project and preference formats, scanner capabilities and network consent. Phase 07 remains AWAITING_REVIEW. Live verification, installation, publication, terminal and Phase 08 retain their separate gates. [Implementation evidence](../docs/testing/PROFESSIONAL_AUDIT_FIXES_REVIEW.md).

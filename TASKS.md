@@ -1,5 +1,10 @@
 # Traceable task backlog
 
+## Professional audit corrections — 2026-11-08
+
+- [x] **AUDIT-SCANNER-01** — Derive and preview bounded IPv4 ranges, explain Windows routing, make result actions follow selection, confirm and pin draft transfer, batch preference writes and keep the result grid readable. **State:** VERIFIED_LOCAL / OWNER_REVIEW_PENDING. Product source `5990d35`. [Evidence](docs/testing/PROFESSIONAL_AUDIT_FIXES_REVIEW.md).
+- [x] **AUDIT-WORKSPACE-01** — Keep project and device access without adapter selection, require a target for Apply & Open, show manual Apply validation and diagnostic readiness at the action. **State:** VERIFIED_LOCAL / OWNER_REVIEW_PENDING. Product source `5990d35`. [Evidence](docs/testing/PROFESSIONAL_AUDIT_FIXES_REVIEW.md).
+
 ## Manual IPv4 input — 2026-11-08
 
 - [x] **UI-IPV4-01** — Insert dots when typing manual IPv4 values in the main window. **AC:** all five fields continue a three-digit octet when the next digit is typed, allow explicit dots and ordinary editing, and preserve binding, validation and Apply eligibility. **State:** VERIFIED_LOCAL / OWNER_REVIEW_PENDING. Source `5883381`, 1083 unit tests and 40 focused + 136 standard WPF captures PASS with zero binding errors. [Handoff and limits](STATUS.md#session-handoff--manual-ipv4-input-2026-11-08).

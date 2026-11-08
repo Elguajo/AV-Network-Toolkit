@@ -1,5 +1,11 @@
 # Existing interface contract
 
+## Scanner and workspace feedback — ADR-070, 2026-11-08
+
+IP Scanner uses the existing Card and FooterBar. Show the adapter used for the range suggestion, its IPv4 prefix, the range count and the Windows route notice. Keep probe options and the Scan/Stop slot visible at minimum size. The result grid keeps a frozen IP column and readable column widths with horizontal scrolling. Copy device IP is the primary result action. Fill draft opens the existing Fluent dialog pattern with Cancel focus and an address-conflict warning. Show a draft-specific outcome after confirming the original target.
+
+Keep project commands and Device interfaces available when the adapter selection is empty. Apply & Open in the main workspace explains which selection it needs. Put the full adapter name and the first blocking validation message beside manual Apply. Put the next missing input in the Network tests footer and beside the inline Run test action. Use existing semantic colors, text, buttons and accessibility properties.
+
 ## Visible project creation and stable dark palettes — ADR-067, 2026-11-06
 
 Owner approved the [New/Open/Save toolbar crop](docs/design/project-create-target.png). Add a visible default secondary WPF-UI **+ New project** before subtle Open/Save and the existing overflow; reuse Project.New, Add20 and NewCommand, preserving discard protection. At a project-bar width below 620, Open/Save use their existing icons with full accessible names/tooltips so the project identity and labelled New action remain visible; wide layout restores text. No new wizard or visual primitive.

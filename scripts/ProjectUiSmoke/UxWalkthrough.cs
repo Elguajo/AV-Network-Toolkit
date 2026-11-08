@@ -21,10 +21,15 @@ internal static partial class Program
             var project = new ProjectViewModel(dialogs, new FakeBrowser()) { ProjectName = "Demo Hall" };
             var draft = new ProjectProfileEditor { Name = "Woxcon Video Wall", Mode = "static", Address = "192.0.2.100", DnsMode = "static", Dns1 = "198.51.100.53" };
             if (!project.TryStoreProfile(draft)) throw new Exception(project.Error);
-            var main = new MainViewModel(() => new()
+            int adapterReads = 0;
+            var main = new MainViewModel(() =>
             {
-                new() { Id = "11111111-1111-4111-8111-111111111111", Name = "Ethernet", Description = "Realtek PCIe GbE", AdapterType = "Ethernet",
-                    CurrentIp = "192.0.2.10", CurrentSubnet = "255.255.255.0", IsConnected = true }
+                adapterReads++;
+                return
+                [
+                    new() { Id = "11111111-1111-4111-8111-111111111111", Name = "Ethernet", Description = "Realtek PCIe GbE", AdapterType = "Ethernet",
+                        CurrentIp = "192.0.2.10", CurrentSubnet = "255.255.255.0", IsConnected = true }
+                ];
             });
             var window = new MainWindow(main, project, (_, _, _) => { }) { Width = 1200, Height = 850 };
             window.Show(); Pump();
@@ -75,9 +80,14 @@ internal static partial class Program
             {
                 var refresh = (Wpf.Ui.Controls.Button)window.FindName("EmptyRefresh");
                 if (!refresh.IsVisible) throw new Exception("No-adapter state omitted the next action.");
+                int readsBeforeRefresh = adapterReads;
                 InvokeUxButton(refresh);
-                if (main.SelectedAdapter == null) throw new Exception("Empty-state refresh did not use the fixture adapter source.");
-                main.SelectedAdapter.Info.IsConnected = false; main.SelectedAdapter.UpdateInfo(main.SelectedAdapter.Info); Pump();
+                if (adapterReads != readsBeforeRefresh + 1 || main.SelectedAdapter != null)
+                    throw new Exception("Empty-state refresh did not refresh once and preserve the empty selection.");
+                var adapters = Descendants(window).OfType<ListBox>().Single(list => ReferenceEquals(list.ItemsSource, main.VisibleAdapters));
+                adapters.SelectedItem = main.Adapters.Single(); Pump();
+                var adapter = main.SelectedAdapter ?? throw new Exception("Explicit adapter selection did not reach the workspace.");
+                adapter.Info.IsConnected = false; adapter.UpdateInfo(adapter.Info); Pump();
                 if (((TextBlock)window.FindName("CurrentIpText")).Text != "192.0.2.10") throw new Exception("Disconnected link hid the configured IP.");
                 Capture(window, Path.Combine(output, "main-disconnected.png"));
                 project.ProfileForApply("missing-profile"); Pump();

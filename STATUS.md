@@ -1,5 +1,12 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Professional audit corrections — AUDIT-SCANNER-01 / AUDIT-WORKSPACE-01 / ADR-070, 2026-11-08
+
+- Fork / branch / product and portable source: https://github.com/Elguajo/AV-Network-Toolkit / main / `5990d353ba435755b8623a4fb1e7ba078834de6f`. Phase 07 AWAITING_REVIEW.
+- Verified locally: subnet-aware scanner ranges and counts, explicit Windows routing scope, result selection and Cancel-default draft transfer, coalesced scanner settings, minimum-size table and manual Apply, diagnostic readiness, project/device access with no selected adapter. Existing styles and storage formats retained. [Review](docs/testing/PROFESSIONAL_AUDIT_FIXES_REVIEW.md).
+- Tests last executed: 1095 unit PASS, 0 failed/skipped. Release WPF harness build 0 warnings/errors. 400 successful WPF captures across seven modes with zero binding errors. Local self-contained portable package diagnostics PASS. The historical UX walkthrough's unrelated UAC-denied scenario remains separately tracked in the review.
+- In progress: none. Owner review and native acceptance pending. Next action: open the complete portable folder at `out/ProfessionalFix-5990d35/Portable` for local UI review. Ordinary startup, live network, network mutation, UAC, Narrator and physical DPI NOT RUN.
+
 ## Automatic dots in manual IPv4 input — UI-IPV4-01 / ADR-069, 2026-11-08
 
 - Fork / branch / source: https://github.com/Elguajo/AV-Network-Toolkit / main / `588338154a7929516dc0d9185b0ace619a7e69b4`. Phase 07 AWAITING_REVIEW.
@@ -2175,3 +2182,15 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Live-network tests: NOT RUN. Native keyboard/clipboard and owner acceptance remain UNVERIFIED. The default Git identity was unset, so the source commit reused the repository's previous author identity via command-scoped configuration.
 - Known limitation: short octets are ambiguous and use explicit dots. Complete text composition and ordinary edits keep standard WPF behavior. Installed application is still on the previous source.
 - Decisions and remaining tasks: owner/native Phase 07 acceptance remains pending. Next smallest safe action: exit the tray instance, run the local Release build and type `1921681.10` in the IP field. Local review is in scope.
+
+## Session handoff — Professional audit corrections, 2026-11-08
+
+- Date and environment: 2026-11-08, Asia/Tashkent, Windows/PowerShell, private .NET SDK 10.0.403.
+- Fork URL / branch / HEAD SHA: https://github.com/Elguajo/AV-Network-Toolkit / main / product and portable source `5990d353ba435755b8623a4fb1e7ba078834de6f`. This outcome and harness evidence commit follows.
+- Current phase and task IDs: PHASE_07_AWAITING_REVIEW. AUDIT-SCANNER-01 and AUDIT-WORKSPACE-01 verified locally under ADR-070.
+- Completed: scanner range and selection, draft consent, preference coalescing, minimum-width results, manual Apply validation, Network tests readiness, and project/device access without an adapter. Complete self-contained review build under `out/ProfessionalFix-5990d35/Portable`.
+- Files changed: scanner service, view model and window, main workspace and adapter models, device and diagnostics panels, English resources, unit and WPF checks, design and planning evidence. See the product diff and [review](docs/testing/PROFESSIONAL_AUDIT_FIXES_REVIEW.md).
+- Test commands and results: Release `dotnet test AVNetworkToolkit.sln -c Release --no-restore` with separate output and TRX, 1095 PASS, 0 failed/skipped. Release WPF harness build clean, 400 successful captures with zero binding errors. Exact commands and legacy walkthrough results in the review. Packaged WPF/JSON/source/runtime and negative checks PASS.
+- Live-network tests: NOT RUN. Ordinary portable startup, native clipboard, UAC, Narrator and physical DPI remain unverified.
+- Known limits and pending decisions: Windows selects scanner routes. The coalesced durable settings flush remains on the dispatcher. Owner/native Phase 07 acceptance and existing next-phase gates remain pending.
+- Next smallest safe action: exit the older tray instance and use the complete local Portable folder to review the new scanner and no-adapter device workspace. Read-only review can continue.
