@@ -90,7 +90,7 @@ namespace NetworkProfileManager.Views
         {
             if (sender is System.Windows.FrameworkElement fe && fe.Tag is string ip && !string.IsNullOrEmpty(ip))
             {
-                _vm.StatusText = CopyStatus(ip, ip);
+                ReportCopy(sender, ip, ip);
             }
         }
 
@@ -100,19 +100,21 @@ namespace NetworkProfileManager.Views
             var r = _vm.SelectedResult;
             string text = $"{r.IpAddress}\t{(r.IsOnline ? "Online" : "Offline")}\t{r.FoundByLabel}\t" +
                           $"{r.ResponseTimeLabel}\t{r.HostName}\t{r.DeviceType}\t{r.MacAddress}";
-            _vm.StatusText = CopyStatus(text, r.IpAddress);
+            ReportCopy(sender, text, r.IpAddress);
         }
 
         private void CopySelectedIp_Click(object sender, RoutedEventArgs e)
         {
             if (_vm.SelectedResult is { IsOnline: true } row)
-                _vm.StatusText = CopyStatus(row.IpAddress, row.IpAddress);
+                ReportCopy(sender, row.IpAddress, row.IpAddress);
         }
 
-        private static string CopyStatus(string text, string label)
-            => Helpers.ClipboardHelper.TrySetText(text)
-                ? Helpers.Loc.Format("Status.Copied", label)
-                : Helpers.Loc.Get("Status.CopyFailed", "Panoya kopyalanamadı.");
+        private void ReportCopy(object sender, string text, string label)
+        {
+            bool copied = ClipboardHelper.TrySetText(text);
+            if (copied && sender is Wpf.Ui.Controls.Button { Icon: { } icon }) MotionCue.Play(icon);
+            _vm.StatusText = copied ? Loc.Format("Status.Copied", label) : Loc.Get("Status.CopyFailed");
+        }
 
         private void AddDevice_Click(object sender, RoutedEventArgs e)
         {

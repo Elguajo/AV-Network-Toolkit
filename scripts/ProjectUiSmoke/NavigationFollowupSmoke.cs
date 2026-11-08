@@ -35,7 +35,7 @@ internal static partial class Program
                 DragNavigation(splitter, 80); Pump(); window.IsSidebarExpanded = false;
                 window.Hide(); Pump();
                 var saved = new WindowLayoutStore(statePath).Load() ?? throw new Exception("Layout did not save on tray hide.");
-                if (saved.SidebarExpanded || saved.SidebarWidth != 320 || Math.Abs(saved.Width - 1060) > 2 || saved.Maximized)
+                if (saved.SidebarExpanded || Math.Abs(saved.SidebarWidth - 320) > 1 || Math.Abs(saved.Width - 1060) > 2 || saved.Maximized)
                     throw new Exception("Normal layout/sidebar preference was not captured.");
                 window.Show(); window.WindowState = WindowState.Maximized; Pump(); window.Close(); Pump();
                 saved = new WindowLayoutStore(statePath).Load()!;

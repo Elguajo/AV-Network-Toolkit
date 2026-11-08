@@ -212,6 +212,7 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
         Changed(nameof(RecentProjects));
         _folder = Path.GetDirectoryName(saved.Path);
         Changed(nameof(FilePath)); Changed(nameof(FileName)); Changed(nameof(Folder)); Changed(nameof(BackupPath)); Changed(nameof(HasUnsavedChanges));
+        if (_deviceNoticeKey == "Device.Kept") SetDeviceNotice("");
         FileFeedback = Loc.Get("Ux.Saved");
     }
     private static NetworkProject WithCredentialVersion(NetworkProject project) =>

@@ -41,6 +41,13 @@ internal static partial class Program
         ApplyRenderTheme("Dark");
         try
         {
+            if (args.Contains("--visual-motion-fix"))
+            {
+                CheckVisualMotionFix(output);
+                if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
+                Console.WriteLine("PASS: pinned workspace, active and reduced motion, scanner layout, diagnostic status and accent contrast; 0 binding errors.");
+                return 0;
+            }
             if (args.Contains("--audit-fixes-ui"))
             {
                 CheckProfessionalAuditFixes(output);
@@ -541,9 +548,6 @@ internal static partial class Program
     }
     private static void Capture(Window window, string path)
     {
-        // Capture the settled endpoint of the existing adapter-change fade, not a transient frame.
-        if (window is NetworkProfileManager.MainWindow main && main.FindName("RightPanel") is UIElement panel)
-        { panel.BeginAnimation(UIElement.OpacityProperty, null); panel.Opacity = 1; }
         var bitmap = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(window);
         var visual = new DrawingVisual();

@@ -1,5 +1,11 @@
 # Existing interface contract
 
+## Stable workspace and motion feedback — ADR-072, 2026-11-08
+
+Keep project actions and workspace tabs pinned above both panes. The profiles pane scrolls its adapter facts, complete wrapped adapter name and profile tools together. The device list and details scroll in their own columns, with New device beside the list. Keep Network tests readiness and active or completed test status by Run/Stop. Reserve the scanner progress space and use a stable one-line footer status with full text available on hover and keyboard focus. Use luminance-based foregrounds for the existing Primary accent fills. High contrast uses its theme resources.
+
+Use a 120 ms ease-out cue on selection indicators, tool activity, scanner progress and successful main Save/Copy icons. The label, layout and command update immediately. Custom cues settle at full opacity and respect the Windows client-area animation and high-contrast preferences. [Verification and limits](docs/testing/VISUAL_MOTION_FIXES_REVIEW.md)
+
 ## Workflow shortcuts and field guidance — ADR-071, 2026-11-08
 
 Use the existing inputs and field validation resources for computer IPv4. The manual form keeps its adapter-scoped Apply and offers an explicit CIDR preview and local-profile draft action. Discovery opens the existing device editor with the observed address and offers explicit HTTP/HTTPS URL filling. Device tests open the existing diagnostics window with the URL host and port staged. Opening Network tests or Recovery is independent of the main adapter selection. Keep concise result states visible, with technical details in existing expanders and nonmutating copy actions. History details and import previews use the existing Fluent dialog host. The project overflow keeps recent paths and clear history as explicit actions. [Scope and verification](docs/testing/UX_EFFICIENCY_FIXES_REVIEW.md)

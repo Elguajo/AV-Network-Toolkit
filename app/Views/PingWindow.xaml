@@ -19,6 +19,12 @@
       <Style.Triggers><DataTrigger Binding="{Binding RunReadiness}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
      </Style></TextBlock.Style>
     </TextBlock>
+    <TextBlock x:Name="RunStatus" Text="{Binding RunStatus}" TextWrapping="Wrap" TextTrimming="None"
+               Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite">
+     <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+      <Style.Triggers><DataTrigger Binding="{Binding RunStatus}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+     </Style></TextBlock.Style>
+    </TextBlock>
     <DockPanel LastChildFill="False">
      <ui:Button Content="{DynamicResource NetworkTests.Run}" Command="{Binding RunTestCommand}" Appearance="Primary" MinWidth="96" Margin="0,0,8,0"
                 AutomationProperties.HelpText="{Binding RunReadiness}"/>

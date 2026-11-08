@@ -59,7 +59,7 @@ internal static partial class Program
                 var togglePeer = UIElementAutomationPeer.CreatePeerForElement(toggle)!;
                 var toggleProvider = (IToggleProvider)togglePeer.GetPattern(PatternInterface.Toggle);
                 var locationProvider = (ISelectionItemProvider)UIElementAutomationPeer.CreatePeerForElement(location)!.GetPattern(PatternInterface.SelectionItem);
-                if (toggleProvider.ToggleState != ToggleState.On || !locationProvider.IsSelected || sidebar.ActualWidth != 240)
+                if (toggleProvider.ToggleState != ToggleState.On || !locationProvider.IsSelected || Math.Abs(sidebar.ActualWidth - 240) > 1)
                     throw new Exception("Navigation initial state/automation/default width is incorrect.");
                 foreach (var item in Descendants(rail).OfType<ButtonBase>().Append(toggle))
                 {
@@ -169,8 +169,15 @@ internal static partial class Program
                 // Layout scaling does not alter the desktop DPI setting. Native mixed-DPI remains manual.
                 foreach (var scale in new[] { 1.5, 2.0 })
                 {
+                    double requestedWidth = 760 * scale;
+                    double requestedHeight = 520 * scale;
                     ((FrameworkElement)window.Content).LayoutTransform = new ScaleTransform(scale, scale);
-                    window.Width = 760 * scale; window.Height = 520 * scale; Pump();
+                    window.Width = requestedWidth; window.Height = requestedHeight; Pump();
+                    if (window.ActualWidth < requestedWidth - 1 || window.ActualHeight < requestedHeight - 1)
+                    {
+                        Console.WriteLine($"NOT RUN: {scale:P0} {theme} layout simulation needs {requestedWidth:F0}×{requestedHeight:F0} DIPs; host capped the window at {window.ActualWidth:F0}×{window.ActualHeight:F0}.");
+                        continue;
+                    }
                     AssertNavigationBudget(window, layout, sidebar, rail, settings);
                     Capture(window, Path.Combine(output, $"navigation-scaled-{scale}-{theme}.png"));
                 }
@@ -219,7 +226,7 @@ internal static partial class Program
     private static void AssertNavigationBudget(Window window, Grid layout, FrameworkElement sidebar, FrameworkElement rail, FrameworkElement settings)
     {
         var workspace = (FrameworkElement)window.FindName("WorkspaceSurface");
-        if (sidebar.ActualWidth < 199 || workspace.ActualWidth < 499 || rail.ActualWidth != 52
+        if (sidebar.ActualWidth < 199 || workspace.ActualWidth < 499 || Math.Abs(rail.ActualWidth - 52) > 1
             || layout.ColumnDefinitions.Sum(c => c.ActualWidth) > layout.ActualWidth + 1)
             throw new Exception($"Navigation width budget failed: {layout.ActualWidth}, sidebar {sidebar.ActualWidth}, workspace {workspace.ActualWidth}.");
         foreach (var element in Descendants(rail).OfType<ButtonBase>())

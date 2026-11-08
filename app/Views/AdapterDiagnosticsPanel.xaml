@@ -100,7 +100,12 @@
               AutomationProperties.HelpText="{Binding RunReadiness}"/>
    <ui:Button Content="{DynamicResource Diagnostics.Stop}" Command="{Binding StopCommand}" MinWidth="96"/>
   </StackPanel>
-  <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,12,0,8" AutomationProperties.LiveSetting="Polite"/>
+  <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,12,0,8">
+   <TextBlock.Style><Style TargetType="TextBlock">
+    <Setter Property="AutomationProperties.LiveSetting" Value="Polite"/>
+    <Style.Triggers><DataTrigger Binding="{Binding ShowPresetCards}" Value="True"><Setter Property="AutomationProperties.LiveSetting" Value="Off"/></DataTrigger></Style.Triggers>
+   </Style></TextBlock.Style>
+  </TextBlock>
   <Border Margin="0,0,0,8">
    <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Card}">
     <Style.Triggers><DataTrigger Binding="{Binding TcpResult}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>

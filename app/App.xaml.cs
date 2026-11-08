@@ -208,6 +208,7 @@ namespace NetworkProfileManager
             var theme = ApplicationThemeManager.GetAppTheme();
             ProfileToolbarAppearance.Apply(theme);
             WindowThemeAppearance.Refresh();
+            PrimaryButtonContrast.Apply(theme);
         }
 
         // Windows raises this when the user switches light/dark mode or the

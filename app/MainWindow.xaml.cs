@@ -3,7 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
-using System.Windows.Media.Animation;
+using System.Windows.Data;
 using NetworkProfileManager.Helpers;
 using NetworkProfileManager.ViewModels;
 using NetworkProfileManager.Views;
@@ -219,7 +219,10 @@ namespace NetworkProfileManager
             if (string.IsNullOrEmpty(ip) || ip == "—") return;
 
             if (ClipboardHelper.TrySetText(ip))
+            {
+                if (sender is Wpf.Ui.Controls.Button { Icon: { } icon }) MotionCue.Play(icon);
                 NotificationService.Info(Loc.Format("Status.Copied", ip));
+            }
             else
                 NotificationService.Warning(Loc.Get("Status.CopyFailed", "Panoya kopyalanamadı."));
         }
@@ -272,7 +275,7 @@ namespace NetworkProfileManager
             if (Project.Devices.Any(device => device.Id == seed.Id)) WorkspaceTabs.SelectedIndex = 1;
         }
 
-        // ── Right panel fade-in on adapter change ────────────────────
+        // Return the profile viewport to the adapter facts on selection change.
         private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
             if (!(DataContext is MainViewModel vm)) return;
@@ -290,7 +293,6 @@ namespace NetworkProfileManager
                     if (WorkspaceTabs.SelectedIndex == 0)
                     {
                         RightPanel.ScrollToTop();
-                        FadeIn(RightPanel);
                     }
                 }
             };
@@ -381,11 +383,10 @@ namespace NetworkProfileManager
             return await _dialogService.ShowAsync(dialog, System.Threading.CancellationToken.None) == ContentDialogResult.Primary;
         }
 
-        private static void FadeIn(UIElement el)
+        private void ProjectFeedbackUpdated(object sender, DataTransferEventArgs e)
         {
-            el.Opacity = 0;
-            el.BeginAnimation(UIElement.OpacityProperty,
-                new DoubleAnimation(0, 1, new Duration(TimeSpan.FromMilliseconds(200))));
+            if (Project?.FileFeedback == Loc.Get("Ux.Saved") && SaveProject?.Icon is { } icon)
+                MotionCue.Play(icon);
         }
     }
 }

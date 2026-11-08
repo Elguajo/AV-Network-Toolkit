@@ -33,6 +33,34 @@ public class ProjectViewModelTests : IDisposable
     }
 
     [Fact]
+    public void OnlySuccessfulSaveDismissesTheDeviceSavePrompt()
+    {
+        var dialogs = new Dialogs();
+        var vm = new ProjectViewModel(dialogs);
+        vm.DeviceEditor.Name = "Control panel";
+        vm.DeviceEditor.WebUrl = "https://192.0.2.20/control";
+        vm.KeepDeviceCommand.Execute(null);
+        var prompt = vm.DeviceNotice;
+        Assert.Equal(Loc.Get("Device.Kept"), prompt);
+
+        vm.SaveCommand.Execute(null);
+        Assert.Equal(prompt, vm.DeviceNotice);
+        dialogs.Save = Path.Combine(_root, "missing", "project.avnet.json");
+        vm.SaveCommand.Execute(null);
+        Assert.NotEmpty(vm.Error);
+        Assert.Equal(prompt, vm.DeviceNotice);
+        Assert.True(vm.HasUnsavedChanges);
+
+        dialogs.Save = FilePath;
+        vm.SaveCommand.Execute(null);
+        Assert.Empty(vm.Error);
+        Assert.Empty(vm.DeviceNotice);
+        Assert.Equal(Loc.Get("Ux.Saved"), vm.FileFeedback);
+        Assert.False(vm.HasUnsavedChanges);
+        Assert.Single(new ProjectStore().Open(FilePath).Data.Devices);
+    }
+
+    [Fact]
     public void RecentOpenValidatesTheFileAndRespectsUnsavedChanges()
     {
         var (vm, dialogs) = OpenSample();

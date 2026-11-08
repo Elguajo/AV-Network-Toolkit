@@ -633,7 +633,8 @@
   <sys:String x:Key="NetworkTests.Tcp.Refused">TCP connection refused. A responder rejected this port.</sys:String>
   <sys:String x:Key="NetworkTests.Tcp.Timeout">TCP connection timed out. This does not prove the device is offline.</sys:String>
   <sys:String x:Key="NetworkTests.Tcp.Unreachable">Windows reported the TCP destination unreachable.</sys:String>
-  <sys:String x:Key="NetworkTests.Stopped">Test stopped. An in-flight Ping may take up to two seconds to finish.</sys:String>
+  <sys:String x:Key="NetworkTests.Stopped">Test stopped.</sys:String>
+  <sys:String x:Key="NetworkTests.Stopping">Stopping the test. Waiting for any in-flight request…</sys:String>
   <sys:String x:Key="NetworkTests.Summary">Replies: {0}/{1} attempts · missing: {2:0.0}% · RTT min/max/avg: {3}/{4}/{5:0.0} ms</sys:String>
   <sys:String x:Key="NetworkTests.NoReplies">No verified ICMP replies in {0} attempts. This does not prove the device is offline.</sys:String>
   <sys:String x:Key="NetworkTests.ResultLimit">Showing up to 100 latest Ping results. Summary covers the entire run.</sys:String>

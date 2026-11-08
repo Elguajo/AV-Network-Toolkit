@@ -20,7 +20,7 @@ public sealed partial class ProjectViewModel
     private ProjectDevice? _selectedDevice;
     private ProjectDeviceEditor _deviceEditor = new();
     private bool _deviceEditorDirty, _updatingDevices;
-    private string _search = "", _groupBy = "type", _deviceNotice = "";
+    private string _search = "", _groupBy = "type", _deviceNoticeKey = "";
     private int _section;
     private ICollectionView _deviceView = new ListCollectionView(Array.Empty<DeviceDirectoryEntry>());
 
@@ -58,7 +58,13 @@ public sealed partial class ProjectViewModel
             catch (ProjectValidationException) { return Loc.Get("Device.InvalidDestination"); }
         }
     }
-    public string DeviceNotice { get => _deviceNotice; private set { _deviceNotice = value; Changed(); Changed(nameof(HasFeedback)); } }
+    public string DeviceNotice => _deviceNoticeKey.Length == 0 ? "" : Loc.Get(_deviceNoticeKey);
+    private void SetDeviceNotice(string key)
+    {
+        _deviceNoticeKey = key;
+        Changed(nameof(DeviceNotice));
+        Changed(nameof(HasFeedback));
+    }
     public int Section
     {
         get => _section;
@@ -85,7 +91,7 @@ public sealed partial class ProjectViewModel
             if (_deviceEditorDirty && !_dialogs.ConfirmDiscard()) { Changed(); Changed(nameof(SelectedDeviceEntry)); return; }
             _selectedDevice = value;
             SetDeviceEditor(value ?? new ProjectDevice());
-            DeviceNotice = "";
+            SetDeviceNotice("");
             Changed();
             Changed(nameof(SelectedDeviceEntry));
         }
@@ -111,7 +117,7 @@ public sealed partial class ProjectViewModel
             bool copied;
             try { copied = _copyPassword(_deviceEditor.Password); }
             catch { copied = false; }
-            DeviceNotice = Loc.Get(copied ? "Password.Copied" : "Password.CopyFailed");
+            SetDeviceNotice(copied ? "Password.Copied" : "Password.CopyFailed");
         }), _ => _deviceEditor.SavePassword);
         RemovePasswordCommand = new RelayCommand(_ => _deviceEditor.RemovePassword(), _ => _deviceEditor.SavePassword);
         _deviceEditor.PropertyChanged += DeviceEditorChanged;
@@ -120,7 +126,7 @@ public sealed partial class ProjectViewModel
             if (_deviceEditorDirty && !_dialogs.ConfirmDiscard()) return;
             _selectedDevice = null;
             SetDeviceEditor(new ProjectDevice());
-            DeviceNotice = "";
+            SetDeviceNotice("");
             Changed(nameof(SelectedDevice));
             Changed(nameof(SelectedDeviceEntry));
         }));
@@ -194,7 +200,7 @@ public sealed partial class ProjectViewModel
         }
         finally { _updatingDevices = false; }
         Changed(nameof(SelectedDevice));
-        DeviceNotice = Loc.Get("Device.Kept");
+        SetDeviceNotice("Device.Kept");
         Dirty();
     }
     private void DeleteDevice()
@@ -210,12 +216,12 @@ public sealed partial class ProjectViewModel
         }
         finally { _updatingDevices = false; }
         Changed(nameof(SelectedDevice));
-        DeviceNotice = "";
+        SetDeviceNotice("");
         Dirty();
     }
     private void OpenDevice()
     {
-        DeviceNotice = "";
+        SetDeviceNotice("");
         if (_selectedDevice == null) return;
         var device = _deviceEditor.Build();
         _ = WithDevice(device); // Includes schema, refs and shared URL policy, without retaining edits.
@@ -230,7 +236,7 @@ public sealed partial class ProjectViewModel
             Error = Loc.Get("Device.LaunchError");
             return;
         }
-        DeviceNotice = Loc.Get("Device.HandedToBrowser");
+        SetDeviceNotice("Device.HandedToBrowser");
     }
     private void LoadDevices(IEnumerable<ProjectDevice> devices)
     {
@@ -241,7 +247,7 @@ public sealed partial class ProjectViewModel
             Devices.Clear();
             foreach (var device in devices) Devices.Add(device);
             SetDeviceEditor(new ProjectDevice());
-            DeviceNotice = "";
+            SetDeviceNotice("");
             RefreshDeviceDirectory();
         }
         finally { _updatingDevices = false; }
@@ -295,7 +301,7 @@ public sealed partial class ProjectViewModel
             or nameof(ProjectDeviceEditor.RevealCaption) or nameof(ProjectDeviceEditor.CanChoosePasswordStorage)) return;
         FileFeedback = "";
         _deviceEditorDirty = true;
-        DeviceNotice = "";
+        SetDeviceNotice("");
         Changed(nameof(DeviceProfileStatus)); Changed(nameof(DeviceDestination)); Changed(nameof(HasUnsavedChanges));
         Changed(nameof(HasLinkedDeviceProfile)); Changed(nameof(DevicePasswordStatus));
     }

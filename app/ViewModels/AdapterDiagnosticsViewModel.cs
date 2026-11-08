@@ -33,6 +33,7 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
     private string? _source;
     private bool _busy, _disposed, _hide, _updatingDetails;
     private string _target = "", _status = "";
+    private string? _runStatus;
     private string _port = "443";
     private DiagnosticTestPreset _test = new(DiagnosticTestKind.PingFour);
     private DiagnosticTcpResult? _tcpResult;
@@ -48,7 +49,14 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
         PingCommand = new RelayCommand(async _ => await PingAsync(ProbeCount), _ => CanPing);
         RunTestCommand = new RelayCommand(async _ => await RunSelectedTestAsync(), _ => CanRun);
         QuickPortCommand = new RelayCommand(value => Port = value as string ?? "", _ => CanSelect);
-        StopCommand = new RelayCommand(_ => { _pingCancellation?.Cancel(); Changed(nameof(CanStop)); }, _ => CanStop);
+        StopCommand = new RelayCommand(_ =>
+        {
+            if (_disposed || _pingCancellation is not { IsCancellationRequested: false } cancellation) return;
+            cancellation.Cancel();
+            if (!_disposed && ReferenceEquals(_pingCancellation, cancellation))
+                ReportRunStatus(Loc.Get("NetworkTests.Stopping"));
+            Changed(nameof(CanStop));
+        }, _ => CanStop);
         Status = Loc.Get("Diagnostics.RefreshHint");
     }
     internal static AdapterDiagnosticsViewModel Create(bool persist = true)
@@ -76,6 +84,7 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
             _test = value; Changed(); Changed(nameof(IsTcp)); Changed(nameof(PortError)); Changed(nameof(CanRun));
             Results.Clear(); TcpResult = null;
             _attempts = _replies = _minRtt = _maxRtt = 0; _totalRtt = 0; UpdateSummary();
+            RunStatus = null;
             Status = Loc.Get("NetworkTests.Ready");
         }
     }
@@ -139,6 +148,7 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
     public bool IsTestRunning => _pingCancellation != null;
     public string SectionTitle => Loc.Get(_pingCancellation != null ? "NetworkTests.RunningTitle" : "Diagnostics.Title");
     public string Status { get => _status; private set { _status = value; Changed(); } }
+    public string? RunStatus { get => _runStatus; private set { _runStatus = value; Changed(); } }
     public string DetailsNotice { get => _detailsNotice; private set { _detailsNotice = value; Changed(); } }
     internal Task DetailsCompletion { get; private set; } = Task.CompletedTask;
     public string Details => _selected == null ? Loc.Get("Diagnostics.Select")
@@ -161,6 +171,7 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
         var selectedId = _selected?.Id ?? PreferredAdapterId;
         _selected = null; _source = null; _all = Array.Empty<DiagnosticAdapter>();
         Changed(nameof(Adapters)); Changed(nameof(SelectedAdapter)); Changed(nameof(Sources)); Changed(nameof(Source)); Changed(nameof(Details));
+        RunStatus = null;
         SetBusy(true); Status = Loc.Get("Diagnostics.Loading");
         try
         {
@@ -233,7 +244,7 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
         _pingCancellation = cancellation;
         SetBusy(true); Results.Clear(); TcpResult = null;
         _attempts = _replies = _minRtt = _maxRtt = 0; _totalRtt = 0; UpdateSummary();
-        Status = Loc.Get(tcp ? "NetworkTests.Connecting" : "Diagnostics.Pinging");
+        ReportRunStatus(Loc.Get(tcp ? "NetworkTests.Connecting" : "Diagnostics.Pinging"));
         try
         {
             if (tcp)
@@ -241,7 +252,8 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
                 var result = await Task.Run(() => _tcp!.CheckAsync(request, port, cancellation.Token), cancellation.Token);
                 if (_disposed) return;
                 TcpResult = result;
-                Status = Loc.Get(result.Error.Length == 0 ? $"NetworkTests.Tcp.{result.Observation!.Status}" : $"NetworkTests.Error.{result.Error}");
+                ReportRunStatus(Loc.Get(cancellation.IsCancellationRequested ? "NetworkTests.Stopped"
+                    : result.Error.Length == 0 ? $"NetworkTests.Tcp.{result.Observation!.Status}" : $"NetworkTests.Error.{result.Error}"));
                 return;
             }
             for (long i = 0; !count.HasValue || i < count.Value; i++)
@@ -256,17 +268,23 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
                 }
                 if (Results.Count == 100) Results.RemoveAt(0);
                 Results.Add(result);
-                UpdateSummary(); Status = Summary;
+                UpdateSummary();
+                if (!cancellation.IsCancellationRequested) ReportRunStatus(Summary);
                 if (result.Error.Length != 0 || cancellation.IsCancellationRequested) break;
                 if (!count.HasValue || i + 1 < count.Value) await _delay(TimeSpan.FromSeconds(1), cancellation.Token);
             }
-            if (!_disposed) Status = cancellation.IsCancellationRequested
+            if (!_disposed) ReportRunStatus(cancellation.IsCancellationRequested
                 ? Loc.Get("NetworkTests.Stopped") + "\n" + Summary
                 : Results.LastOrDefault()?.Error is { Length: > 0 } error
-                    ? Loc.Get($"Diagnostics.Error.{error}") + "\n" + Summary : Summary;
+                    ? Loc.Get($"Diagnostics.Error.{error}") + "\n" + Summary : Summary);
         }
-        catch (OperationCanceledException) { if (!_disposed) Status = Loc.Get("NetworkTests.Stopped") + (tcp ? "" : "\n" + Summary); }
+        catch (OperationCanceledException) { if (!_disposed) ReportRunStatus(Loc.Get("NetworkTests.Stopped") + (tcp ? "" : "\n" + Summary)); }
         finally { _pingCancellation = null; SetBusy(false); }
+    }
+    private void ReportRunStatus(string message)
+    {
+        Status = message;
+        RunStatus = message;
     }
     private void UpdateSummary() { Changed(nameof(AttemptCount)); Changed(nameof(ReplyCount)); Changed(nameof(Summary)); }
     private void SetBusy(bool value)

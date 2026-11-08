@@ -1,7 +1,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                    xmlns:conv="clr-namespace:NetworkProfileManager.Converters">
+                    xmlns:conv="clr-namespace:NetworkProfileManager.Converters"
+                    xmlns:helpers="clr-namespace:NetworkProfileManager.Helpers">
 
     <!--  General colors come from WPF-UI. ADR-031 adds a scoped, theme-aware
           profile-toolbar palette to match the owner's reference.
@@ -270,7 +271,7 @@
               <Border x:Name="Pill" Width="3" Height="16" CornerRadius="1.5"
                       HorizontalAlignment="Left" VerticalAlignment="Center"
                       Background="{DynamicResource AccentFillColorDefaultBrush}"
-                      Visibility="Collapsed"/>
+                      IsHitTestVisible="False" Visibility="Collapsed"/>
               <ContentPresenter Margin="{TemplateBinding Padding}"/>
             </Grid>
             <ControlTemplate.Triggers>
@@ -280,6 +281,7 @@
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
                 <Setter TargetName="Pill" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="Pill" Property="helpers:MotionCue.IsActive" Value="True"/>
               </Trigger>
               <MultiTrigger>
                 <MultiTrigger.Conditions>
