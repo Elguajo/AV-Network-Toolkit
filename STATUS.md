@@ -1,5 +1,12 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Windows Wi-Fi Direct adapter visibility — ADAPTER-LIST-02 / ADR-068, 2026-11-08
+
+- Fork / branch / exact implementation and portable source: https://github.com/Elguajo/AV-Network-Toolkit / main / `1e5f419602c63c7ac178787f3218d2b55ef13514`. Phase 07 AWAITING_REVIEW.
+- Completed locally: profile and tray lists, tray notifications, inline/separate diagnostics and mDNS scope selection omit Microsoft Wi-Fi Direct virtual adapters. The existing Show all menu still reveals previously filterable entries. Saved data, Windows adapters and network configuration are preserved. [Scope and verification](docs/testing/ADAPTER_VISIBILITY_REVIEW.md#windows-wi-fi-direct-follow-up).
+- Tests last executed: 1083 unit PASS, 0 failed/skipped. Release WPF harness build had 0 warnings/errors. Adapter and diagnostic smoke runs produced 20 and 64 captures with 0 binding errors. Read-only production inventory excluded both reported interfaces and retained physical Wi-Fi. Packaged WPF/JSON/source and negative checks PASS.
+- In progress: none. Next action: exit the current tray instance and open `out/WifiDirectVisibility-1e5f419/Portable/NetworkProfileManager.exe` with its adjacent files. Owner review and other Windows driver/language variants remain UNVERIFIED. Native traffic/configuration, installer and public release checks NOT RUN.
+
 ## Visible project creation and stable dark palettes — ADR-067, 2026-11-06
 
 - Fork / branch / exact implementation and package source: https://github.com/Elguajo/AV-Network-Toolkit / main / **`19a360a9a98a60ab3a27ef1728caa53d8f233e68`**; clean inspected baseline 261fefc. Outcome-only documentation commit follows. Phase 07 AWAITING_REVIEW unchanged.
@@ -2121,3 +2128,18 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Next smallest safe action: Exit the old tray instance, then install the new setup or extract the full ZIP into a fresh folder. Verify the visible New project action and choose Settings → App theme → Dark — Blue or Dark — Black.
 - Can next session proceed without clarification? Read-only review and assistance with this completed local build yes; new phases, terminal, live-network tests or public release require their own authorization.
 - Final documentation checks: private Python `-B scripts/validate_plan.py` **1149 links PASS**, `-B -m unittest discover -s scripts -p test_validate_plan.py` **12 PASS**, `git diff --check` PASS. Outcome-only documents do not change the built source or repeat product tests.
+
+## Session handoff — Windows Wi-Fi Direct visibility, 2026-11-08
+
+- Date and environment: 2026-11-08, Asia/Tashkent, Windows/PowerShell, private SDK 10.0.403 and portable runtime 10.0.14.
+- Fork URL / branch / HEAD SHA: https://github.com/Elguajo/AV-Network-Toolkit / main / implementation and frozen portable source `1e5f419602c63c7ac178787f3218d2b55ef13514`. This evidence-only commit follows.
+- Current phase and task IDs: PHASE_07_AWAITING_REVIEW, ADAPTER-LIST-02 locally verified under ADR-068.
+- What was actually completed: filtered Microsoft Wi-Fi Direct virtual interfaces from profile/tray, diagnostic and mDNS choices and tray notifications. Read-only production inventory confirmed both reported instances were omitted and physical Wi-Fi remained. Created a self-contained local portable.
+- Files changed: `WindowsAdapterVisibility.cs`, profile and mDNS inventories, tray monitor, diagnostic view model, four regression test files, task/status/decision records and the adapter visibility review.
+- Test commands and results: 1083 unit PASS, 84 WPF captures PASS with zero binding errors, read-only inventory and packaged startup self-test PASS. [Exact commands and source verification](docs/testing/ADAPTER_VISIBILITY_REVIEW.md#windows-wi-fi-direct-follow-up).
+- Live-network tests? NOT RUN. Host check read local inventory only.
+- Known risks: other Windows driver descriptions and localized variants UNVERIFIED. Installer and normal packaged startup NOT RUN.
+- Decisions requiring user approval: owner review of the local portable. Existing phase, live-network and publication gates apply.
+- Remaining tasks in active phase: owner/native Phase 07 acceptance.
+- Next smallest safe action: Exit the existing tray instance and open `out/WifiDirectVisibility-1e5f419/Portable/NetworkProfileManager.exe` from its complete folder.
+- Can next session proceed without clarification? Read-only local review can continue.

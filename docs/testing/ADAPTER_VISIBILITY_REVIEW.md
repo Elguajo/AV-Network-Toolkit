@@ -1,5 +1,20 @@
 # Adapter list filtering — ADAPTER-LIST-01
 
+## Windows Wi-Fi Direct follow-up
+
+ADAPTER-LIST-02 / ADR-068, 2026-11-08. Source `1e5f419602c63c7ac178787f3218d2b55ef13514` on main. The profile inventory and tray notifications skip the exact Microsoft Wi-Fi Direct virtual adapter driver description, including numbered instances. The tray shortcuts use the same profile list. Diagnostic selections apply the filter to both quick and enriched inventory. The mDNS catalog applies it before exposing scopes. The existing Show all switch still reveals the earlier NDIS/WAN/debug entries. Profile/history files, scanner local-subnet detection and native diagnostic binding checks remain available.
+
+Using the existing private .NET SDK 10.0.403 in `$env:LOCALAPPDATA/AVNetworkToolkit.BuildTools/dotnet10/dotnet.exe`:
+
+- `dotnet test AVNetworkToolkit.sln -c Release --no-restore -p:OutputPath=bin/WifiDirectVisibility/ --logger 'trx;LogFileName=full.trx' --results-directory TestResults/WifiDirectVisibility` passed, 1083 tests, 0 failed/skipped. Cases cover exact/numbered descriptions, matching independent of alias or APIPA, the production profile and mDNS projections, tray notification suppression, and quick/enriched diagnostics.
+- `dotnet build scripts/ProjectUiSmoke/ProjectUiSmoke.csproj -c Release --no-restore -p:OutputPath=bin/WifiDirectVisibility/` passed with 0 warnings/errors. The resulting `ProjectUiSmoke.dll` ran with `TestResults/WifiDirectVisibility/AdapterUi --adapter-visibility` and `TestResults/WifiDirectVisibility/DiagnosticsUi --phase07`. Both passed with 20 and 64 captures respectively and 0 binding errors.
+- `dotnet run --project out/WifiDirectInventory/Inventory.csproj -c Release -p:OutputPath=bin/WifiDirectVisibility/` passed. The temporary read-only harness confirmed that both reported interfaces were present in Windows inventory and absent from `NetworkService.GetAdapters()`, while physical Realtek Wi-Fi remained present.
+- The local portable was published from a Git archive using `dotnet publish out/WifiDirectVisibility-1e5f419/Source/app/NetworkProfileManager.csproj -c Release -r win-x64 --self-contained true -p:DebugType=none -p:DebugSymbols=false -p:PublishReadyToRun=false -p:SourceRevisionId=1e5f419602c63c7ac178787f3218d2b55ef13514 -p:InformationalVersion=1.1.7-local.wifi-direct -p:ReleaseChannel=Preview -o out/WifiDirectVisibility-1e5f419/Portable`. `scripts/test_package_self_test.ps1 -Executable out/WifiDirectVisibility-1e5f419/Portable/NetworkProfileManager.exe -ResultsDirectory out/WifiDirectVisibility-1e5f419/PackageChecks` passed packaged WPF/JSON, source identity, create-only and negative checks. EXE SHA-256 `86a3c019f7c584b4bfe06a20a8f93595abd65a8f7e2805b4ca2e2c16e0dba005`.
+
+Other Windows driver descriptions and localized variants are UNVERIFIED. Live network traffic, mutation, UAC, normal packaged startup, installation and owner review are NOT RUN. Phase 07 remains AWAITING_REVIEW.
+
+## Original adapter-list filtering
+
 2026-11-01, Asia/Tashkent. Fork https://github.com/Elguajo/AV-Network-Toolkit, main; inspected source base `f7720e9`. Resolve the scoped implementation SHA with `git log -1 --format=%H -- app/Services/WindowsAdapterVisibility.cs`. Phase 07 stays AWAITING_REVIEW. Concurrent release/navigation/tray work is preserved and excluded.
 
 ## Result and contract
