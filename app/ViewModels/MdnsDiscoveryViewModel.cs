@@ -135,8 +135,9 @@ public sealed class MdnsDiscoveryViewModel : INotifyPropertyChanged, IDisposable
     internal string? SelectedIpv4(MdnsDisplayRow? row)
     {
         if (row == null || !Rows.Contains(row) || row.Service is { Stale: true } or { Incomplete: true }) return null;
-        var candidates = row.Service.Addresses.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        return candidates.Length == 1 && ProjectApplyPolicy.Usable(candidates[0]) ? candidates[0] : null;
+        var candidates = row.Service.Addresses.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Where(ProjectApplyPolicy.Usable).Distinct(StringComparer.Ordinal).ToArray();
+        return candidates.Length == 1 ? candidates[0] : null;
     }
     private void Export()
     {

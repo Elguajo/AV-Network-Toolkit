@@ -37,9 +37,14 @@ internal static partial class Program
         clock.Advance(TimeSpan.FromSeconds(2)); fake.EnqueueTick();
         Until(() => session.Snapshot.Services.Length == 2); vm.Poll(); Pump();
         if (vm.Rows.Count != 2 || vm.Rows.Count(r => r.Service.Incomplete) != 1) throw new Exception("mDNS incomplete/complete results missing.");
-        if (vm.SelectedIpv4(vm.Rows.Single(row => !row.Service.Incomplete)) != "192.0.2.44"
+        var complete = vm.Rows.Single(row => !row.Service.Incomplete);
+        if (vm.SelectedIpv4(complete) != "192.0.2.44"
             || vm.SelectedIpv4(vm.Rows.Single(row => row.Service.Incomplete)) != null)
             throw new Exception("mDNS discovery transfer did not distinguish complete and incomplete addresses.");
+        var dualStackService = complete.Service;
+        complete.Update(dualStackService with { Addresses = dualStackService.Addresses + ", 192.0.2.45" });
+        if (vm.SelectedIpv4(complete) != null) throw new Exception("mDNS silently chose between two IPv4 addresses.");
+        complete.Update(dualStackService);
         foreach (var control in Descendants(window).OfType<Control>())
             if (control is ComboBox or ListBox || control is Wpf.Ui.Controls.TextBox)
                 if (string.IsNullOrWhiteSpace(AutomationProperties.GetName(control))) throw new Exception("Unnamed mDNS control.");
