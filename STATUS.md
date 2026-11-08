@@ -5,7 +5,8 @@
 - Fork / branch / exact implementation and portable source: https://github.com/Elguajo/AV-Network-Toolkit / main / `1e5f419602c63c7ac178787f3218d2b55ef13514`. Phase 07 AWAITING_REVIEW.
 - Completed locally: profile and tray lists, tray notifications, inline/separate diagnostics and mDNS scope selection omit Microsoft Wi-Fi Direct virtual adapters. The existing Show all menu still reveals previously filterable entries. Saved data, Windows adapters and network configuration are preserved. [Scope and verification](docs/testing/ADAPTER_VISIBILITY_REVIEW.md#windows-wi-fi-direct-follow-up).
 - Tests last executed: 1083 unit PASS, 0 failed/skipped. Release WPF harness build had 0 warnings/errors. Adapter and diagnostic smoke runs produced 20 and 64 captures with 0 binding errors. Read-only production inventory excluded both reported interfaces and retained physical Wi-Fi. Packaged WPF/JSON/source and negative checks PASS.
-- In progress: none. Next action: exit the current tray instance and open `out/WifiDirectVisibility-1e5f419/Portable/NetworkProfileManager.exe` with its adjacent files. Owner review and other Windows driver/language variants remain UNVERIFIED. Native traffic/configuration, installer and public release checks NOT RUN.
+- Updated the existing local `C:\Program Files\AV Network Toolkit` installation at the owner's request. Inno Setup completed without a restart. All 8 installed payload hashes match the verified portable source, all 31 files in the two application data roots were preserved byte for byte, and the installed self-test PASS confirms source `1e5f419` and .NET 10.0.14. The visible version remains 1.1.7.
+- In progress: none. Next action: open AV Network Toolkit from the Start menu and review the adapter list. Normal installed startup, live-network tests and publication NOT RUN. Owner review and other Windows driver/language variants remain UNVERIFIED.
 
 ## Visible project creation and stable dark palettes — ADR-067, 2026-11-06
 
@@ -2143,3 +2144,14 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Remaining tasks in active phase: owner/native Phase 07 acceptance.
 - Next smallest safe action: Exit the existing tray instance and open `out/WifiDirectVisibility-1e5f419/Portable/NetworkProfileManager.exe` from its complete folder.
 - Can next session proceed without clarification? Read-only local review can continue.
+
+## Session handoff — Local Windows installation updated, 2026-11-08
+
+- Date and environment: 2026-11-08, Asia/Tashkent, Windows/PowerShell, pinned Inno Setup 6.7.4.
+- Fork URL / branch / source: https://github.com/Elguajo/AV-Network-Toolkit / main / installed implementation `1e5f419602c63c7ac178787f3218d2b55ef13514`.
+- Current phase and task: PHASE_07_AWAITING_REVIEW, ADAPTER-LIST-02, owner-requested same-version local deployment.
+- Completed: compiled the official Inno script from the frozen source against the verified payload. Ran the installer through Windows UAC against the existing installation. Installer log reports success and no restart required. The prior setup for source `19a360a` was verified against its manifest and the prior installed EXE matched its payload.
+- Files changed: installed application payload and installer metadata, plus status/task/review documentation. No application source changes.
+- Test commands and results: `scripts/install_inno_setup.ps1 -CompilerPath <pinned ISCC.exe> -ValidateOnly` and pinned ISCC compilation PASS. Setup `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-` with the existing install path and a local log PASS. SHA-256 comparison PASS for 8 installed files and 31 files across the two app data roots. `scripts/test_package_self_test.ps1 -Executable 'C:/Program Files/AV Network Toolkit/NetworkProfileManager.exe' -ResultsDirectory out/WifiDirectVisibility-1e5f419/InstalledChecks` PASS for WPF, JSON and negative controls. The report separately verifies source `1e5f419`.
+- Live-network tests? NOT RUN. Normal startup and other driver/locale variants remain UNVERIFIED.
+- Remaining review and next action: open the installed app from the Start menu and review adapter visibility. No phase advancement or publication.

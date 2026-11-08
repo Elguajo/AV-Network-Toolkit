@@ -4,6 +4,8 @@
 
 - [x] **ADAPTER-LIST-02** — Exclude Microsoft Wi-Fi Direct virtual adapters from user-facing lists and tray notifications. **AC:** match Windows driver descriptions, including numbered instances, across profile/tray, diagnostics and mDNS; preserve physical Wi-Fi, other virtual interfaces, saved data and existing Show all behavior for other entries. **State:** VERIFIED_LOCAL / OWNER_REVIEW_PENDING. Source `1e5f419`, 1083 unit PASS, 84 WPF captures and read-only host inventory PASS, verified local portable. [Evidence](docs/testing/ADAPTER_VISIBILITY_REVIEW.md#windows-wi-fi-direct-follow-up).
 
+  Owner-requested local installation updated from `19a360a` to `1e5f419`. Eight installed payload and 31 user-data hashes verified. Installed WPF/JSON/source checks passed. [Local installation](docs/testing/ADAPTER_VISIBILITY_REVIEW.md#local-installation).
+
 ## Project toolbar and stable dark palettes — 2026-11-06
 
 - [x] **UI-PROJECT-NEW-01** — Expose New project before Open/Save as approved in the supplied crop. **AC:** existing guarded command, existing style/localization/icon, accessible keyboard order and normal/minimum bounds without losing project identity. **State:** VERIFIED_LOCAL / OWNER_REVIEW_PENDING — [review](docs/testing/PROJECT_ACTION_AND_THEME_REVIEW.md); 52 focused workspace/136 default WPF captures, refusal/acceptance/store/target isolation PASS.

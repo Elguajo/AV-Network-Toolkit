@@ -11,7 +11,13 @@ Using the existing private .NET SDK 10.0.403 in `$env:LOCALAPPDATA/AVNetworkTool
 - `dotnet run --project out/WifiDirectInventory/Inventory.csproj -c Release -p:OutputPath=bin/WifiDirectVisibility/` passed. The temporary read-only harness confirmed that both reported interfaces were present in Windows inventory and absent from `NetworkService.GetAdapters()`, while physical Realtek Wi-Fi remained present.
 - The local portable was published from a Git archive using `dotnet publish out/WifiDirectVisibility-1e5f419/Source/app/NetworkProfileManager.csproj -c Release -r win-x64 --self-contained true -p:DebugType=none -p:DebugSymbols=false -p:PublishReadyToRun=false -p:SourceRevisionId=1e5f419602c63c7ac178787f3218d2b55ef13514 -p:InformationalVersion=1.1.7-local.wifi-direct -p:ReleaseChannel=Preview -o out/WifiDirectVisibility-1e5f419/Portable`. `scripts/test_package_self_test.ps1 -Executable out/WifiDirectVisibility-1e5f419/Portable/NetworkProfileManager.exe -ResultsDirectory out/WifiDirectVisibility-1e5f419/PackageChecks` passed packaged WPF/JSON, source identity, create-only and negative checks. EXE SHA-256 `86a3c019f7c584b4bfe06a20a8f93595abd65a8f7e2805b4ca2e2c16e0dba005`.
 
-Other Windows driver descriptions and localized variants are UNVERIFIED. Live network traffic, mutation, UAC, normal packaged startup, installation and owner review are NOT RUN. Phase 07 remains AWAITING_REVIEW.
+Other Windows driver descriptions and localized variants are UNVERIFIED. Live network traffic, network mutation, application UAC and normal packaged startup are NOT RUN. Phase 07 remains AWAITING_REVIEW.
+
+### Local installation
+
+On 2026-11-08 the owner requested updating the existing local version. The installed EXE from source `19a360a` matched the earlier payload and its retained setup matched its manifest. The pinned Inno Setup 6.7.4 compiled the frozen source's `packaging/AVNetworkToolkit.iss` with the eight verified portable files. Installer SHA-256 `873a454ab1ece10f3a3a8edc04b170baf09b4ca340b3c4f33681a8a1a92ae59e`.
+
+In-place setup through Windows UAC to the registered `C:\Program Files\AV Network Toolkit` path completed successfully with no Windows restart. All eight installed payload hashes matched the portable. The 31 files across the home and LocalAppData app data roots matched pre-install SHA-256. The installed EXE passed the packaged self-test and reported 1.1.7.0, source `1e5f419`, Preview and .NET 10.0.14. The visible version remains 1.1.7. Ordinary startup, live network and owner review were outside these checks.
 
 ## Original adapter-list filtering
 
