@@ -342,6 +342,7 @@ namespace NetworkProfileManager
                     or InvalidOperationException or System.Text.Json.JsonException or ProjectValidationException)
                 { detail = Loc.Get("Uxs.HistorySnapshotUnavailable"); }
             }
+            if (!IsVisible || DataContext is MainViewModel { IsLoading: true } || RootDialogHost.Content != null) return;
             await _dialogService.ShowAsync(new ContentDialog
             {
                 Title = Loc.Get("Uxs.HistoryDetails"),
