@@ -1,5 +1,12 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## UX efficiency audit — UXS-AUDIT-01, 2026-11-08
+
+- Fork / branch / exact audit baseline: https://github.com/Elguajo/AV-Network-Toolkit / main / `01c6b11b74b864ec605dedd9509bb0c0baafa7a6`. Phase 07 AWAITING_REVIEW.
+- Completed audit: 12 prioritized findings, targeted WPF reproductions, product/standards comparison and a proposed user study. The first recommended changes address manual field validation, safe transfer of scanner results into device drafts and independent access to diagnostic and recovery tools. [Report and evidence](docs/testing/UX_EFFICIENCY_AUDIT_RU.md).
+- Tests last executed: Release WPF harness build 0 warnings/errors, 12 standard WPF modes PASS with 452 captures. Separate focused harness reproduced the manual mask eligibility and missing-selection tool gating with 3 captures and 0 binding errors. Product unit suite NOT RUN in this report-only follow-up. Live networking, native UAC, physical accessibility and user sessions NOT RUN.
+- In progress: none. Next action: owner reviews UXS-01–03 and selects a bounded implementation scope. Product implementation, release and phase decisions remain pending.
+
 ## Professional audit corrections — AUDIT-SCANNER-01 / AUDIT-WORKSPACE-01 / ADR-070, 2026-11-08
 
 - Fork / branch / product and portable source: https://github.com/Elguajo/AV-Network-Toolkit / main / `5990d353ba435755b8623a4fb1e7ba078834de6f`. Phase 07 AWAITING_REVIEW.
@@ -2194,3 +2201,14 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Live-network tests: NOT RUN. Ordinary portable startup, native clipboard, UAC, Narrator and physical DPI remain unverified.
 - Known limits and pending decisions: Windows selects scanner routes. The coalesced durable settings flush remains on the dispatcher. Owner/native Phase 07 acceptance and existing next-phase gates remain pending.
 - Next smallest safe action: exit the older tray instance and use the complete local Portable folder to review the new scanner and no-adapter device workspace. Read-only review can continue.
+
+## Session handoff — UX efficiency audit, 2026-11-08
+
+- Date and environment: 2026-11-08, Asia/Tashkent, Windows/PowerShell, private SDK 10.0.403.
+- Fork URL / branch / baseline: https://github.com/Elguajo/AV-Network-Toolkit / main / `01c6b11b74b864ec605dedd9509bb0c0baafa7a6`. The audit documentation commit follows.
+- Current phase and task IDs: PHASE_07_AWAITING_REVIEW, UXS-AUDIT-01 complete. UXS-01–12 are finding IDs pending an implementation decision.
+- Completed and paths: product journey audit, targeted WPF reproductions and primary-source research in `docs/testing/UX_EFFICIENCY_AUDIT_RU.md`, with `STATUS.md` and `TASKS.md` evidence records.
+- Test commands and results: private SDK built `scripts/ProjectUiSmoke/ProjectUiSmoke.csproj -c Release -p:OutputPath=bin/UxEfficiencyAudit/` with 0 warnings/errors. Twelve standard fixture runs passed and yielded 452 captures. Two targeted observations were reproduced with 3 captures in an isolated source export, after correcting a control name in the temporary harness. [Commands and limitations](docs/testing/UX_EFFICIENCY_AUDIT_RU.md#локальная-проверка-и-её-границы)
+- Final documentation checks: private Python `-B scripts/validate_plan.py` PASS with 1226 links, `-B -m unittest discover -s scripts -p test_validate_plan.py` 12 PASS, and `git diff --check` PASS.
+- Live-network tests: NOT RUN. Product unit suite, real UAC, ordinary startup, physical DPI/Narrator and user sessions NOT RUN for this audit. Earlier UAC-denial fixture discrepancy remains UNVERIFIED.
+- Decisions and next action: owner selects implementation scope after reviewing the recommended sequence. Phase 07 owner/native review remains pending. Read-only audit follow-up can continue.

@@ -1,5 +1,9 @@
 # Traceable task backlog
 
+## UX efficiency audit — 2026-11-08
+
+- [x] **UXS-AUDIT-01** — Audit user journeys across adapter configuration, profiles, projects/devices, discovery, diagnostics, recovery, tray and settings. **AC:** observed WPF behavior, traceable evidence, priorities, primary-source comparison and a practical validation plan. **State:** AUDIT_COMPLETE / OWNER_REVIEW_PENDING, baseline `01c6b11`, 12 standard WPF modes and 2 targeted reproductions. UXS-01–12 are proposed follow-ups. [Report and limits](docs/testing/UX_EFFICIENCY_AUDIT_RU.md).
+
 ## Professional audit corrections — 2026-11-08
 
 - [x] **AUDIT-SCANNER-01** — Derive and preview bounded IPv4 ranges, explain Windows routing, make result actions follow selection, confirm and pin draft transfer, batch preference writes and keep the result grid readable. **State:** VERIFIED_LOCAL / OWNER_REVIEW_PENDING. Product source `5990d35`. [Evidence](docs/testing/PROFESSIONAL_AUDIT_FIXES_REVIEW.md).
