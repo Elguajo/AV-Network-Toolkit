@@ -1,5 +1,12 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Visual and motion audit — VMA-AUDIT-01, 2026-11-08
+
+- Fork / branch / exact audit baseline: https://github.com/Elguajo/AV-Network-Toolkit / main / `f751875fe4c0e89e319a03533442fc6ec57ef306`. Phase 07 AWAITING_REVIEW.
+- Completed: six reproduced observations, one conditional accent finding, measured adapter fade frames, and a motion evaluation plan. The priority set covers disappearing controls, device workspace scrolling, scanner layout shifts and conflicting save feedback. [Report](docs/testing/VISUAL_MOTION_AUDIT_RU.md).
+- Tests last executed: Release WPF builds 0 warnings/errors. Ten standard modes PASS, 408 PNG. Three focused variants PASS, 72 PNG. Instrumented diagnostics PASS, 64 repeat captures. Passing modes had 0 binding errors. Two navigation modes stopped at exact-width assertions with sub-DIP differences at 125 DPI. Product unit suite, live networking, native UAC, other physical DPI, Windows motion-off and participant research NOT RUN.
+- In progress: none for this audit. Next action: review VMA-01–04 against the latest HEAD and select a bounded visual correction scope. Parallel uncommitted source was excluded.
+
 ## UX efficiency audit — UXS-AUDIT-01, 2026-11-08
 
 - Fork / branch / exact audit baseline: https://github.com/Elguajo/AV-Network-Toolkit / main / `01c6b11b74b864ec605dedd9509bb0c0baafa7a6`. Phase 07 AWAITING_REVIEW.
@@ -2212,3 +2219,15 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Final documentation checks: private Python `-B scripts/validate_plan.py` PASS with 1226 links, `-B -m unittest discover -s scripts -p test_validate_plan.py` 12 PASS, and `git diff --check` PASS.
 - Live-network tests: NOT RUN. Product unit suite, real UAC, ordinary startup, physical DPI/Narrator and user sessions NOT RUN for this audit. Earlier UAC-denial fixture discrepancy remains UNVERIFIED.
 - Decisions and next action: owner selects implementation scope after reviewing the recommended sequence. Phase 07 owner/native review remains pending. Read-only audit follow-up can continue.
+
+## Session handoff — Visual and motion audit, 2026-11-08
+
+- Date and environment: 2026-11-08, Asia/Tashkent, Windows/PowerShell, private SDK 10.0.403, one screen reported as 125 DPI by WPF.
+- Fork URL / branch / baseline SHA: https://github.com/Elguajo/AV-Network-Toolkit / main / `f751875fe4c0e89e319a03533442fc6ec57ef306`. The audit documentation commit follows.
+- Current phase and task IDs: PHASE_07_AWAITING_REVIEW. VMA-AUDIT-01 complete. VMA-01–07 record findings for review.
+- Completed and paths: report in `docs/testing/VISUAL_MOTION_AUDIT_RU.md` and evidence entries in `TASKS.md` and `STATUS.md`. Local renders, measurements and screenshot sheet are under `TestResults/VisualMotionAudit`. Scoped product archive and temporary harness instrumentation are under `out/VisualMotionAudit-f751875`.
+- Test commands and results: private SDK `build scripts/ProjectUiSmoke/ProjectUiSmoke.csproj -c Release -v quiet` and the separate focused output build completed with 0 warnings/errors. Ten original modes PASS (408 PNG), three focused variants PASS (72 PNG), measured diagnostics PASS (64 repeat PNG). Two navigation modes FAIL on exact width checks. [Commands and limits](docs/testing/VISUAL_MOTION_AUDIT_RU.md#проверка-и-ограничения)
+- Documentation checks: private Python `-B scripts/validate_plan.py` PASS with 1254 links, `-B -m unittest discover -s scripts -p test_validate_plan.py` 12 PASS, scoped `git diff --check` PASS.
+- Live-network tests: NOT RUN. Windows motion-off, other physical DPI, ordinary app startup, native UAC, product unit suite and user sessions NOT RUN.
+- Known risks: parallel changes can affect which findings remain reproducible. Verify the baseline again before selecting implementation scope.
+- Decisions and next action: review VMA-01–04 on current HEAD, preserving DESIGN.md and existing safeguards. Owner/native review remains pending. Read-only reproduction can continue.

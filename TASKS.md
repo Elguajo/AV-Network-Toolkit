@@ -1,5 +1,9 @@
 # Traceable task backlog
 
+## Visual and motion audit — 2026-11-08
+
+- [x] **VMA-AUDIT-01** — Audit rendered WPF layouts, transition frames and motion preferences. **AC:** prioritized observations with reproducible conditions, measured evidence, primary-source research and a motion validation plan. **State:** AUDIT_COMPLETE / OWNER_REVIEW_PENDING, baseline `f751875`. VMA-01–06 are reproduced findings. VMA-07 remains conditional on the accent configuration. [Audit and evidence](docs/testing/VISUAL_MOTION_AUDIT_RU.md).
+
 ## UX efficiency audit — 2026-11-08
 
 - [x] **UXS-AUDIT-01** — Audit user journeys across adapter configuration, profiles, projects/devices, discovery, diagnostics, recovery, tray and settings. **AC:** observed WPF behavior, traceable evidence, priorities, primary-source comparison and a practical validation plan. **State:** AUDIT_COMPLETE / OWNER_REVIEW_PENDING, baseline `01c6b11`, 12 standard WPF modes and 2 targeted reproductions. UXS-01–12 are proposed follow-ups. [Report and limits](docs/testing/UX_EFFICIENCY_AUDIT_RU.md).
