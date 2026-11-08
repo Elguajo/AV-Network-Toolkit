@@ -73,6 +73,7 @@ namespace NetworkProfileManager.ViewModels
                 if (_selectedAdapter != null) _selectedAdapter.PropertyChanged += SelectedAdapterChanged;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(ApplyTargetLabel));
+                OnPropertyChanged(nameof(CanTargetSelectedAdapter));
             }
         }
 
@@ -85,6 +86,7 @@ namespace NetworkProfileManager.ViewModels
         }
 
         public string ApplyTargetLabel => Helpers.Loc.Format("Workspace.ApplyTo", SelectedAdapter?.Name ?? "—");
+        public bool CanTargetSelectedAdapter => Guid.TryParse(SelectedAdapter?.Info.Id, out var id) && id != Guid.Empty;
         private void SelectedAdapterChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(AdapterViewModel.Name)) OnPropertyChanged(nameof(ApplyTargetLabel));

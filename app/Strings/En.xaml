@@ -111,7 +111,15 @@
     <sys:String x:Key="Scanner.MaxParallel">Parallel</sys:String>
     <sys:String x:Key="Scanner.StartButton">Scan</sys:String>
     <sys:String x:Key="Scanner.StopButton">Stop</sys:String>
-    <sys:String x:Key="Scanner.ApplyIp">Apply IP</sys:String>
+    <sys:String x:Key="Scanner.CopyIp">Copy device IP</sys:String>
+    <sys:String x:Key="Scanner.CopyDetails">Copy details</sys:String>
+    <sys:String x:Key="Scanner.StageIp">Fill draft…</sys:String>
+    <sys:String x:Key="Scanner.UseSubnet">Use adapter range</sys:String>
+    <sys:String x:Key="Scanner.AdapterSubnet">Range reference · {0} · {1}</sys:String>
+    <sys:String x:Key="Scanner.AdapterNoSuggestion">{0} · Enter a range of up to {1:N0} IPv4 addresses.</sys:String>
+    <sys:String x:Key="Scanner.ManualRange">Enter an IPv4 range to scan.</sys:String>
+    <sys:String x:Key="Scanner.RouteNotice">Windows chooses the route for each probe and may use a different adapter.</sys:String>
+    <sys:String x:Key="Scanner.RangeCount">Addresses · {0:N0}</sys:String>
     <sys:String x:Key="Scanner.ColumnIp">IP Address</sys:String>
     <sys:String x:Key="Scanner.ColumnStatus">Status</sys:String>
     <sys:String x:Key="Scanner.ColumnFoundBy">Found by</sys:String>
@@ -224,7 +232,7 @@
     <sys:String x:Key="Validation.DuplicateDns">Primary and secondary DNS must be different.</sys:String>
     <sys:String x:Key="Validation.NameRequired">Name is required.</sys:String>
     <sys:String x:Key="Validation.FillCorrectly">Please fill the required fields correctly.</sys:String>
-    <sys:String x:Key="Validation.IpRangeInvalid">Enter a valid IP range.</sys:String>
+    <sys:String x:Key="Validation.IpRangeInvalid">Enter a valid IPv4 range.</sys:String>
     <sys:String x:Key="Error.AdapterNameEmpty">Adapter name cannot be empty.</sys:String>
     <sys:String x:Key="Error.AdapterNameInvalidChar">Adapter name contains invalid characters.</sys:String>
     <sys:String x:Key="Error.AdapterNameTooLong">Adapter name is too long.</sys:String>
@@ -240,7 +248,11 @@
     <sys:String x:Key="Error.MaxProfiles">A maximum of 5 profiles can be saved.</sys:String>
 
     <!-- ── Scanner status ── -->
-    <sys:String x:Key="Scanner.Status.AppliedIp">IP applied: {0}</sys:String>
+    <sys:String x:Key="Scanner.StageTitle">Fill the computer IP draft?</sys:String>
+    <sys:String x:Key="Scanner.StageReview">Replace the computer IP draft for {1} with {0} and select Static IP? This address was detected on a device. Assigning the same address to your computer can cause a conflict. Windows settings only change when you separately apply the draft.</sys:String>
+    <sys:String x:Key="Scanner.StageConfirm">Fill draft</sys:String>
+    <sys:String x:Key="Scanner.DraftTargetChanged">The target, draft or device selection changed. Review it again before filling the draft.</sys:String>
+    <sys:String x:Key="Scanner.DraftStaged">Draft updated for {0}. Review it in Manual network settings.</sys:String>
 
 
   <!-- Portable project storage -->
@@ -503,6 +515,7 @@
     <sys:String x:Key="Workspace.Manual">Manual network settings</sys:String>
     <sys:String x:Key="Workspace.History">History and recovery</sys:String>
     <sys:String x:Key="Workspace.TargetMissing">The selected adapter is unavailable or cannot be identified. Refresh the adapter list and select it again. No other adapter will be used.</sys:String>
+    <sys:String x:Key="Workspace.SelectAdapterToApply">Select a network adapter to use Apply &amp; Open.</sys:String>
     <sys:String x:Key="Workspace.Verified">The requested network settings were observed. Device reachability was not checked. No browser was opened.</sys:String>
     <sys:String x:Key="Workspace.ProfileSummary">Computer IP: {0}/{1} · Gateway: {2} · DNS: {3}</sys:String>
     <sys:String x:Key="Workspace.AutomaticSummary">Automatic IP and DNS (DHCP)</sys:String>
@@ -608,6 +621,10 @@
   <sys:String x:Key="NetworkTests.Port80">Use TCP port 80</sys:String>
   <sys:String x:Key="NetworkTests.Port443">Use TCP port 443</sys:String>
   <sys:String x:Key="NetworkTests.PortError">Enter a decimal port from 1 to 65535.</sys:String>
+  <sys:String x:Key="NetworkTests.NoSource">This adapter has no eligible source IPv4 address. Select another adapter or refresh after configuring it.</sys:String>
+  <sys:String x:Key="NetworkTests.ChooseSource">Choose a source IPv4 address to continue.</sys:String>
+  <sys:String x:Key="NetworkTests.EnterDestination">Enter a valid destination IPv4 address or hostname.</sys:String>
+  <sys:String x:Key="NetworkTests.TcpUnavailable">TCP port checks are unavailable in this window.</sys:String>
   <sys:String x:Key="NetworkTests.Run">Run test</sys:String>
   <sys:String x:Key="NetworkTests.Connecting">Checking the selected source and route, then connecting to one TCP port…</sys:String>
   <sys:String x:Key="NetworkTests.TcpEndpoint">TCP destination: {0}:{1}</sys:String>

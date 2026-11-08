@@ -1,0 +1,136 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using NetworkProfileManager;
+using NetworkProfileManager.Helpers;
+using NetworkProfileManager.Models;
+using NetworkProfileManager.ViewModels;
+using NetworkProfileManager.Views;
+using Wpf.Ui.Controls;
+using Button = Wpf.Ui.Controls.Button;
+
+internal static partial class Program
+{
+    private static void CheckProfessionalAuditFixes(string output)
+    {
+        foreach (var theme in new[] { "Dark", "Light" })
+        foreach (bool minimum in new[] { false, true })
+        {
+            ApplyRenderTheme(theme);
+            string suffix = theme + (minimum ? "-minimum" : "-normal");
+            var root = Path.Combine(output, Guid.NewGuid().ToString("N"));
+            AppPaths.OverrideDataDirectory(root);
+            try
+            {
+                var settings = Path.Combine(root, "scanner_settings.json");
+                File.WriteAllText(settings, "{\"FutureKey\":42}");
+                var browser = new FakeBrowser();
+                var project = new ProjectViewModel(new FakeDialogs { Open = true }, browser);
+                var profile = new ProjectProfileEditor { Name = "Panel network" };
+                if (!project.TryStoreProfile(profile)) throw new Exception("Project profile setup failed.");
+                project.DeviceEditor.Name = "Test panel";
+                project.DeviceEditor.WebUrl = "https://192.0.2.20/panel";
+                project.DeviceEditor.ProfileId = project.Profiles[0].Id;
+                project.KeepDeviceCommand.Execute(null);
+                var vm = new MainViewModel(() =>
+                [
+                    new() { Id = "11111111-1111-4111-8111-111111111111", Name = "Ethernet fixture", AdapterType = "Ethernet",
+                        CurrentIp = "192.0.2.100", CurrentSubnet = "255.255.254.0", IsConnected = true },
+                    new() { Id = "22222222-2222-4222-8222-222222222222", Name = "Wi-Fi fixture", AdapterType = "Wireless80211",
+                        CurrentIp = "198.51.100.25", CurrentSubnet = "255.255.255.0", IsDhcp = true, IsConnected = true }
+                ]);
+                var main = new MainWindow(vm, project, (_, _, _) => throw new Exception("Unexpected network action."))
+                    { Width = minimum ? 760 : 1200, Height = minimum ? 520 : 850 };
+                main.Show(); Pump();
+                try
+                {
+                    var rail = (Button)main.FindName("RailScanner");
+                    DeviceClick(rail);
+                    var scanner = main.OwnedWindows.OfType<IpScannerWindow>().Single();
+                    scanner.Width = minimum ? 720 : 980;
+                    scanner.Height = minimum ? 460 : 640;
+                    Pump();
+                    CheckScannerActions(output, suffix, scanner, vm);
+                    if (Directory.GetFiles(root, "*.bak").Length != 1 || !File.ReadAllText(settings).Contains("FutureKey"))
+                        throw new Exception("Scanner did not save one coalesced preference snapshot while preserving unknown fields.");
+
+                    vm.SelectedAdapter = null;
+                    ((TabControl)main.FindName("WorkspaceTabs")).SelectedIndex = 1;
+                    Pump();
+                    if (!((FrameworkElement)main.FindName("NewProject")).IsVisible || !((FrameworkElement)main.FindName("OpenProject")).IsVisible
+                        || !((FrameworkElement)main.FindName("SaveProject")).IsVisible)
+                        throw new Exception("Project actions are inaccessible without a network adapter.");
+                    var open = Descendants(main).OfType<Button>().Single(b => b.Command == project.OpenDeviceCommand && b.IsVisible);
+                    var apply = Descendants(main).OfType<Button>().Single(b => b.Command == project.ApplyAndOpenCommand && b.IsVisible);
+                    if (!open.IsEnabled || apply.IsEnabled) throw new Exception("Open and Apply & Open did not distinguish a missing adapter.");
+                    DeviceClick(open);
+                    if (browser.Opened != 1) throw new Exception("Open-only failed without an adapter.");
+                    Capture(main, Path.Combine(output, $"project-no-adapter-{suffix}.png"));
+                }
+                finally { main.Close(); Pump(); }
+            }
+            finally { AppPaths.OverrideDataDirectory(null); }
+        }
+    }
+
+    private static void CheckScannerActions(string output, string suffix, IpScannerWindow scanner, MainViewModel vm)
+    {
+        try
+        {
+            var model = (IpScannerViewModel)scanner.DataContext;
+            var ethernet = vm.Adapters[0];
+            var wifi = vm.Adapters[1];
+            var grid = Descendants(scanner).OfType<System.Windows.Controls.DataGrid>().Single();
+            var draft = Descendants(scanner).OfType<Button>().Single(b => b.Command == model.StageIpCommand);
+            var copy = Descendants(scanner).OfType<Button>().Single(b => b.Content?.ToString() == Loc.Get("Scanner.CopyIp"));
+            if (model.StartIp != "192.0.2.1" || model.EndIp != "192.0.3.254" || model.RangeSummary != Loc.Format("Scanner.RangeCount", 510)
+                || draft.IsEnabled || copy.IsEnabled)
+                throw new Exception("Scanner startup range or empty selection is incorrect.");
+
+            var row = new ScanResult { IpAddress = "192.0.2.20", IsOnline = true, HostName = "fixture-panel", FoundBy = DiscoveryMethod.Icmp };
+            model.Results.Add(row);
+            grid.SelectedItem = row; Pump();
+            if (!draft.IsEnabled || !copy.IsEnabled || !ReferenceEquals(draft.CommandParameter, row))
+                throw new Exception("Selection did not reach the scanner actions.");
+            grid.SelectedItem = null; Pump();
+            if (draft.IsEnabled || copy.IsEnabled) throw new Exception("Scanner kept an actionable stale selection.");
+            grid.SelectedItem = row; Pump();
+            if (grid.ActualHeight < 110 || grid.Columns.Any(column => column.ActualWidth + 1 < column.MinWidth))
+                throw new Exception("Scanner results lost readable column widths or minimum table space.");
+            Capture(scanner, Path.Combine(output, $"scanner-{suffix}.png"));
+
+            foreach (var action in new[] { "cancel", "switch", "confirm" })
+            {
+                DeviceClick(draft);
+                AwaitUi(() => Descendants(scanner).OfType<ContentDialog>().Any(d => d.IsVisible), "Draft review did not open.");
+                var dialog = Descendants(scanner).OfType<ContentDialog>().Single(d => d.IsVisible);
+                var cancel = Descendants(dialog).OfType<Button>().Single(b => b.Content?.ToString() == Loc.Get("Common.Cancel"));
+                var confirm = Descendants(dialog).OfType<Button>().Single(b => b.Content?.ToString() == Loc.Get("Scanner.StageConfirm"));
+                if (dialog.DefaultButton != ContentDialogButton.Close || Keyboard.FocusedElement != cancel)
+                    throw new Exception("Draft review must start on Cancel.");
+                AssertDialogActionVisible(scanner, confirm);
+                if (action == "cancel") Capture(scanner, Path.Combine(output, $"scanner-review-{suffix}.png"));
+                if (action == "switch") vm.SelectedAdapter = wifi;
+                DeviceClick(action == "cancel" ? cancel : confirm);
+                AwaitUi(() => !dialog.IsVisible, "Draft review did not close.");
+                Pump();
+                if (wifi.EditIp != "198.51.100.25" || !wifi.EditIsDhcp
+                    || ethernet.EditIp != (action == "confirm" ? row.IpAddress : "192.0.2.100")
+                    || ethernet.Info.CurrentIp != "192.0.2.100")
+                    throw new Exception("Scanner applied, retargeted or changed a draft without consent.");
+                if (action == "switch" && model.StatusText != Loc.Get("Scanner.DraftTargetChanged"))
+                    throw new Exception("Target change was not explained.");
+                if (action == "confirm" && model.StatusText != Loc.Format("Scanner.DraftStaged", ethernet.Name))
+                    throw new Exception("Scanner did not report that only the draft changed.");
+                vm.SelectedAdapter = ethernet;
+            }
+
+            model.StartIp = "1"; model.StartIp = "19"; model.StartIp = "192.0.2.8";
+            model.UseSubnetCommand.Execute(null);
+            if (model.StartIp != "192.0.2.1" || model.EndIp != "192.0.3.254")
+                throw new Exception("Use adapter range did not replace the custom draft.");
+        }
+        finally { scanner.Close(); Pump(); }
+    }
+}

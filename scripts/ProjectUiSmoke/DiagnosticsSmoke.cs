@@ -89,13 +89,21 @@ internal static partial class Program
         var window = new PingWindow(vm) { Width = minimum ? 480 : 700, Height = minimum ? 440 : 860 };
         window.Show(); Pump();
         if (fake.Reads != 1 || vm.SelectedAdapter != null || fake.Sends != 0) throw new Exception("Ping window sent or guessed adapter on open.");
+        var readiness = (TextBlock)window.FindName("RunReadiness");
+        if (!readiness.IsVisible || readiness.Text != Loc.Get("Diagnostics.Select"))
+            throw new Exception("Run footer does not explain the missing adapter.");
+        AssertDialogActionVisible(window, readiness);
         var suffix = theme + (minimum ? "-minimum" : "-normal");
         Capture(window, Path.Combine(output, $"diagnostics-empty-{suffix}.png"));
         var selectors = Descendants(window).OfType<ComboBox>().Where(c => c.Name is "AdapterSelector" or "SourceSelector").ToArray();
         if (selectors.Length != 2) throw new Exception("Missing diagnostic/source selectors.");
         selectors[0].SelectedItem = vm.Adapters[0]; Pump();
         if (selectors[1].SelectedItem != null || vm.CanPing) throw new Exception("Source was implicit.");
-        selectors[1].SelectedItem = vm.Sources[0]; vm.Target = "192.0.2.229"; Pump();
+        if (readiness.Text != Loc.Get("NetworkTests.ChooseSource")) throw new Exception("Run footer does not explain the missing source.");
+        selectors[1].SelectedItem = vm.Sources[0]; Pump();
+        if (readiness.Text != Loc.Get("NetworkTests.EnterDestination")) throw new Exception("Run footer does not explain the missing destination.");
+        vm.Target = "192.0.2.229"; Pump();
+        if (readiness.IsVisible) throw new Exception("Valid inputs retained a disabled-state hint.");
         var facts = Descendants(window).OfType<Expander>().Single(); facts.IsExpanded = true; SettleDiagnostics();
         if (!vm.Details.Contains("\nIndex:") || !vm.Details.Contains("192.0.2.0/24")) throw new Exception("Reported facts lost line breaks or routes.");
         Capture(window, Path.Combine(output, $"diagnostics-facts-{suffix}.png"));

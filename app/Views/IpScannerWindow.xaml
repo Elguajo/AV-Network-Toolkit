@@ -31,27 +31,38 @@
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <WrapPanel Grid.Row="0" Grid.Column="0" IsEnabled="{Binding IsNotScanning}">
-          <StackPanel Width="160" Margin="0,0,12,0">
+        <DockPanel Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,12">
+          <ui:Button DockPanel.Dock="Right" Content="{DynamicResource Scanner.UseSubnet}" Command="{Binding UseSubnetCommand}"
+                     Visibility="{Binding HasSuggestedRange, Converter={StaticResource BoolToVis}}"
+                     Style="{StaticResource SubtleButton}" VerticalAlignment="Top" Margin="8,0,0,0"/>
+          <StackPanel>
+            <TextBlock Text="{Binding SubnetContext}" Style="{StaticResource SectionHeaderText}" TextWrapping="Wrap"/>
+            <TextBlock Text="{DynamicResource Scanner.RouteNotice}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>
+          </StackPanel>
+        </DockPanel>
+
+        <WrapPanel Grid.Row="1" Grid.Column="0" IsEnabled="{Binding IsNotScanning}">
+          <StackPanel Width="122" Margin="0,0,12,0">
             <TextBlock Text="{DynamicResource Scanner.StartIp}" Style="{StaticResource FieldLabel}"/>
             <ui:TextBox Text="{Binding StartIp, UpdateSourceTrigger=PropertyChanged}"
                         AutomationProperties.Name="{DynamicResource Scanner.StartIp}"/>
           </StackPanel>
-          <StackPanel Width="160" Margin="0,0,12,0">
+          <StackPanel Width="122" Margin="0,0,12,0">
             <TextBlock Text="{DynamicResource Scanner.EndIp}" Style="{StaticResource FieldLabel}"/>
             <ui:TextBox Text="{Binding EndIp, UpdateSourceTrigger=PropertyChanged}"
                         AutomationProperties.Name="{DynamicResource Scanner.EndIp}"/>
           </StackPanel>
-          <StackPanel Width="140" Margin="0,0,12,0">
+          <StackPanel Width="116" Margin="0,0,12,0">
             <TextBlock Text="{DynamicResource Scanner.TimeoutMs}" Style="{StaticResource FieldLabel}"/>
             <ui:NumberBox Value="{Binding TimeoutMs, Mode=TwoWay}"
                           Minimum="100" Maximum="10000" SmallChange="100"
                           SpinButtonPlacementMode="Inline"
                           AutomationProperties.Name="{DynamicResource Scanner.TimeoutMs}"/>
           </StackPanel>
-          <StackPanel Width="120" Margin="0,0,12,0">
+          <StackPanel Width="100">
             <TextBlock Text="{DynamicResource Scanner.MaxParallel}" Style="{StaticResource FieldLabel}"/>
             <ui:NumberBox Value="{Binding MaxParallel, Mode=TwoWay}"
                           Minimum="1" Maximum="128" SmallChange="16"
@@ -61,7 +72,10 @@
         </WrapPanel>
 
         <!-- Start and Stop share one slot: only the one that applies is shown -->
-        <Grid Grid.Row="0" Grid.Column="1" VerticalAlignment="Bottom">
+        <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Bottom">
+          <TextBlock Text="{Binding RangeSummary}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                     MaxWidth="140" Margin="0,0,0,4" AutomationProperties.LiveSetting="Polite"/>
+          <Grid>
           <ui:Button Appearance="Primary" MinWidth="110"
                      Icon="{ui:SymbolIcon Play20}"
                      Content="{DynamicResource Scanner.StartButton}"
@@ -72,9 +86,10 @@
                      Content="{DynamicResource Scanner.StopButton}"
                      Command="{Binding StopCommand}"
                      Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}"/>
-        </Grid>
+          </Grid>
+        </StackPanel>
 
-        <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,14,0,0">
+        <WrapPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,14,0,0">
           <CheckBox Content="{DynamicResource Scanner.UseArp}"
                     ToolTip="{DynamicResource Scanner.UseArpTooltip}"
                     IsChecked="{Binding UseArp, Mode=TwoWay}"
@@ -112,6 +127,8 @@
                 CanUserAddRows="False"
                 CanUserDeleteRows="False"
                 SelectionMode="Single"
+                FrozenColumnCount="1"
+                ScrollViewer.HorizontalScrollBarVisibility="Auto"
                 HeadersVisibility="Column"
                 GridLinesVisibility="Horizontal"
                 HorizontalGridLinesBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
@@ -128,7 +145,7 @@
         </DataGrid.RowStyle>
 
         <DataGrid.Columns>
-          <DataGridTemplateColumn Header="{DynamicResource Scanner.ColumnIp}" Width="170" SortMemberPath="IpAddress">
+          <DataGridTemplateColumn Header="{DynamicResource Scanner.ColumnIp}" Width="170" MinWidth="142" SortMemberPath="IpAddress">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -144,7 +161,7 @@
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
-          <DataGridTemplateColumn Header="{DynamicResource Scanner.ColumnStatus}" Width="110" SortMemberPath="IsOnline">
+          <DataGridTemplateColumn Header="{DynamicResource Scanner.ColumnStatus}" Width="110" MinWidth="86" SortMemberPath="IsOnline">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
                 <TextBlock VerticalAlignment="Center">
@@ -162,11 +179,11 @@
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
-          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnFoundBy}"      Binding="{Binding FoundByLabel}"      Width="100"/>
-          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnResponseTime}" Binding="{Binding ResponseTimeLabel}" Width="90"/>
-          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnHostname}"     Binding="{Binding HostName}"          Width="*"/>
-          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnDeviceType}"   Binding="{Binding DeviceType}"        Width="160"/>
-          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnMac}"          Binding="{Binding MacAddress}"        Width="160"/>
+          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnFoundBy}"      Binding="{Binding FoundByLabel}"      Width="100" MinWidth="96"/>
+          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnResponseTime}" Binding="{Binding ResponseTimeLabel}" Width="SizeToHeader" MinWidth="100"/>
+          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnHostname}"     Binding="{Binding HostName}"          Width="*" MinWidth="160"/>
+          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnDeviceType}"   Binding="{Binding DeviceType}"        Width="160" MinWidth="132"/>
+          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnMac}"          Binding="{Binding MacAddress}"        Width="160" MinWidth="152"/>
         </DataGrid.Columns>
       </DataGrid>
     </Border>
@@ -176,21 +193,26 @@
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
           <ui:Button Margin="0,0,8,0"
                      Icon="{ui:SymbolIcon Copy20}"
-                     Content="{DynamicResource Common.Copy}"
+                     Content="{DynamicResource Scanner.CopyDetails}"
+                     IsEnabled="{Binding HasSelection}"
                      Click="CopySelected_Click"/>
           <ui:Button Margin="0,0,8,0"
                      Icon="{ui:SymbolIcon ArrowExportLtr20}"
                      Content="CSV"
                      Command="{Binding ExportCommand}"/>
-          <ui:Button Appearance="Primary"
+          <ui:Button Margin="0,0,8,0"
                      Icon="{ui:SymbolIcon ArrowRight20}"
-                     Content="{DynamicResource Scanner.ApplyIp}"
-                     Command="{Binding ApplyIpCommand}"
+                     Content="{DynamicResource Scanner.StageIp}"
+                     Command="{Binding StageIpCommand}"
+                     Visibility="{Binding HasDraftTarget, Converter={StaticResource BoolToVis}}"
                      CommandParameter="{Binding SelectedResult}"/>
+          <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon Copy20}" Content="{DynamicResource Scanner.CopyIp}"
+                     IsEnabled="{Binding HasSelection}" Click="CopySelectedIp_Click"/>
         </StackPanel>
         <TextBlock Text="{Binding StatusText}" Style="{StaticResource CaptionText}"
-                   VerticalAlignment="Center" Margin="0,0,12,0"/>
+                   VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
       </DockPanel>
     </Border>
+    <ui:ContentDialogHost x:Name="DraftDialogHost" Grid.RowSpan="5"/>
   </Grid>
 </ui:FluentWindow>

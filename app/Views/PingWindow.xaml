@@ -13,11 +13,19 @@
    <views:AdapterDiagnosticsPanel Margin="20,12,20,16"/>
   </ScrollViewer>
   <Border Grid.Row="2" Style="{StaticResource FooterBar}">
-   <DockPanel LastChildFill="False">
-    <ui:Button Content="{DynamicResource NetworkTests.Run}" Command="{Binding RunTestCommand}" Appearance="Primary" MinWidth="96" Margin="0,0,8,0"/>
-    <ui:Button Content="{DynamicResource Diagnostics.Stop}" Command="{Binding StopCommand}" MinWidth="96"/>
-    <ui:Button DockPanel.Dock="Right" Content="{DynamicResource Common.Close}" MinWidth="96" Click="CloseClick" IsCancel="True"/>
-   </DockPanel>
+   <StackPanel>
+    <TextBlock x:Name="RunReadiness" Text="{Binding RunReadiness}" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite">
+     <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+      <Style.Triggers><DataTrigger Binding="{Binding RunReadiness}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+     </Style></TextBlock.Style>
+    </TextBlock>
+    <DockPanel LastChildFill="False">
+     <ui:Button Content="{DynamicResource NetworkTests.Run}" Command="{Binding RunTestCommand}" Appearance="Primary" MinWidth="96" Margin="0,0,8,0"
+                AutomationProperties.HelpText="{Binding RunReadiness}"/>
+     <ui:Button Content="{DynamicResource Diagnostics.Stop}" Command="{Binding StopCommand}" MinWidth="96"/>
+     <ui:Button DockPanel.Dock="Right" Content="{DynamicResource Common.Close}" MinWidth="96" Click="CloseClick" IsCancel="True"/>
+    </DockPanel>
+   </StackPanel>
   </Border>
  </Grid>
 </ui:FluentWindow>

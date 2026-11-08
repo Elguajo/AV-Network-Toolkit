@@ -77,7 +77,13 @@ internal static partial class Program
                 var secondary = BoundTextBox(window, "SelectedAdapter.EditSecondaryDns");
                 SetText(primary, "not-an-ip");
                 if (main.ApplyCommand.CanExecute(null) || !Validation.GetHasError(primary)) throw new Exception("Manual DNS did not disable Apply or show its error.");
-                primary.BringIntoView(); Pump();
+                var message = (TextBlock)window.FindName("ManualValidation");
+                var applyButton = (Wpf.Ui.Controls.Button)window.FindName("ManualApply");
+                applyButton.BringIntoView(); Pump();
+                AssertWorkspaceBounds(window, applyButton);
+                if (!message.IsVisible || message.Text != main.SelectedAdapter!.EditValidationMessage
+                    || applyButton.Content?.ToString() != main.ApplyTargetLabel)
+                    throw new Exception("Manual Apply lost its target or visible validation guidance.");
                 Capture(window, Path.Combine(output, $"manual-invalid-dns-{suffix}.png"));
                 SetText(primary, "192.0.2.53"); SetText(secondary, "192.0.2.53");
                 if (main.ApplyCommand.CanExecute(null) || !Validation.GetHasError(secondary) || Validation.GetHasError(primary))

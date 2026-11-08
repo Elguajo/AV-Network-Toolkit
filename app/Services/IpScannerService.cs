@@ -28,6 +28,37 @@ namespace NetworkProfileManager.Services
     /// </summary>
     public class IpScannerService
     {
+        internal const uint MaxHosts = 65536;
+
+        internal static (string Start, string End)? SuggestRange(string address, string mask)
+        {
+            if (IpFormat.PrefixLength(mask) is not int prefix || prefix < 16
+                || !TryToUInt(address, out uint host) || host == 0)
+                return null;
+            if (prefix == 32) return (address, address);
+
+            uint hostMask = uint.MaxValue >> prefix;
+            uint network = host & ~hostMask;
+            uint broadcast = network | hostMask;
+            return prefix == 31
+                ? (ToIpString(network), ToIpString(broadcast))
+                : (ToIpString(network + 1), ToIpString(broadcast - 1));
+        }
+
+        internal static string RangeError(string startIp, string endIp, out uint start, out uint count)
+        {
+            count = 0;
+            if (!TryToUInt(startIp, out start) || !TryToUInt(endIp, out uint end))
+                return Loc.Get("Validation.IpRangeInvalid");
+            if (end < start)
+                return Loc.Get("Error.EndIpBeforeStart");
+            ulong length = (ulong)end - start + 1;
+            if (length > MaxHosts)
+                return Loc.Format("Error.ScanRangeTooLarge", MaxHosts);
+            count = (uint)length;
+            return "";
+        }
+
         // ── Win32 ARP ──────────────────────────────────────────────────────────
         // Resolves an IPv4 address to its MAC. Returns NO_ERROR (0) on success.
         // Only meaningful for destinations on a directly attached subnet.
@@ -91,17 +122,8 @@ namespace NetworkProfileManager.Services
             IProgress<ScanProgress>? progress = null,
             CancellationToken ct = default)
         {
-            const uint MaxHosts = 65536; // one /16 — guards against OOM on a huge range
-
-            uint start = ToUInt(startIp);
-            uint end   = ToUInt(endIp);
-            if (end < start)
-                throw new ArgumentException(
-                    Loc.Get("Error.EndIpBeforeStart", "Bitiş IP başlangıçtan küçük olamaz."));
-
-            uint count = end - start + 1;
-            if (count > MaxHosts)
-                throw new ArgumentException(Loc.Format("Error.ScanRangeTooLarge", MaxHosts));
+            var error = RangeError(startIp, endIp, out uint start, out uint count);
+            if (error.Length != 0) throw new ArgumentException(error);
 
             var opt = options ?? new ScanOptions();
             // Each worker is a real thread (SendARP blocks), so keep the ceiling modest.
@@ -367,15 +389,19 @@ namespace NetworkProfileManager.Services
              | ((hostOrderIp & 0x00FF0000u) >> 8)
              | ((hostOrderIp & 0xFF000000u) >> 24);
 
+        private static bool TryToUInt(string ip, out uint value)
+        {
+            value = 0;
+            if (!IPAddress.TryParse(ip, out var address) || address.AddressFamily != AddressFamily.InterNetwork
+                || address.ToString() != ip) return false;
+            value = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(address.GetAddressBytes());
+            return true;
+        }
+
         private static uint ToUInt(string ip)
         {
-            var parts = ip.Split('.');
-            if (parts.Length != 4)
-                throw new FormatException(Loc.Format("Error.InvalidIpv4", ip));
-            return ((uint)int.Parse(parts[0]) << 24)
-                 | ((uint)int.Parse(parts[1]) << 16)
-                 | ((uint)int.Parse(parts[2]) <<  8)
-                 |  (uint)int.Parse(parts[3]);
+            if (TryToUInt(ip, out uint value)) return value;
+            throw new FormatException(Loc.Format("Error.InvalidIpv4", ip));
         }
 
         private static string ToIpString(uint ip)

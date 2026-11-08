@@ -8,6 +8,15 @@ namespace NetworkProfileManager.Views;
 
 public partial class DeviceDirectoryView : UserControl
 {
+    public static readonly DependencyProperty CanApplyNetworkProperty = DependencyProperty.Register(
+        nameof(CanApplyNetwork), typeof(bool), typeof(DeviceDirectoryView), new PropertyMetadata(true));
+
+    public bool CanApplyNetwork
+    {
+        get => (bool)GetValue(CanApplyNetworkProperty);
+        set => SetValue(CanApplyNetworkProperty, value);
+    }
+
     private ProjectViewModel? _vm;
     private ProjectDeviceEditor? _editor;
     private Window? _window;

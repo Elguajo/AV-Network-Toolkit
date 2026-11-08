@@ -153,38 +153,26 @@
               BorderThickness="0,1,0,0"
               CornerRadius="8,0,0,0">
         <Grid>
+          <Grid.Resources>
+            <Style x:Key="SelectedAdapterSection" TargetType="StackPanel">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding SelectedAdapter}" Value="{x:Null}">
+                  <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Grid.Resources>
           <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
 
-          <StackPanel Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" MaxWidth="420">
-           <StackPanel.Style><Style TargetType="StackPanel">
-            <Setter Property="Visibility" Value="Collapsed"/>
-            <Style.Triggers><DataTrigger Binding="{Binding SelectedAdapter}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-           </Style></StackPanel.Style>
-           <TextBlock Text="{DynamicResource Ux.NoAdapter}" Style="{StaticResource SectionHeaderText}" TextWrapping="Wrap"/>
-           <TextBlock Text="{DynamicResource Ux.NoAdapterHint}" TextWrapping="Wrap" Margin="0,8,0,16"/>
-           <WrapPanel>
-            <ui:Button x:Name="EmptyRefresh" Content="{DynamicResource Apply.Refresh}" Command="{Binding RefreshCommand}" Appearance="Primary" Margin="0,0,8,8"/>
-            <ui:Button Content="{DynamicResource Ux.PrepareProject}" Click="OpenProjectClick" Margin="0,0,0,8"/>
-           </WrapPanel>
-          </StackPanel>
-
           <ScrollViewer x:Name="RightPanel" Grid.Row="0"
                         VerticalScrollBarVisibility="Auto"
                         HorizontalScrollBarVisibility="Disabled">
-            <ScrollViewer.Style>
-              <Style TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding SelectedAdapter}" Value="{x:Null}">
-                    <Setter Property="Visibility" Value="Collapsed"/>
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </ScrollViewer.Style>
             <StackPanel Margin="24,20,24,24">
 
+              <StackPanel Style="{StaticResource SelectedAdapterSection}">
               <!-- ── Adapter header: name, then its live settings as plain facts ── -->
               <TextBlock Text="{Binding SelectedAdapter.Name}" Style="{StaticResource PageTitleText}"/>
               <TextBlock Text="{Binding SelectedAdapter.Description}"
@@ -242,6 +230,7 @@
                 </StackPanel>
               </WrapPanel>
 
+              </StackPanel>
               <Border x:Name="ProjectBar" Style="{StaticResource Card}" Padding="12,4" Margin="0,4,0,12" DataContext="{Binding Project, ElementName=MainRoot}" SizeChanged="ProjectBar_SizeChanged">
                <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -274,6 +263,19 @@
               <TabControl x:Name="WorkspaceTabs" ItemContainerStyle="{StaticResource WorkspaceTabItem}" AutomationProperties.Name="{DynamicResource Project.Sections}">
                <TabItem Header="{DynamicResource Workspace.NetworkProfiles}">
                 <StackPanel>
+                 <StackPanel Margin="0,16,0,0">
+                  <StackPanel.Style><Style TargetType="StackPanel">
+                   <Setter Property="Visibility" Value="Collapsed"/>
+                   <Style.Triggers><DataTrigger Binding="{Binding SelectedAdapter}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                  </Style></StackPanel.Style>
+                  <TextBlock Text="{DynamicResource Ux.NoAdapter}" Style="{StaticResource SectionHeaderText}" TextWrapping="Wrap"/>
+                  <TextBlock Text="{DynamicResource Ux.NoAdapterHint}" TextWrapping="Wrap" Margin="0,8,0,16"/>
+                  <WrapPanel>
+                   <ui:Button x:Name="EmptyRefresh" Content="{DynamicResource Apply.Refresh}" Command="{Binding RefreshCommand}" Appearance="Primary" Margin="0,0,8,8"/>
+                   <ui:Button Content="{DynamicResource Ux.PrepareProject}" Click="OpenProjectClick" Margin="0,0,0,8"/>
+                  </WrapPanel>
+                 </StackPanel>
+                 <StackPanel Style="{StaticResource SelectedAdapterSection}">
                  <TabControl x:Name="ProfileScopes" SelectedIndex="0" AutomationProperties.Name="{DynamicResource Workspace.ProfileSource}">
                   <TabControl.Template><ControlTemplate TargetType="TabControl">
                    <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
@@ -322,8 +324,7 @@
 
               <Grid>
                 <Grid.Resources>
-                  <!-- Address fields only apply to a static setup; Apply shares the
-                       grid but must stay enabled, since it also applies DHCP. -->
+                  <!-- Address fields only apply to a static setup. -->
                   <Style x:Key="StaticOnlyField" TargetType="StackPanel">
                     <Setter Property="IsEnabled" Value="{Binding SelectedAdapter.EditIsStatic, FallbackValue=False}"/>
                   </Style>
@@ -372,13 +373,22 @@
                               AutomationProperties.Name="{DynamicResource EditBar.SecondaryDns}"/>
                 </StackPanel>
 
-                <!-- Apply takes the free slot next to the DNS fields -->
-                <ui:Button Grid.Row="2" Grid.Column="4"
-                           Content="{Binding ApplyTargetLabel}"
-                           Appearance="Primary"
-                           HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
-                           Command="{Binding ApplyCommand}"/>
               </Grid>
+              <TextBlock x:Name="ManualValidation" Text="{Binding SelectedAdapter.EditValidationMessage}"
+                         Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
+                         Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite">
+                <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                  <Style.Triggers><DataTrigger Binding="{Binding SelectedAdapter.EditValidationMessage}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                  </DataTrigger></Style.Triggers>
+                </Style></TextBlock.Style>
+              </TextBlock>
+              <ui:Button x:Name="ManualApply" Content="{Binding ApplyTargetLabel}" Appearance="Primary"
+                         HorizontalAlignment="Right" MinWidth="96" Margin="0,8,0,0" Command="{Binding ApplyCommand}"
+                         AutomationProperties.Name="{Binding ApplyTargetLabel}"
+                         AutomationProperties.HelpText="{Binding SelectedAdapter.EditValidationMessage}">
+                <ui:Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></ui:Button.ContentTemplate>
+              </ui:Button>
             </StackPanel>
                   </Border>
                  </Expander>
@@ -396,12 +406,13 @@
                   </StackPanel>
                  </Expander>
                 </StackPanel>
+                </StackPanel>
                </TabItem>
                <TabItem>
                 <TabItem.Header><TextBlock Text="{Binding Project.Devices.Count, ElementName=MainRoot, StringFormat={StaticResource Workspace.DeviceTab}}"/></TabItem.Header>
                 <Grid x:Name="DeviceWorkspace" DataContext="{Binding Project, ElementName=MainRoot}" Height="560"
                       MaxHeight="{Binding ViewportHeight, ElementName=RightPanel}" Margin="0,12,0,0">
-                 <views:DeviceDirectoryView/>
+                 <views:DeviceDirectoryView CanApplyNetwork="{Binding DataContext.CanTargetSelectedAdapter, ElementName=MainRoot}"/>
                 </Grid>
                </TabItem>
               </TabControl>

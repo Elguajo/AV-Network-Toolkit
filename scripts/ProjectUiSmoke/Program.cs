@@ -41,6 +41,13 @@ internal static partial class Program
         ApplyRenderTheme("Dark");
         try
         {
+            if (args.Contains("--audit-fixes-ui"))
+            {
+                CheckProfessionalAuditFixes(output);
+                if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
+                Console.WriteLine("PASS: scanner range, selection, draft consent and settings; project and device access without an adapter; Light/Dark normal/minimum; no real scan or mutation.");
+                return 0;
+            }
             if (args.Contains("--theme-palettes"))
             {
                 CheckThemePalettes(output);

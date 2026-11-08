@@ -162,7 +162,6 @@ namespace NetworkProfileManager.ViewModels
             OnPropertyChanged(nameof(EditPrimaryDns));
             OnPropertyChanged(nameof(EditSecondaryDns));
             OnPropertyChanged(nameof(IsEditValid));
-            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         }
 
         // ── Ping ────────────────────────────────────────────────────
@@ -191,17 +190,20 @@ namespace NetworkProfileManager.ViewModels
         }
 
         // ── Validation ───────────────────────────────────────────────
-        public bool IsEditValid
+        private static readonly string[] EditFields =
+            { nameof(EditIp), nameof(EditSubnet), nameof(EditGateway), nameof(EditPrimaryDns), nameof(EditSecondaryDns) };
+
+        public string EditValidationMessage
         {
             get
             {
-                if (EditIsDhcp) return true;
-                return IsCanonicalIp(EditIp)
-                    && IsCanonicalIp(EditSubnet)
-                    && (string.IsNullOrEmpty(EditGateway) || IsCanonicalIp(EditGateway))
-                    && this[nameof(EditPrimaryDns)].Length == 0 && this[nameof(EditSecondaryDns)].Length == 0;
+                foreach (var property in EditFields)
+                    if (this[property] is { Length: > 0 } error) return error;
+                return "";
             }
         }
+
+        public bool IsEditValid => EditValidationMessage.Length == 0;
 
         // IDataErrorInfo — drives red border on TextBoxes
         public string Error => "";
@@ -270,6 +272,13 @@ namespace NetworkProfileManager.ViewModels
 
         public event PropertyChangedEventHandler? PropertyChanged;
         protected void OnPropertyChanged([CallerMemberName] string? name = null)
-            => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+            if (name == nameof(IsEditValid))
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(EditValidationMessage)));
+                System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+            }
+        }
     }
 }

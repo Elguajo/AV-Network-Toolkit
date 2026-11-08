@@ -121,6 +121,20 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
     public bool CanSelect => !_disposed && !_busy;
     public bool CanPing => CanSelect && _selected != null && _source != null && DiagnosticPingService.ValidTarget(_target.Trim());
     public bool CanRun => CanPing && (!IsTcp || (_tcp != null && ValidPort));
+    public string RunReadiness
+    {
+        get
+        {
+            if (_disposed || IsTestRunning) return "";
+            if (!CanSelect) return Loc.Get("Diagnostics.Loading");
+            if (_selected == null) return Loc.Get("Diagnostics.Select");
+            if (Sources.Count == 0) return Loc.Get("NetworkTests.NoSource");
+            if (_source == null) return Loc.Get("NetworkTests.ChooseSource");
+            if (!DiagnosticPingService.ValidTarget(_target.Trim())) return Loc.Get("NetworkTests.EnterDestination");
+            if (IsTcp && _tcp == null) return Loc.Get("NetworkTests.TcpUnavailable");
+            return PortError;
+        }
+    }
     public bool CanStop => !_disposed && _pingCancellation != null && !_pingCancellation.IsCancellationRequested;
     public bool IsTestRunning => _pingCancellation != null;
     public string SectionTitle => Loc.Get(_pingCancellation != null ? "NetworkTests.RunningTitle" : "Diagnostics.Title");
@@ -269,6 +283,7 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
     {
         PropertyChanged?.Invoke(this, new(name));
         if (name == nameof(CanPing)) PropertyChanged?.Invoke(this, new(nameof(CanRun)));
+        if (name is nameof(CanPing) or nameof(CanRun)) PropertyChanged?.Invoke(this, new(nameof(RunReadiness)));
         if (name is nameof(CanPing) or nameof(CanRun) or nameof(CanStop)) CommandManager.InvalidateRequerySuggested();
     }
 }

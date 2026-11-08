@@ -236,7 +236,8 @@ public sealed class UserStorageTests : IDisposable
         var app = Path.Combine(data, "app_settings.json"); File.WriteAllText(app, "{broken");
         Assert.Null(AppSettingsStore.Get("Theme")); Assert.False(AppSettingsStore.TrySet("Theme", "Light")); Assert.Equal("{broken", File.ReadAllText(app));
         var scanner = Path.Combine(data, "scanner_settings.json"); File.WriteAllText(scanner, "{broken");
-        var vm = new IpScannerViewModel(); vm.StartIp = "192.0.2.1"; Assert.Equal("{broken", File.ReadAllText(scanner));
+        var vm = new IpScannerViewModel(); vm.StartIp = "192.0.2.1"; vm.FlushSettings();
+        Assert.Equal("{broken", File.ReadAllText(scanner));
     }
 
     [Fact]
@@ -245,10 +246,17 @@ public sealed class UserStorageTests : IDisposable
         var data = Path.Combine(_root, "scanner-fixture"); AppPaths.OverrideDataDirectory(data);
         var path = Path.Combine(data, "scanner_settings.json");
         File.WriteAllText(path, "{\"StartIp\":\"192.0.2.1\",\"FutureKey\":42}");
-        var vm = new IpScannerViewModel(); vm.StartIp = "192.0.2.2";
+        var vm = new IpScannerViewModel();
+        vm.StartIp = "1";
+        vm.StartIp = "19";
+        vm.StartIp = "192.0.2.2";
+        Assert.Empty(Directory.GetFiles(data, "*.bak"));
+        vm.FlushSettings();
+        Assert.Single(Directory.GetFiles(data, "*.bak"));
+        Assert.Equal("192.0.2.2", (string?)JObject.Parse(File.ReadAllText(path))["StartIp"]);
         Assert.Equal(42, (int)JObject.Parse(File.ReadAllText(path))["FutureKey"]!);
         File.WriteAllText(path, "{\"StartIp\":\"192.0.2.3\"}");
-        vm.StartIp = "192.0.2.4"; Assert.Equal("192.0.2.4", vm.StartIp);
+        vm.StartIp = "192.0.2.4"; vm.Shutdown(); Assert.Equal("192.0.2.4", vm.StartIp);
         Assert.Equal("192.0.2.3", (string?)JObject.Parse(File.ReadAllText(path))["StartIp"]);
     }
     [Fact]

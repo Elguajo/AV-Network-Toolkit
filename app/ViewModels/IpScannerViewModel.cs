@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using NetworkProfileManager.Helpers;
 using System.Windows.Input;
+using System.Windows.Threading;
 using NetworkProfileManager.Commands;
 using NetworkProfileManager.Models;
 using NetworkProfileManager.Services;
@@ -47,6 +48,9 @@ namespace NetworkProfileManager.ViewModels
         private PreservedObjectFile? _settingsStore;
         private JObject _settingsObject = new();
         private bool _settingsBlocked;
+        private readonly DispatcherTimer _settingsTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
+        private bool _settingsPending;
+        private readonly (string Start, string End)? _suggestedRange;
 
         private string _startIp   = "";
         private string _endIp     = "";
@@ -68,34 +72,57 @@ namespace NetworkProfileManager.ViewModels
         public string StartIp
         {
             get => _startIp;
-            set { _startIp = value; OnPropertyChanged(); SaveSettings(); }
+            set => SetRange(value, _endIp);
         }
         public string EndIp
         {
             get => _endIp;
-            set { _endIp = value; OnPropertyChanged(); SaveSettings(); }
+            set => SetRange(_startIp, value);
+        }
+        public string RangeSummary
+        {
+            get
+            {
+                var error = IpScannerService.RangeError(_startIp, _endIp, out _, out uint count);
+                return error.Length == 0 ? Loc.Format("Scanner.RangeCount", count) : error;
+            }
+        }
+        public string SubnetContext { get; }
+        public bool HasSuggestedRange => _suggestedRange.HasValue;
+        public bool HasDraftTarget { get; }
+        private void SetRange(string start, string end)
+        {
+            bool startChanged = _startIp != start;
+            bool endChanged = _endIp != end;
+            if (!startChanged && !endChanged) return;
+            _startIp = start;
+            _endIp = end;
+            if (startChanged) OnPropertyChanged(nameof(StartIp));
+            if (endChanged) OnPropertyChanged(nameof(EndIp));
+            OnPropertyChanged(nameof(RangeSummary));
+            QueueSettingsSave();
         }
         public int TimeoutMs
         {
             get => _timeout;
-            set { _timeout = value; OnPropertyChanged(); SaveSettings(); }
+            set { if (_timeout == value) return; _timeout = value; OnPropertyChanged(); QueueSettingsSave(); }
         }
         public int MaxParallel
         {
             get => _parallel;
-            set { _parallel = value; OnPropertyChanged(); SaveSettings(); }
+            set { if (_parallel == value) return; _parallel = value; OnPropertyChanged(); QueueSettingsSave(); }
         }
         /// <summary>ARP sweep — the main reason firewalled hosts appear at all.</summary>
         public bool UseArp
         {
             get => _useArp;
-            set { _useArp = value; OnPropertyChanged(); SaveSettings(); }
+            set { if (_useArp == value) return; _useArp = value; OnPropertyChanged(); QueueSettingsSave(); }
         }
         /// <summary>TCP port probe — finds off-subnet hosts and identifies device type.</summary>
         public bool UseTcpProbe
         {
             get => _useTcpProbe;
-            set { _useTcpProbe = value; OnPropertyChanged(); SaveSettings(); }
+            set { if (_useTcpProbe == value) return; _useTcpProbe = value; OnPropertyChanged(); QueueSettingsSave(); }
         }
 
         /// <summary>Re-sweeps on an interval and notifies when a host appears that wasn't there before.</summary>
@@ -107,7 +134,6 @@ namespace NetworkProfileManager.ViewModels
                 if (_isMonitoring == value) return;
                 _isMonitoring = value;
                 OnPropertyChanged();
-                SaveSettings();
                 if (value) StartMonitoring(); else StopMonitoring();
             }
         }
@@ -115,12 +141,18 @@ namespace NetworkProfileManager.ViewModels
         public int MonitorIntervalMinutes
         {
             get => _monitorMinutes;
-            set { _monitorMinutes = value; OnPropertyChanged(); SaveSettings(); }
+            set { if (_monitorMinutes == value) return; _monitorMinutes = value; OnPropertyChanged(); QueueSettingsSave(); }
         }
         public bool IsScanning
         {
             get => _scanning;
-            set { _scanning = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsNotScanning)); }
+            set
+            {
+                _scanning = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsNotScanning));
+                CommandManager.InvalidateRequerySuggested();
+            }
         }
         public bool IsNotScanning => !_scanning;
         public int Progress
@@ -142,25 +174,51 @@ namespace NetworkProfileManager.ViewModels
 
         public ObservableCollection<ScanResult> Results { get; } = new ObservableCollection<ScanResult>();
 
-        public ScanResult? SelectedResult { get; set; }
+        private ScanResult? _selectedResult;
+        public ScanResult? SelectedResult
+        {
+            get => _selectedResult;
+            set
+            {
+                if (ReferenceEquals(_selectedResult, value)) return;
+                _selectedResult = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasSelection));
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+        public bool HasSelection => SelectedResult is { IsOnline: true };
 
         public ICommand StartCommand  { get; }
         public ICommand StopCommand   { get; }
         public ICommand ExportCommand { get; }
-        public ICommand ApplyIpCommand { get; }
+        public ICommand StageIpCommand { get; }
+        public ICommand UseSubnetCommand { get; }
 
-        public Action<string>? ApplyIpCallback { get; set; }
+        public IpScannerViewModel() : this(null, null) { }
 
-        public IpScannerViewModel()
+        internal IpScannerViewModel(AdapterInfo? adapter, Func<ScanResult, Task>? stageIp)
         {
             LoadSettings();
+            if (adapter != null) _suggestedRange = IpScannerService.SuggestRange(adapter.CurrentIp, adapter.CurrentSubnet);
+            SubnetContext = adapter == null ? Loc.Get("Scanner.ManualRange")
+                : _suggestedRange.HasValue
+                    ? Loc.Format("Scanner.AdapterSubnet", adapter.Name, IpFormat.WithPrefix(adapter.CurrentIp, adapter.CurrentSubnet))
+                    : Loc.Format("Scanner.AdapterNoSuggestion", adapter.Name, IpScannerService.MaxHosts);
+            if (_suggestedRange is { } initial && _startIp.Length == 0 && _endIp.Length == 0)
+                (_startIp, _endIp) = initial;
+            HasDraftTarget = stageIp != null;
+            _settingsTimer.Tick += (_, _) => FlushSettings();
 
             StartCommand  = new RelayCommand(_ => StartScan(),  _ => !IsScanning);
             StopCommand   = new RelayCommand(_ => StopScan(),   _ => IsScanning);
             ExportCommand = new RelayCommand(_ => ExportCsv(),  _ => Results.Count > 0 && !IsScanning);
-            ApplyIpCommand = new RelayCommand(
-                p => { if (p is ScanResult r) ApplyIpCallback?.Invoke(r.IpAddress); },
-                p => p is ScanResult r2 && r2.IsOnline && ApplyIpCallback != null);
+            StageIpCommand = new RelayCommand(async p =>
+                { if (stageIp != null && p is ScanResult { IsOnline: true } row && ReferenceEquals(row, SelectedResult)) await stageIp(row); },
+                p => HasDraftTarget && HasSelection && ReferenceEquals(p, SelectedResult));
+            UseSubnetCommand = new RelayCommand(_ =>
+                { if (IsNotScanning && _suggestedRange is { } range) SetRange(range.Start, range.End); },
+                _ => HasSuggestedRange && IsNotScanning);
         }
 
         private void LoadSettings()
@@ -183,8 +241,18 @@ namespace NetworkProfileManager.ViewModels
             catch { _settingsBlocked = true; StorageFeedback.Report(); }
         }
 
-        private void SaveSettings()
+        private void QueueSettingsSave()
         {
+            _settingsPending = true;
+            _settingsTimer.Stop();
+            _settingsTimer.Start();
+        }
+
+        internal void FlushSettings()
+        {
+            _settingsTimer.Stop();
+            if (!_settingsPending) return;
+            _settingsPending = false;
             try
             {
                 if (_settingsBlocked || _settingsStore == null) throw new IOException("Storage.Damaged");
@@ -217,6 +285,7 @@ namespace NetworkProfileManager.ViewModels
         {
             if (!ValidateInputs()) return;
 
+            SelectedResult = null;
             Results.Clear();
             Progress = 0;
             IsScanning = true;
@@ -339,6 +408,7 @@ namespace NetworkProfileManager.ViewModels
         {
             StopMonitoring();
             _cts?.Cancel();
+            FlushSettings();
         }
 
         private void ExportCsv()
@@ -395,15 +465,10 @@ namespace NetworkProfileManager.ViewModels
 
         private bool ValidateInputs()
         {
-            if (!System.Net.IPAddress.TryParse(StartIp, out _) ||
-                !System.Net.IPAddress.TryParse(EndIp,   out _))
-            {
-                NotificationService.Warning(
-                    Loc.Get("Validation.IpRangeInvalid", "Geçerli bir IP aralığı girin."),
-                    Loc.Get("Notify.InvalidInput", "Geçersiz Giriş"));
-                return false;
-            }
-            return true;
+            var error = IpScannerService.RangeError(StartIp, EndIp, out _, out _);
+            if (error.Length == 0) return true;
+            StatusText = error;
+            return false;
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

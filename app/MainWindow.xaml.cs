@@ -227,23 +227,8 @@ namespace NetworkProfileManager
         // ── IP Scanner window ────────────────────────────────────────
         private void OpenScannerClick(object sender, RoutedEventArgs e)
         {
-            var vm = DataContext as MainViewModel;
-            string adapterIp = vm?.SelectedAdapter?.Info.CurrentIp ?? "";
-
-            string start = "", end = "";
-            if (System.Net.IPAddress.TryParse(adapterIp, out var parsed))
-            {
-                var b = parsed.GetAddressBytes();
-                start = $"{b[0]}.{b[1]}.{b[2]}.1";
-                end   = $"{b[0]}.{b[1]}.{b[2]}.254";
-            }
-
-            new IpScannerWindow(start, end, ip =>
-            {
-                if (vm?.SelectedAdapter == null) return;
-                vm.SelectedAdapter.EditIp       = ip;
-                vm.SelectedAdapter.EditIsStatic = true;
-            }) { Owner = this }.Show();
+            var vm = (MainViewModel)DataContext;
+            new IpScannerWindow(vm.SelectedAdapter, () => vm.IsLoading ? null : vm.SelectedAdapter) { Owner = this }.Show();
         }
 
         // ── Right panel fade-in on adapter change ────────────────────
@@ -259,8 +244,11 @@ namespace NetworkProfileManager
             {
                 if (args.PropertyName == nameof(MainViewModel.SelectedAdapter))
                 {
-                    RightPanel.ScrollToTop();
-                    FadeIn(RightPanel);
+                    if (WorkspaceTabs.SelectedIndex == 0)
+                    {
+                        RightPanel.ScrollToTop();
+                        FadeIn(RightPanel);
+                    }
                 }
             };
         }
