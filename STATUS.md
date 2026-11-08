@@ -1,5 +1,12 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Automatic dots in manual IPv4 input — UI-IPV4-01 / ADR-069, 2026-11-08
+
+- Fork / branch / source: https://github.com/Elguajo/AV-Network-Toolkit / main / `588338154a7929516dc0d9185b0ace619a7e69b4`. Phase 07 AWAITING_REVIEW.
+- Completed locally: manual IP, subnet mask, gateway and both DNS fields insert a dot before the next digit after a valid three-digit octet. Explicit dots delimit shorter octets. Existing field bindings, validation, optional empty values and Apply eligibility remain in force.
+- Tests last executed: 1083 unit PASS, 0 failed/skipped. Release WPF harness build 0 warnings/errors. 40 focused and 136 standard WPF captures PASS, 0 binding errors. Focused coverage includes actual WPF text composition for all five fields, explicit dots, caret and selection edits, Backspace, Undo, invalid drafts and Apply eligibility.
+- In progress: none. Next action: exit the tray instance and review the local Release build at `app/bin/Release/net10.0-windows/NetworkProfileManager.exe` using the manual form. Owner review remains pending. Physical keyboard/clipboard, normal app startup, live network and elevation NOT RUN.
+
 ## Windows Wi-Fi Direct adapter visibility — ADAPTER-LIST-02 / ADR-068, 2026-11-08
 
 - Fork / branch / exact implementation and portable source: https://github.com/Elguajo/AV-Network-Toolkit / main / `1e5f419602c63c7ac178787f3218d2b55ef13514`. Phase 07 AWAITING_REVIEW.
@@ -2155,3 +2162,15 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Test commands and results: `scripts/install_inno_setup.ps1 -CompilerPath <pinned ISCC.exe> -ValidateOnly` and pinned ISCC compilation PASS. Setup `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-` with the existing install path and a local log PASS. SHA-256 comparison PASS for 8 installed files and 31 files across the two app data roots. `scripts/test_package_self_test.ps1 -Executable 'C:/Program Files/AV Network Toolkit/NetworkProfileManager.exe' -ResultsDirectory out/WifiDirectVisibility-1e5f419/InstalledChecks` PASS for WPF, JSON and negative controls. The report separately verifies source `1e5f419`.
 - Live-network tests? NOT RUN. Normal startup and other driver/locale variants remain UNVERIFIED.
 - Remaining review and next action: open the installed app from the Start menu and review adapter visibility. No phase advancement or publication.
+
+## Session handoff — Manual IPv4 input, 2026-11-08
+
+- Date and environment: 2026-11-08, Asia/Tashkent, Windows/PowerShell, private SDK 10.0.403.
+- Fork URL / branch / HEAD SHA: https://github.com/Elguajo/AV-Network-Toolkit / main / source `588338154a7929516dc0d9185b0ace619a7e69b4`. This evidence commit follows.
+- Current phase and task IDs: PHASE_07_AWAITING_REVIEW, UI-IPV4-01 locally verified under ADR-069.
+- Completed and paths: `app/MainWindow.xaml` and `app/MainWindow.xaml.cs` wire and handle single-digit typing. `scripts/ProjectUiSmoke/ProfileFollowupSmoke.cs` and `scripts/ProjectUiSmoke/Program.cs` cover the rendered form. `TASKS.md`, `STATUS.md` and `decisions/DECISION_LOG.md` record scope and evidence.
+- Tests (`$sdk = "$env:LOCALAPPDATA/AVNetworkToolkit.BuildTools/dotnet10/dotnet.exe"`): `& $sdk test test/NetworkProfileManager.Tests.csproj -c Release --logger 'trx;LogFileName=manual-ipv4-full.trx' --results-directory TestResults/ManualIpv4` 1083 PASS, 0 failed/skipped. `& $sdk build scripts/ProjectUiSmoke/ProjectUiSmoke.csproj -c Release` 0 warnings/errors. `& $sdk scripts/ProjectUiSmoke/bin/Release/net10.0-windows/ProjectUiSmoke.dll TestResults/ManualIpv4/FocusedFinal --profile-followup` 40 captures PASS and the same harness with `TestResults/ManualIpv4/ExistingUI` and no mode 136 captures PASS. Both runs report zero binding errors with fake network boundaries.
+- Final checks: `& $sdk build AVNetworkToolkit.sln -c Release --no-restore` 0 warnings/errors. Private Python `-B scripts/validate_plan.py` PASS with 1156 links. `git diff --check` PASS.
+- Live-network tests: NOT RUN. Native keyboard/clipboard and owner acceptance remain UNVERIFIED. The default Git identity was unset, so the source commit reused the repository's previous author identity via command-scoped configuration.
+- Known limitation: short octets are ambiguous and use explicit dots. Complete text composition and ordinary edits keep standard WPF behavior. Installed application is still on the previous source.
+- Decisions and remaining tasks: owner/native Phase 07 acceptance remains pending. Next smallest safe action: exit the tray instance, run the local Release build and type `1921681.10` in the IP field. Local review is in scope.

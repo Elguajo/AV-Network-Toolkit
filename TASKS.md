@@ -1,5 +1,9 @@
 # Traceable task backlog
 
+## Manual IPv4 input — 2026-11-08
+
+- [x] **UI-IPV4-01** — Insert dots when typing manual IPv4 values in the main window. **AC:** all five fields continue a three-digit octet when the next digit is typed, allow explicit dots and ordinary editing, and preserve binding, validation and Apply eligibility. **State:** VERIFIED_LOCAL / OWNER_REVIEW_PENDING. Source `5883381`, 1083 unit tests and 40 focused + 136 standard WPF captures PASS with zero binding errors. [Handoff and limits](STATUS.md#session-handoff--manual-ipv4-input-2026-11-08).
+
 ## Windows Wi-Fi Direct adapter visibility — 2026-11-08
 
 - [x] **ADAPTER-LIST-02** — Exclude Microsoft Wi-Fi Direct virtual adapters from user-facing lists and tray notifications. **AC:** match Windows driver descriptions, including numbered instances, across profile/tray, diagnostics and mDNS; preserve physical Wi-Fi, other virtual interfaces, saved data and existing Show all behavior for other entries. **State:** VERIFIED_LOCAL / OWNER_REVIEW_PENDING. Source `1e5f419`, 1083 unit PASS, 84 WPF captures and read-only host inventory PASS, verified local portable. [Evidence](docs/testing/ADAPTER_VISIBILITY_REVIEW.md#windows-wi-fi-direct-follow-up).

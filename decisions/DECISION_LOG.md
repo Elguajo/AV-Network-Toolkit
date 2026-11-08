@@ -474,3 +474,7 @@ Continue the owner's requested local-build workflow with separate same-source in
 ## ADR-068 — Exclude Microsoft Wi-Fi Direct virtual adapters, 2026-11-08
 
 The owner asked to omit the two Wi-Fi Direct interfaces shown as configurable adapters. Match the Windows driver description and its numbered instances independently of adapter alias, link status and address. Exclude those entries from profile/tray lists even when Show all is enabled, tray notifications, diagnostic choices and mDNS scope selection. Keep Show all and the existing visibility rules for other adapters. Preserve Windows configuration, saved profiles/history and internal scanner and diagnostic binding checks. [Implementation and limits](../docs/testing/ADAPTER_VISIBILITY_REVIEW.md#windows-wi-fi-direct-follow-up).
+
+## ADR-069 — Automatic dots in manual IPv4 input, 2026-11-08
+
+The owner requested automatic dots for typing in the pictured manual settings form. Add the behavior to IP, subnet mask, gateway and both DNS fields. On a single digit appended after a valid three-digit octet, insert a dot if there is room for another octet. Short octets use explicit dots because their boundaries are ambiguous. Keep ordinary text edits, paste, presets and binding-driven values on their existing paths. Field validation, explicit network application, JSON and storage semantics stay in force. [Local evidence and limits](../STATUS.md#session-handoff--manual-ipv4-input-2026-11-08).
