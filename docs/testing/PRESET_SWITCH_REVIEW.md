@@ -36,7 +36,12 @@ Fix: both peer checks (parent → worker and worker → parent) compare `QueryFu
 | `scripts/build_packages.ps1` (pinned Inno Setup 6.7.4, hash-verified) | PASS for `78d3ed0`, `99e075c`, `b70917e`; package WPF/JSON self-test PASS |
 | Installed `78d3ed0` over owner's 1.1.7-local `1e5f419` | PASS (UAC approved); user data untouched |
 | Native apply on `78d3ed0` (before fix) | **FAIL — reproduced APPLY-UAC-01** |
-| Native apply on `99e075c`/`b70917e` | **NOT RUN** — three installer UAC prompts timed out (owner away from the console). |
+| Installed `b70917e` (19:42, UAC approved) | PASS — `C:\Program Files\AV Network Toolkit\NetworkProfileManager.exe` reports `1.1.7+b70917e5…` |
+| Native apply on `b70917e`: review dialog | PASS — Ctrl+1 showed "Applying IP, please wait…", then the review (DHCP → 192.168.241.7 / 255.255.255.0 / 192.168.241.1, "Cable disconnected…") after ~6–9 s |
+| Native apply on `b70917e`: UAC declined/timed out | PASS (twice, 19:47 and 19:49) — the UAC prompt was shown for ~2 min with no answer; the app reported "Administrator permission was declined. No network settings were changed."; `netsh`/`Get-NetIPAddress` confirmed Ethernet stayed DHCP/APIPA; no journal outcome was written |
+| Native apply on `b70917e`: UAC approved | **NOT RUN** — no approval reached either prompt; switching Test A → Test B → DHCP is still unverified |
+
+Test-harness note: on this machine, synthetic mouse clicks from the desktop-automation tool landed at ~0.58× the screenshot coordinates, so profile buttons were driven with the Ctrl+1 hotkey and the dialog's Apply button through UI Automation (`AutomationId=PrimaryButton`). This is a tool limitation, not an app defect. The profile cards' own buttons are not exposed in the UI Automation tree (only the shell, rail and dialog buttons are) — logged for UX-REVIEW-02 accessibility.
 
 Packages for the owner: `out/PresetSwitch-b70917e/packages/AVNetworkToolkit-1.1.7-win-x64-setup.exe` (and portable ZIP).
 
