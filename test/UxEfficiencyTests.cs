@@ -35,7 +35,10 @@ public class UxEfficiencyTests
     [Fact]
     public void ImportPreviewExplainsDuplicatesInvalidSyntaxAndCapacityWithoutDroppingEditableProfiles()
     {
-        var existing = new[] { "A", "B", "C", "D" }.Select(name => new IpProfile { Name = name, IsDhcp = true }).ToArray();
+        // Fill all but one slot so the second valid import reaches capacity.
+        var existing = new[] { "A", "B", "C", "D" }
+            .Concat(Enumerable.Range(0, MainViewModel.MaxProfilesPerAdapter - 5).Select(i => $"Filler {i}"))
+            .Select(name => new IpProfile { Name = name, IsDhcp = true }).ToArray();
         var draft = new IpProfile { Name = "Draft", IpAddress = "192.0.2.20", SubnetMask = "255.0.255.0" };
         var preview = MainViewModel.PreviewImport(existing,
             [new() { Name = "a" }, new() { Name = "Bad IP" }, draft, new() { Name = "Excess", IsDhcp = true }]);

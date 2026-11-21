@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NetworkProfileManager.Models;
 using NetworkProfileManager.Services;
+using NetworkProfileManager.ViewModels;
 
 namespace NetworkProfileManager.Tests;
 
@@ -47,20 +49,34 @@ public class ProfileRepositoryTests : IDisposable
     }
 
     [Fact]
-    public void Save_ThrowsWhenExceedingFiveProfiles()
+    public void Save_ThrowsWhenExceedingTwentyProfiles()
     {
         var repo = new ProfileRepository();
-        var six = new List<IpProfile>();
-        for (int i = 0; i < 6; i++)
-            six.Add(new IpProfile
-            {
-                Name = $"P{i}", IpAddress = $"10.0.0.{i + 1}",
-                SubnetMask = "255.0.0.0", Gateway = "10.0.0.254"
-            });
+        var tooMany = Profiles(MainViewModel.MaxProfilesPerAdapter + 1);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => repo.Save(NewId(), six));
-        Assert.Contains("5 profil", ex.Message);
+        var ex = Assert.Throws<InvalidOperationException>(() => repo.Save(NewId(), tooMany));
+        Assert.Equal("Error.MaxProfiles", ex.Message);
     }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(20)]
+    public void Save_KeepsUpToTwentyProfilesInOrder(int count)
+    {
+        var repo = new ProfileRepository();
+        var id = NewId();
+        repo.Save(id, Profiles(count));
+
+        var loaded = repo.Load(id);
+        Assert.Equal(20, MainViewModel.MaxProfilesPerAdapter);
+        Assert.Equal(Enumerable.Range(0, count).Select(i => $"P{i}"), loaded.Select(p => p.Name));
+    }
+
+    private static List<IpProfile> Profiles(int count) => Enumerable.Range(0, count).Select(i => new IpProfile
+    {
+        Name = $"P{i}", IpAddress = $"10.0.0.{i + 1}",
+        SubnetMask = "255.0.0.0", Gateway = "10.0.0.254"
+    }).ToList();
 
     [Theory]
     [InlineData("../../etc/passwd")]

@@ -22,9 +22,9 @@ namespace NetworkProfileManager.Services
 
         public void Save(string adapterId, List<IpProfile> profiles)
         {
-            if (profiles.Count > 5)
+            if (profiles.Count > ViewModels.MainViewModel.MaxProfilesPerAdapter)
                 throw new InvalidOperationException(
-                    Loc.Get("Error.MaxProfiles", "Maksimum 5 profil kaydedilebilir."));
+                    Loc.Format("Error.MaxProfiles", ViewModels.MainViewModel.MaxProfilesPerAdapter));
 
             _file.Save(FilePath(adapterId), profiles);
         }

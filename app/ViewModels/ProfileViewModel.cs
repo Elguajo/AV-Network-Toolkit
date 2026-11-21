@@ -50,7 +50,7 @@ namespace NetworkProfileManager.ViewModels
 
         /// <summary>"Ctrl+1".."Ctrl+5": the hotkey that applies this profile; empty past the last one.</summary>
         public string ShortcutLabel =>
-            _slot >= 0 && _slot < MainViewModel.MaxProfilesPerAdapter ? $"Ctrl+{_slot + 1}" : "";
+            _slot >= 0 && _slot < MainViewModel.HotkeyProfileCount ? $"Ctrl+{_slot + 1}" : "";
 
         internal void SetSlot(int slot)
         {

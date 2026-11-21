@@ -97,9 +97,9 @@ public class ProfileViewModelTests
     public void ShortcutLabels_EmptyPastTheLastHotkey()
     {
         // A hand-edited or older profiles file can hold more than the UI allows.
-        AdapterWith(MainViewModel.MaxProfilesPerAdapter + 1, out var profiles);
-        Assert.Equal("Ctrl+5", profiles[MainViewModel.MaxProfilesPerAdapter - 1].ShortcutLabel);
-        Assert.Equal("", profiles[MainViewModel.MaxProfilesPerAdapter].ShortcutLabel);
+        AdapterWith(MainViewModel.HotkeyProfileCount + 1, out var profiles);
+        Assert.Equal("Ctrl+5", profiles[MainViewModel.HotkeyProfileCount - 1].ShortcutLabel);
+        Assert.Equal("", profiles[MainViewModel.HotkeyProfileCount].ShortcutLabel);
     }
 
     [Fact]

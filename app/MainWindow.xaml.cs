@@ -304,7 +304,7 @@ namespace NetworkProfileManager
         /// </summary>
         private void RegisterProfileHotkeys()
         {
-            for (int i = 0; i < MainViewModel.MaxProfilesPerAdapter; i++)
+            for (int i = 0; i < MainViewModel.HotkeyProfileCount; i++)
             {
                 int index = i;   // captured per iteration
                 var command = new NetworkProfileManager.Commands.RelayCommand(

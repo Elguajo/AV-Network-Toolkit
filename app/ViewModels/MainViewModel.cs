@@ -59,7 +59,9 @@ namespace NetworkProfileManager.ViewModels
         internal Func<string, bool, Task<bool>>? ConfirmImportHandler { get; set; }
         internal Func<ApplyConfirmation, Task<bool>>? ApplyConfirmHandler { get; set; }
 
-        public const int MaxProfilesPerAdapter = 5;
+        public const int MaxProfilesPerAdapter = 20;
+        /// <summary>Ctrl+1..Ctrl+5 address the first five saved profiles.</summary>
+        public const int HotkeyProfileCount = 5;
 
         public AdapterViewModel? SelectedAdapter
         {

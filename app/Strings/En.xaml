@@ -200,7 +200,7 @@
     <sys:String x:Key="Status.HistoryCleared">History cleared.</sys:String>
     <sys:String x:Key="Status.ProfileAdded">Profile added: {0}</sys:String>
     <sys:String x:Key="Status.ProfileUpdated">Profile updated: {0}</sys:String>
-    <sys:String x:Key="Status.MaxProfilesReached">You can add up to 5 profiles.</sys:String>
+    <sys:String x:Key="Status.MaxProfilesReached">You can add up to 20 profiles for this adapter.</sys:String>
     <sys:String x:Key="Status.RevertedDhcp">Reverted to DHCP.</sys:String>
     <sys:String x:Key="Status.RevertedIp">Reverted: {0}</sys:String>
     <sys:String x:Key="Status.RevertError">Revert error: {0}</sys:String>
@@ -245,7 +245,7 @@
     <sys:String x:Key="Error.ElevationTimeout">The elevated operation timed out.</sys:String>
     <sys:String x:Key="Error.EndIpBeforeStart">End IP cannot be lower than start IP.</sys:String>
     <sys:String x:Key="Error.ScanRangeTooLarge">Scan range is too large (max {0} addresses).</sys:String>
-    <sys:String x:Key="Error.MaxProfiles">A maximum of 5 profiles can be saved.</sys:String>
+    <sys:String x:Key="Error.MaxProfiles">A maximum of {0} profiles can be saved for one adapter.</sys:String>
 
     <!-- ── Scanner status ── -->
     <sys:String x:Key="Scanner.StageTitle">Fill the computer IP draft?</sys:String>
@@ -526,7 +526,7 @@
     <sys:String x:Key="Ux.Saved">Project file saved. Network settings were not changed.</sys:String>
     <sys:String x:Key="Ux.Opened">Project opened. Choose a profile and an adapter when you want to apply settings.</sys:String>
     <sys:String x:Key="Ux.ProfileKept">Profile kept in this project. Save the project file to keep it on disk. Network settings were not changed.</sys:String>
-    <sys:String x:Key="Ux.LocalScopeHint">Saved on this computer for the selected adapter (up to 5 profiles). Use Project profiles for presets you keep in a project file.</sys:String>
+    <sys:String x:Key="Ux.LocalScopeHint">Saved on this computer for the selected adapter (up to 20 profiles). Use Project profiles for presets you keep in a project file.</sys:String>
     <sys:String x:Key="Ux.NoAdapter">Choose a network adapter</sys:String>
     <sys:String x:Key="Ux.NoAdapterHint">Select a connection on the left. If the list is empty, connect the adapter and refresh. You can prepare or open a project without applying network settings.</sys:String>
     <sys:String x:Key="Ux.PrepareProject">Open or prepare a project</sys:String>
@@ -550,7 +550,7 @@
     <sys:String x:Key="Workspace.MoreProject">More project actions</sys:String>
     <sys:String x:Key="Workspace.DeviceTab">Device interfaces ({0})</sys:String>
     <sys:String x:Key="Workspace.SavedFor">Saved profiles for {0}</sys:String>
-    <sys:String x:Key="Workspace.LocalProfileHint">Choose a preset to change this computer's settings. Saved on this computer for the selected adapter (up to 5).</sys:String>
+    <sys:String x:Key="Workspace.LocalProfileHint">Choose a preset to change this computer's settings. Saved on this computer for the selected adapter (up to 20).</sys:String>
     <sys:String x:Key="Workspace.Import">Import</sys:String>
     <sys:String x:Key="Workspace.Export">Export</sys:String>
     <sys:String x:Key="Workspace.LocalSource">This computer</sys:String>
