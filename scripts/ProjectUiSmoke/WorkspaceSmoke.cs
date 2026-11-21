@@ -109,12 +109,18 @@ internal static partial class Program
             }
             if (!addLocal.IsKeyboardFocusWithin) throw new Exception("Source → Import → Export → Add keyboard order was lost.");
             Capture(window, Path.Combine(output, $"toolbar-focus-{theme}-{width}.png"));
-            var limitProfile = new ProfileViewModel(new() { Name = "Fifth slot fixture", IpAddress = "192.0.2.101" });
-            main.SelectedAdapter!.Profiles.Add(limitProfile); Pump();
-            if (addLocal.IsEnabled) throw new Exception("Styled Add ignored the five-slot limit.");
+            // ADR-073: twenty local slots. Five profiles must still allow Add.
+            var limitProfiles = Enumerable.Range(0, MainViewModel.MaxProfilesPerAdapter - main.SelectedAdapter!.Profiles.Count)
+                .Select(i => new ProfileViewModel(new() { Name = $"Slot fixture {i}", IpAddress = $"192.0.2.{101 + i}" })).ToList();
+            main.SelectedAdapter.Profiles.Add(limitProfiles[0]); Pump();
+            if (!addLocal.IsEnabled) throw new Exception("Styled Add still stops at five profiles.");
+            foreach (var extra in limitProfiles.Skip(1)) main.SelectedAdapter.Profiles.Add(extra);
+            Pump();
+            if (addLocal.IsEnabled) throw new Exception("Styled Add ignored the twenty-slot limit.");
             CaptureToolbar(actions, window, Path.Combine(output, $"toolbar-disabled-{theme}-{width}.png"));
-            main.SelectedAdapter.Profiles.Remove(limitProfile); Pump();
-            if (!addLocal.IsEnabled) throw new Exception("Styled Add did not re-enable after removing the fifth fixture.");
+            foreach (var extra in limitProfiles) main.SelectedAdapter.Profiles.Remove(extra);
+            Pump();
+            if (!addLocal.IsEnabled) throw new Exception("Styled Add did not re-enable after removing the slot fixtures.");
             source.SelectedIndex = 1; Pump();
             if (scopes.SelectedIndex != 1 || project.Profiles.Count != 4 || main.SelectedAdapter!.Profiles.Count != 4)
                 throw new Exception("Source selector failed or moved profiles between stores.");

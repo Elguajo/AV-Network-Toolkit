@@ -1,7 +1,8 @@
 <UserControl x:Class="NetworkProfileManager.Views.ProfilePanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:NetworkProfileManager.ViewModels">
 
   <StackPanel>
     <WrapPanel Margin="0,12,0,0">
@@ -41,7 +42,7 @@
           <ui:Button.Style>
             <Style TargetType="ui:Button" BasedOn="{StaticResource ProfileToolbarAdd}">
               <Style.Triggers>
-                <DataTrigger Binding="{Binding SelectedAdapter.Profiles.Count}" Value="5">
+                <DataTrigger Binding="{Binding SelectedAdapter.Profiles.Count}" Value="{x:Static vm:MainViewModel.MaxProfilesPerAdapter}">
                   <Setter Property="IsEnabled" Value="False"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding SelectedAdapter}" Value="{x:Null}">
