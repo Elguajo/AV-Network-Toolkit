@@ -61,6 +61,16 @@ Three elevated experiments on the same unplugged adapter (logs in `out/PresetSwi
 
 `DHCP/Static IP coexistence` is `disabled` on the interface. Windows 11 build 26300 (26H2). The DNS command is not the cause. Whether the same happens with the cable plugged in, and whether the manual address survives link-up, is **UNVERIFIED** (only the Wi-Fi adapter is connected, and it is out of scope).
 
+A fourth run (`restart-experiment.log`) tried the documented workaround of disabling and re-enabling the adapter: a restart before or after `netsh … source=static` did not turn DHCP off, and `netsh` against a disabled adapter fails with "Element not found". The adapter was returned to the baseline (DHCP, APIPA only).
+
+How other switchers handle this (read 2026-11-21; behavior only, no code reused):
+
+- Simple IP Config (GPLv3, AutoIt): plain `netsh … set address static|dhcp` then `set dns`, no state check, no verification, nothing special for unplugged adapters. Open issue [#213](https://github.com/KurtisLiggett/Simple-IP-Config/issues/213) reports an adapter that does not go back to automatic after being static.
+- NetShift ([source](https://github.com/BakBeat-Labs/NetShift/blob/main/NetShiftServiceCpp/IPManager.cpp)): `netsh` when the adapter is operational; when it is not, it writes `EnableDHCP`, `IPAddress`, `SubnetMask`, `DefaultGateway` and `NameServer` under `Tcpip\Parameters\Interfaces\{GUID}` directly and then disables/enables the adapter. No read-back verification.
+- NetSetMan (closed source): its developer says the default method restarts the adapter and was chosen as "the most reliable" after many iterations; the WMI method is deprecated because the IP change often did not work ([thread](https://netsetman.com/support/viewtopic.php?id=1376)).
+
+The registry-plus-restart path is the only shipped precedent for unplugged adapters; it is **not yet tested** on this machine.
+
 Consequences for the owner's workflow: a static preset applied while unplugged is only partly stored, and returning to DHCP from that state fails and leaves the manual address/gateway behind. No code fix is made yet.
 
 Test-harness note: on this machine, synthetic mouse clicks from the desktop-automation tool landed at ~0.58× the screenshot coordinates, so profile buttons were driven with the Ctrl+1 hotkey and the dialog's Apply button through UI Automation (`AutomationId=PrimaryButton`). This is a tool limitation, not an app defect. The profile cards' own buttons are not exposed in the UI Automation tree (only the shell, rail and dialog buttons are) — logged for UX-REVIEW-02 accessibility.
