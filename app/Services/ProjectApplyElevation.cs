@@ -127,11 +127,28 @@ internal static class ProjectApplyElevation
             {
                 await ProjectApplyWire.WriteAsync(pipe, new ApplyWorkerMessage("ready", stage), timeout.Token);
                 return await ProjectApplyWire.ReadAsync<bool>(pipe, timeout.Token);
-            });
+            }, disableDhcpPolicy: DisableStoredDhcpAsync);
             await ProjectApplyWire.WriteAsync(pipe, new ApplyWorkerMessage("result", "Finished", result), timeout.Token);
             return 0;
         }
         catch { return 1; }
+    }
+
+    // Windows keeps EnableDHCP=1 after a static `netsh set address` while the cable is
+    // unplugged; netsh, Set-NetIPInterface and WMI EnableStatic all leave it on. Writing
+    // the adapter's own stored flag is what other switchers do for offline adapters and
+    // was verified on the owner's machine (docs/testing/PRESET_SWITCH_REVIEW.md).
+    internal static string InterfaceKeyPath(Guid adapter) =>
+        @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\" + adapter.ToString("B");
+
+    private static Task DisableStoredDhcpAsync(ApplyAdapterIdentity identity, CancellationToken _)
+    {
+        if (identity.Id == Guid.Empty) throw new IOException("Invalid adapter.");
+        using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(InterfaceKeyPath(identity.Id), writable: true)
+            ?? throw new IOException("Adapter settings unavailable.");
+        if (key.GetValue("EnableDHCP") is not int) throw new IOException("Unknown DHCP policy.");
+        key.SetValue("EnableDHCP", 0, Microsoft.Win32.RegistryValueKind.DWord);
+        return Task.CompletedTask;
     }
 
     // Process.MainModule needs PROCESS_VM_READ, which a medium-integrity parent can

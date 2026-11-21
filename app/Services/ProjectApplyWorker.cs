@@ -13,7 +13,8 @@ internal static class ProjectApplyWorker
         Func<ApplyAdapterIdentity, CancellationToken, Task<ApplyAdapterSnapshot>> read,
         Func<IReadOnlyList<string>, CancellationToken, Task> run,
         Func<string, Task<bool>> continueAtBoundary,
-        Func<DateTimeOffset>? now = null)
+        Func<DateTimeOffset>? now = null,
+        Func<ApplyAdapterIdentity, CancellationToken, Task>? disableDhcpPolicy = null)
     {
         now ??= () => DateTimeOffset.UtcNow;
         var changed = false;
@@ -44,6 +45,24 @@ internal static class ProjectApplyWorker
                 ProjectApplyWire.ValidateRequest(request, now());
                 changed = true; // A command can mutate and then fail/timeout.
                 await run(commands[i], CancellationToken.None);
+                if (i == 0 && request.Desired.Mode == "static" && disableDhcpPolicy != null)
+                {
+                    // On an unplugged adapter Windows accepts `set address source=static`
+                    // but keeps DHCP enabled beside the manual address (APPLY-OFFLINE-01).
+                    // Only that observed, offline mixed state gets the stored DHCP flag
+                    // turned off; the result must then read back as static.
+                    var stored = await read(request.Before.Identity, CancellationToken.None);
+                    if (stored.Identity != request.Before.Identity)
+                        return new(ApplyExecutionStatus.Failed, true, "AdapterChanged");
+                    if (stored.Dhcp && ProjectApplyPolicy.IsKnownOffline(stored))
+                    {
+                        await disableDhcpPolicy(request.Before.Identity, CancellationToken.None);
+                        var settled = await read(request.Before.Identity, CancellationToken.None);
+                        if (settled.Identity != request.Before.Identity)
+                            return new(ApplyExecutionStatus.Failed, true, "AdapterChanged");
+                        if (settled.Dhcp) return new(ApplyExecutionStatus.Failed, true, stage);
+                    }
+                }
                 if (i == 0 && request.Desired.Mode == "link-local")
                 {
                     stage = "DadVerification";
