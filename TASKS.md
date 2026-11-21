@@ -1,5 +1,13 @@
 # Traceable task backlog
 
+## Local preset switching — 2026-11-21
+
+- [x] **PRESET-LIMIT-01** — Allow 20 local profiles per adapter with Ctrl+1..5 for the first five. **State:** VERIFIED_LOCAL. `78d3ed0`, `b70917e`; 1114 unit, WPF `--workspace` 52 / `--profile-switching` 28 captures PASS. [Evidence](docs/testing/PRESET_SWITCH_REVIEW.md)
+- [ ] **APPLY-UAC-01** — Native UAC apply rejected its own elevated worker (WorkerTransport). **State:** FIXED_LOCAL `99e075c`, reproduced before the fix on the owner's machine; native acceptance on the fixed build NOT RUN (UAC prompts timed out). **AC:** Test A → Test B → DHCP on disconnected Ethernet succeed with UAC; adapter returns to baseline. [Evidence](docs/testing/PRESET_SWITCH_REVIEW.md)
+- [ ] **APPLY-LATENCY-01** — Apply review appeared ~14 s after Apply. **AC:** measure read/observation time and reduce or show progress. OPEN.
+- [ ] **PRESET-COPY-01** — Copy a local preset to another adapter (owner: future plan). **AC:** explicit action, unchanged storage format, per-adapter limit respected. OPEN / not scheduled.
+- [ ] **UX-REVIEW-02** — Separate UX/UI review after switching is confirmed (owner request). OPEN.
+
 ## Visual and motion corrections — 2026-11-08
 
 - [x] **VMA-01–07** — Correct the seven visual and motion audit findings using the existing WPF components and Windows motion preferences. **State:** VERIFIED_LOCAL / OWNER_REVIEW_PENDING. Source `9d5b770`, 1109 unit tests, 474 WPF captures and local review executable checks PASS. [Per-finding evidence and limits](docs/testing/VISUAL_MOTION_FIXES_REVIEW.md).

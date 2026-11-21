@@ -1,5 +1,14 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Local preset switching — PRESET-LIMIT-01 / APPLY-UAC-01 / ADR-073, 2026-11-21
+
+- Fork / branch / source: https://github.com/Elguajo/AV-Network-Toolkit / main / `b70917e5b0da22068c650f9b90fda463af2da489`. Phase 07 AWAITING_REVIEW.
+- Completed locally: 20 local profiles per adapter (Ctrl+1..5 unchanged); Add Profile no longer stops at five; native UAC apply defect fixed. [Evidence](docs/testing/PRESET_SWITCH_REVIEW.md)
+- Reproduced on the owner's machine (build `78d3ed0`): applying a static preset to the disconnected Ethernet after approving UAC failed with `Stage=WorkerTransport`, adapter unchanged. Cause: `Process.MainModule` peer check cannot read an elevated process.
+- Tests last executed: 1114 unit PASS, 0 failed/skipped; WPF `--workspace` (52) and `--profile-switching` (28) PASS, 0 binding errors; package build/self-test PASS for `b70917e`. Native apply on the fixed build NOT RUN — three installer UAC prompts timed out.
+- Installed now: `C:\Program Files\AV Network Toolkit` = `1.1.7+78d3ed0` (contains the limit change, NOT the UAC fix). Two test profiles (Test A, Test B) exist on Ethernet.
+- Next action: with the owner at the console, install `out/PresetSwitch-b70917e/packages/AVNetworkToolkit-1.1.7-win-x64-setup.exe`, run Test A → Test B → DHCP on the disconnected Ethernet, then delete the test profiles.
+
 ## Visual and motion corrections — VMA-01–07 / ADR-072, 2026-11-08
 
 - Fork / branch / product and review executable source: https://github.com/Elguajo/AV-Network-Toolkit / main / `9d5b770b537a9d4ceaeaedd256c05da048cc4cb9`. Phase 07 AWAITING_REVIEW.
@@ -2266,3 +2275,18 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Live-network tests: NOT RUN. Native UAC, Narrator, physical mixed-DPI, 200% simulation, actual Windows reduced-motion toggle and ordinary app startup NOT RUN. Initial mDNS focus discrepancy passed in both baseline and final reruns.
 - Known limits and decisions: localized animation applies to decorative cues, while existing WPF-UI template motion retains its own behavior. User acceptance and phase review remain pending.
 - Next smallest safe action: exit the existing tray instance and open `out/VisualMotionFix-9d5b770/Review/NetworkProfileManager.exe` for visual review. Read-only review can proceed.
+
+## Session handoff — 2026-11-21, local preset switching (ADR-073)
+
+- Date and environment: 2026-11-21, owner's Windows 11 Pro 10.0.26300 laptop, .NET SDK 10.0.403 installed this session via winget (owner-approved), pinned Inno Setup 6.7.4 downloaded by `scripts/install_inno_setup.ps1` (owner-approved).
+- Fork URL / branch / HEAD SHA: https://github.com/Elguajo/AV-Network-Toolkit / main / product `b70917e5b0da22068c650f9b90fda463af2da489`; this documentation commit follows it.
+- Current phase and task IDs: PHASE_07_AWAITING_REVIEW; PRESET-LIMIT-01 verified locally; APPLY-UAC-01 fixed locally, native acceptance pending; APPLY-LATENCY-01, PRESET-COPY-01, UX-REVIEW-02 open.
+- What was actually completed: `78d3ed0` 20-profile limit; `99e075c` elevated worker peer check via QueryFullProcessImageName; `b70917e` Add Profile trigger bound to the limit. Native reproduction of the UAC defect on the owner's machine.
+- Files changed: app/ViewModels/MainViewModel.cs, ProfileViewModel.cs, app/MainWindow.xaml.cs, app/Services/ProfileRepository.cs, ProjectApplyElevation.cs, app/Views/ProfilePanel.xaml, app/Strings/En.xaml, test/ProfileRepositoryTests.cs, ProfileViewModelTests.cs, UxEfficiencyTests.cs, ApplyWorkerPeerTests.cs, scripts/ProjectUiSmoke/WorkspaceSmoke.cs, planning records, docs/testing/PRESET_SWITCH_REVIEW.md.
+- Test commands and results: `dotnet build AVNetworkToolkit.sln -c Release` PASS; `dotnet test test/NetworkProfileManager.Tests.csproj -c Release --no-build` 1114 PASS; `ProjectUiSmoke.exe <out> --workspace` PASS 52 PNG, `--profile-switching` PASS 28 PNG, 0 binding errors; `scripts/build_packages.ps1 -OutputDirectory out/PresetSwitch-b70917e/packages` PASS. `scripts/validate_plan.py` NOT RUN: Python `jsonschema` is not installed and the earlier private BuildTools interpreter is absent on this machine; `git diff --check` PASS.
+- Live-network tests: owner-authorized on the disconnected Ethernet only. Before fix: FAIL (WorkerTransport, adapter unchanged). After fix: NOT RUN (UAC timed out three times). Wi-Fi untouched.
+- Known bugs, risk and workarounds: installed build lacks the UAC fix; apply review latency ~14 s; ApplicationUpdateHandoff uses the same MainModule pattern (elevated → medium direction, not changed).
+- Decisions requiring user approval: none new; owner review of ADR-073 outcome.
+- Remaining tasks in active phase: unchanged Phase 07 native/owner acceptance.
+- Next smallest safe action: owner present → install `out/PresetSwitch-b70917e/packages/AVNetworkToolkit-1.1.7-win-x64-setup.exe`, apply Test A → Test B → DHCP on disconnected Ethernet, compare with `out/PresetSwitch-78d3ed0/ethernet-before.txt`, delete test profiles.
+- Can next session proceed without clarification? Yes for the live check above (authorized for disconnected Ethernet); UX-REVIEW-02 also requested by the owner.

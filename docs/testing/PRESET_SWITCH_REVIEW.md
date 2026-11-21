@@ -1,0 +1,49 @@
+# Local preset switching — native defect and limit change (ADR-073)
+
+Date: 2026-11-21. Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`. Owner priority: add IP presets and switch the **Ethernet** adapter between them, including while the cable is unplugged, so the laptop can join equipment networks that need a static address.
+
+## What changed
+
+| ID | Commit | Change |
+|---|---|---|
+| PRESET-LIMIT-01 | `78d3ed0` | Local profiles per adapter: 5 → 20 (`MainViewModel.MaxProfilesPerAdapter`, repository guard, strings). Ctrl+1..Ctrl+5 and slot labels keep addressing the first five (`HotkeyProfileCount`). Storage format unchanged. |
+| PRESET-LIMIT-01 | `b70917e` | The Add Profile button style disabled itself at a hard-coded `Count == 5`; it now binds `MaxProfilesPerAdapter`. |
+| APPLY-UAC-01 | `99e075c` | Native apply through UAC always failed with `Stage=WorkerTransport`. Root cause and fix below. |
+
+## APPLY-UAC-01 — every UAC apply was rejected
+
+Reproduced on the owner's Windows 11 machine with installed build `1.1.7+78d3ed0`:
+
+1. Added local profiles *Test A* (192.168.241.7/24, gateway 192.168.241.1) and *Test B* (192.168.0.200/24) to the disconnected Ethernet adapter — both saved.
+2. Apply to Ethernet → review dialog showed DHCP → static and "Cable disconnected. Settings can be saved now" → Apply → owner approved UAC.
+3. Result: error toast "Apply failed or its outcome is uncertain". Journal `apply-recovery/3327557f….outcome.json`: `Stage=WorkerTransport`, observed state identical to the pre-state (DHCP, APIPA 169.254.58.160). `netsh` confirmed nothing changed.
+
+Cause: after UAC, the medium-integrity parent verified its elevated worker with `Process.MainModule`, which requires `PROCESS_VM_READ`. Windows never grants that from medium to high integrity, so `SameExecutable` was always `false`, the parent threw "Peer rejected", closed the pipe and reported `WorkerTransport` before any command ran. Earlier reviews recorded native UAC as NOT RUN, so this path had never executed on real Windows.
+
+Read-only evidence on the same machine: `MainModule`/`Path` is empty for elevated same-user processes, while `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)` + `QueryFullProcessImageName` returns their paths (`cmd.exe`, `conhost.exe`) and is denied for other users' processes (`dwm`, `csrss`).
+
+Fix: both peer checks (parent → worker and worker → parent) compare `QueryFullProcessImageName` paths obtained with `PROCESS_QUERY_LIMITED_INFORMATION`. Pipe ACL, PID binding, request expiry, journal and policy gates are unchanged.
+
+## Verification
+
+| Check | Result |
+|---|---|
+| `dotnet build AVNetworkToolkit.sln -c Release` (SDK 10.0.403) | PASS, 0 warnings/errors |
+| `dotnet test test/NetworkProfileManager.Tests.csproj -c Release` | **1114 PASS**, 0 failed/skipped (baseline before changes: 1109) |
+| New tests | `ApplyWorkerPeerTests` (3), repository 6/20/21 profiles, five-hotkey labels, import capacity at 20 |
+| WPF harness `--workspace` | PASS, 52 captures, Add enabled at 5 and disabled at 20, 0 binding errors |
+| WPF harness `--profile-switching` | PASS, 28 captures, 0 binding errors |
+| `scripts/build_packages.ps1` (pinned Inno Setup 6.7.4, hash-verified) | PASS for `78d3ed0`, `99e075c`, `b70917e`; package WPF/JSON self-test PASS |
+| Installed `78d3ed0` over owner's 1.1.7-local `1e5f419` | PASS (UAC approved); user data untouched |
+| Native apply on `78d3ed0` (before fix) | **FAIL — reproduced APPLY-UAC-01** |
+| Native apply on `99e075c`/`b70917e` | **NOT RUN** — three installer UAC prompts timed out (owner away from the console). |
+
+Packages for the owner: `out/PresetSwitch-b70917e/packages/AVNetworkToolkit-1.1.7-win-x64-setup.exe` (and portable ZIP).
+
+## Remaining
+
+- Native acceptance on the fixed build: Test A → Test B → DHCP on the disconnected Ethernet, each with UAC; then delete the two test profiles. Ethernet baseline recorded in `out/PresetSwitch-78d3ed0/ethernet-before.txt` (DHCP, no address, no DNS).
+- Observed friction: the apply review appeared ~14 s after Apply on the installed build. Not yet measured or fixed.
+- Risk: `ApplicationUpdateHandoff` also reads `parent.MainModule`; it runs elevated against a medium parent (readable direction) but has the same pattern. Not changed here.
+- Owner-requested future plan: copy a preset to another adapter (PRESET-COPY-01).
+- Owner-requested: a separate UX/UI review after switching is confirmed.
