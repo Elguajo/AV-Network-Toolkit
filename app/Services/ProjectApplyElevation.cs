@@ -134,11 +134,40 @@ internal static class ProjectApplyElevation
         catch { return 1; }
     }
 
-    private static bool SameExecutable(Process other)
+    // Process.MainModule needs PROCESS_VM_READ, which a medium-integrity parent can
+    // never obtain on its elevated worker, so the old check rejected every UAC apply.
+    // PROCESS_QUERY_LIMITED_INFORMATION is granted across integrity levels for the
+    // same user and is all QueryFullProcessImageName requires.
+    private static bool SameExecutable(Process other) => SameExecutable(other.Id, Environment.ProcessPath);
+
+    internal static bool SameExecutable(int processId, string? expectedPath)
     {
-        try { return string.Equals(other.MainModule?.FileName, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase); }
+        if (string.IsNullOrEmpty(expectedPath) || ImagePath(processId) is not string actual) return false;
+        try { return string.Equals(Path.GetFullPath(actual), Path.GetFullPath(expectedPath), StringComparison.OrdinalIgnoreCase); }
         catch { return false; }
     }
+
+    internal static string? ImagePath(int processId)
+    {
+        const uint ProcessQueryLimitedInformation = 0x1000;
+        var handle = OpenProcess(ProcessQueryLimitedInformation, false, processId);
+        if (handle == IntPtr.Zero) return null;
+        try
+        {
+            var buffer = new char[32768];
+            int length = buffer.Length;
+            return QueryFullProcessImageName(handle, 0, buffer, ref length) && length > 0 ? new string(buffer, 0, length) : null;
+        }
+        finally { CloseHandle(handle); }
+    }
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, bool inherit, int processId);
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "QueryFullProcessImageNameW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool QueryFullProcessImageName(IntPtr process, int flags, [Out] char[] path, ref int size);
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr handle);
     private static async Task RunNetshAsync(System.Collections.Generic.IReadOnlyList<string> args, CancellationToken cancellation)
     {
         var psi = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "netsh.exe"))
