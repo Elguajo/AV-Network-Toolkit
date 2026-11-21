@@ -71,7 +71,30 @@ How other switchers handle this (read 2026-11-21; behavior only, no code reused)
 
 The registry-plus-restart path is the only shipped precedent for unplugged adapters; it is **not yet tested** on this machine.
 
-Consequences for the owner's workflow: a static preset applied while unplugged is only partly stored, and returning to DHCP from that state fails and leaves the manual address/gateway behind. No code fix is made yet.
+Consequences for the owner's workflow (before `fb6b3b2`): a static preset applied while unplugged was only partly stored, and returning to DHCP from that state failed and left the manual address/gateway behind.
+
+### Verified method and fix (ADR-074, `fb6b3b2`)
+
+A fifth owner-approved run (`registry-experiment.log`) on the unplugged adapter:
+
+| Step | Result |
+|---|---|
+| `netsh … source=static` then `EnableDHCP=0` for the adapter's GUID, **no restart** | DHCP disabled immediately (`netsh`: "DHCP enabled: No"), manual address and gateway in both stores |
+| Switch to another static address with `netsh` | works, gateway removed when the preset has none |
+| The app's `netsh … source=dhcp` + DNS from DHCP | exit 0; manual address, gateway and stored values removed |
+| NetShift-style registry-only write + adapter restart, and back | also works, but needs a restart and writes more values |
+
+Fix: after the address command the elevated worker re-reads the adapter. Only when the intent is static, the adapter is known offline and DHCP is still enabled, it writes `EnableDHCP=0` (one DWORD, existing value required) under that adapter's `Tcpip\Parameters\Interfaces\{GUID}` and requires the next read-back to show DHCP disabled before the DNS command; otherwise it stops with `Stage=Address` and mutation uncertainty. Tests: `test/OfflineDhcpPolicyTests.cs` (10).
+
+### Native acceptance on installed `1.1.7+fb6b3b2` (20:27–20:29)
+
+| Step (owner approved UAC each time) | Outcome journal | Windows after |
+|---|---|---|
+| Test A, Ctrl+1 | `Complete`, `OfflinePolicyVerified`, ~30 s after Apply | DHCP enabled: No; 192.168.241.7/24; gateway 192.168.241.1; DNS none |
+| Test B, Ctrl+2 | `Complete`, `OfflinePolicyVerified`, ~20 s | DHCP enabled: No; 192.168.0.200/24; no gateway |
+| DHCP via Manual network settings | `Complete`, `OfflinePolicyVerified`, ~20 s | DHCP enabled: Yes; no manual address, no gateway; registry `IPAddress`/`DefaultGateway` empty |
+
+Final Ethernet state equals `out/PresetSwitch-78d3ed0/ethernet-before.txt`; Wi-Fi stayed DHCP 192.168.1.4. The two test profiles were removed afterwards (the profile file contained only them). Behavior with the cable plugged in is **UNVERIFIED**; an adapter already left in the mixed state is still refused by policy (APPLY-MIXED-01).
 
 Test-harness note: on this machine, synthetic mouse clicks from the desktop-automation tool landed at ~0.58× the screenshot coordinates, so profile buttons were driven with the Ctrl+1 hotkey and the dialog's Apply button through UI Automation (`AutomationId=PrimaryButton`). This is a tool limitation, not an app defect. The profile cards' own buttons are not exposed in the UI Automation tree (only the shell, rail and dialog buttons are) — logged for UX-REVIEW-02 accessibility.
 

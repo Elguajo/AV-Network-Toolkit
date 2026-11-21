@@ -1,13 +1,14 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
-## Local preset switching — PRESET-LIMIT-01 / APPLY-UAC-01 / ADR-073, 2026-11-21
+## Local preset switching — PRESET-LIMIT-01 / APPLY-UAC-01 / APPLY-OFFLINE-01 / ADR-073–074, 2026-11-21
 
-- Fork / branch / source: https://github.com/Elguajo/AV-Network-Toolkit / main / `b70917e5b0da22068c650f9b90fda463af2da489`. Phase 07 AWAITING_REVIEW.
-- Completed locally: 20 local profiles per adapter (Ctrl+1..5 unchanged); Add Profile no longer stops at five; native UAC apply defect fixed. [Evidence](docs/testing/PRESET_SWITCH_REVIEW.md)
-- Reproduced on the owner's machine (build `78d3ed0`): applying a static preset to the disconnected Ethernet after approving UAC failed with `Stage=WorkerTransport`, adapter unchanged. Cause: `Process.MainModule` peer check cannot read an elevated process.
-- Tests last executed: 1114 unit PASS, 0 failed/skipped; WPF `--workspace` (52) and `--profile-switching` (28) PASS, 0 binding errors; package build/self-test PASS for `b70917e`. Native apply on the fixed build NOT RUN — three installer UAC prompts timed out.
-- Installed now: `C:\Program Files\AV Network Toolkit` = `1.1.7+78d3ed0` (contains the limit change, NOT the UAC fix). Two test profiles (Test A, Test B) exist on Ethernet.
-- Next action: with the owner at the console, install `out/PresetSwitch-b70917e/packages/AVNetworkToolkit-1.1.7-win-x64-setup.exe`, run Test A → Test B → DHCP on the disconnected Ethernet, then delete the test profiles.
+- Fork / branch / source: https://github.com/Elguajo/AV-Network-Toolkit / main / `fb6b3b2b641a245e12d9660854569dc0bf3aa208`. Phase 07 AWAITING_REVIEW.
+- Completed: 20 local profiles per adapter (Ctrl+1..5 unchanged); Add Profile no longer stops at five; native UAC apply fixed; static presets on the unplugged Ethernet now really turn DHCP off. [Evidence](docs/testing/PRESET_SWITCH_REVIEW.md)
+- Native acceptance on installed `1.1.7+fb6b3b2` (owner approved each UAC): Test A (192.168.241.7/24, gw .1) → Test B (192.168.0.200/24) → DHCP on the unplugged Ethernet, all `Complete` / `OfflinePolicyVerified`; Windows showed "DHCP enabled: No" for A and B and "Yes" after DHCP; registry, routes and addresses back to baseline; Wi-Fi untouched.
+- Tests last executed: 1124 unit PASS, 0 failed/skipped; Release build 0 warnings/errors; package build/self-test PASS for `fb6b3b2`. WPF harness not re-run for `fb6b3b2` (no UI change since the `b70917e` PASS).
+- Installed now: `C:\Program Files\AV Network Toolkit` = `1.1.7+fb6b3b2`. Test A/Test B removed; Ethernet has no saved profiles.
+- Open: APPLY-MIXED-01, APPLY-LATENCY-01, PRESET-COPY-01 (future), UX-REVIEW-02. Plugged-in behavior of the offline fix UNVERIFIED.
+- Next action: owner adds real presets and uses them; UX-REVIEW-02 when requested.
 
 ## Visual and motion corrections — VMA-01–07 / ADR-072, 2026-11-08
 
@@ -2290,3 +2291,18 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Remaining tasks in active phase: unchanged Phase 07 native/owner acceptance.
 - Next smallest safe action: owner present → install `out/PresetSwitch-b70917e/packages/AVNetworkToolkit-1.1.7-win-x64-setup.exe`, apply Test A → Test B → DHCP on disconnected Ethernet, compare with `out/PresetSwitch-78d3ed0/ethernet-before.txt`, delete test profiles.
 - Can next session proceed without clarification? Yes for the live check above (authorized for disconnected Ethernet); UX-REVIEW-02 also requested by the owner.
+
+## Session handoff — 2026-11-21, offline static presets (ADR-074)
+
+- Date and environment: 2026-11-21, owner's Windows 11 Pro 10.0.26300 (26H2) laptop, .NET SDK 10.0.403, pinned Inno Setup 6.7.4.
+- Fork URL / branch / HEAD SHA: https://github.com/Elguajo/AV-Network-Toolkit / main / product `fb6b3b2b641a245e12d9660854569dc0bf3aa208`; this documentation commit follows it.
+- Current phase and task IDs: PHASE_07_AWAITING_REVIEW; APPLY-UAC-01 and APPLY-OFFLINE-01 verified natively; APPLY-MIXED-01, APPLY-LATENCY-01, PRESET-COPY-01, UX-REVIEW-02 open.
+- What was actually completed: native UAC apply confirmed on `b70917e` (worker accepted); found APPLY-OFFLINE-01 (Windows keeps DHCP on for unplugged adapters); five owner-approved elevated experiments; reviewed Simple IP Config, NetShift, NetSetMan behavior; `fb6b3b2` worker writes the stored EnableDHCP=0 only for the offline mixed state; native Test A → Test B → DHCP PASS on installed `fb6b3b2`; test profiles removed.
+- Files changed: app/Services/ProjectApplyWorker.cs, app/Services/ProjectApplyElevation.cs, test/OfflineDhcpPolicyTests.cs, docs/testing/PRESET_SWITCH_REVIEW.md, TASKS.md, STATUS.md, decisions/DECISION_LOG.md.
+- Test commands and results: `dotnet build AVNetworkToolkit.sln -c Release` PASS 0 warnings; `dotnet test test/NetworkProfileManager.Tests.csproj -c Release --no-build` 1124 PASS; `scripts/build_packages.ps1 -OutputDirectory out/PresetSwitch-fb6b3b2/packages` PASS with self-test. WPF harness NOT RUN for `fb6b3b2` (no UI change). `scripts/validate_plan.py` NOT RUN (jsonschema missing).
+- Live-network tests: owner-authorized, unplugged Ethernet only; experiment logs in `out/PresetSwitch-b70917e/offline-dhcp-experiments/`; native app cycle PASS; Ethernet back to baseline; Wi-Fi untouched.
+- Known bugs, risk and workarounds: plugged-in behavior of the fix UNVERIFIED; mixed-state adapters from older builds are refused (APPLY-MIXED-01); apply takes 20–30 s end to end; desktop automation clicks on this machine land at ~0.58x, so profile cards are not reachable by UI Automation (note for UX-REVIEW-02 accessibility).
+- Decisions requiring user approval: owner review of ADR-074.
+- Remaining tasks in active phase: unchanged Phase 07 owner acceptance.
+- Next smallest safe action: owner creates real presets and tries them with the cable plugged into equipment; report any Unverified/failed result with the apply-recovery journal.
+- Can next session proceed without clarification? Yes for UX-REVIEW-02 (owner-requested); APPLY-MIXED-01 needs a reviewed design first.
