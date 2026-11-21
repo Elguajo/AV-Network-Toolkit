@@ -39,7 +39,29 @@ Fix: both peer checks (parent → worker and worker → parent) compare `QueryFu
 | Installed `b70917e` (19:42, UAC approved) | PASS — `C:\Program Files\AV Network Toolkit\NetworkProfileManager.exe` reports `1.1.7+b70917e5…` |
 | Native apply on `b70917e`: review dialog | PASS — Ctrl+1 showed "Applying IP, please wait…", then the review (DHCP → 192.168.241.7 / 255.255.255.0 / 192.168.241.1, "Cable disconnected…") after ~6–9 s |
 | Native apply on `b70917e`: UAC declined/timed out | PASS (twice, 19:47 and 19:49) — the UAC prompt was shown for ~2 min with no answer; the app reported "Administrator permission was declined. No network settings were changed."; `netsh`/`Get-NetIPAddress` confirmed Ethernet stayed DHCP/APIPA; no journal outcome was written |
-| Native apply on `b70917e`: UAC approved | **NOT RUN** — no approval reached either prompt; switching Test A → Test B → DHCP is still unverified |
+| Native apply on `b70917e`: UAC approved (19:55, owner) | **PASS for APPLY-UAC-01** (worker accepted, both commands ran) / **FAIL for the offline result** — see APPLY-OFFLINE-01 below. Journal `3292f2e7…`: `State=Unverified`, `Stage=Verification` |
+
+## APPLY-OFFLINE-01 — Windows keeps DHCP enabled on the unplugged Ethernet
+
+With the UAC fix the elevated worker ran exactly the planned commands (Windows Configuration-Change-Monitor events, 19:55:13 and 19:55:17):
+
+1. `netsh interface ipv4 set address name=7 source=static address=192.168.241.7 mask=255.255.255.0 gateway=192.168.241.1 gwmetric=1 store=persistent`
+2. `netsh interface ipv4 set dnsservers name=7 source=static address=none register=primary validate=no`
+
+Both exited 0, but the adapter ended in a mixed state: `EnableDHCP=1`, the manual address 192.168.241.7/24 and the 192.168.241.1 default route present in both stores, and the APIPA address back after ~8 s. The app correctly refused to call this verified ("Observed settings do not verify the request").
+
+Three elevated experiments on the same unplugged adapter (logs in `out/PresetSwitch-b70917e/offline-dhcp-experiments/`, adapter returned to the recorded baseline afterwards):
+
+| Method | Result while the cable is unplugged |
+|---|---|
+| `netsh … set address source=static` (with/without gateway, with/without `store=persistent`, before/after the DNS command) | exit 0; address replaced; **DHCP stays enabled**; APIPA returns after ~8 s |
+| `Set-NetIPInterface -Dhcp Disabled`, then `New-NetIPAddress` | cmdlet reports success, **DHCP stays enabled**; `New-NetIPAddress` then fails for the persistent store ("Inconsistent parameters PolicyStore PersistentStore and Dhcp Enabled") |
+| WMI `Win32_NetworkAdapterConfiguration.EnableStatic` | returns 0; **DHCP stays enabled** |
+| `netsh … set address source=dhcp` from the mixed state (the app's "back to DHCP" command) | exit 1, "DHCP is already enabled on this interface"; the manual address and gateway **remain** |
+
+`DHCP/Static IP coexistence` is `disabled` on the interface. Windows 11 build 26300 (26H2). The DNS command is not the cause. Whether the same happens with the cable plugged in, and whether the manual address survives link-up, is **UNVERIFIED** (only the Wi-Fi adapter is connected, and it is out of scope).
+
+Consequences for the owner's workflow: a static preset applied while unplugged is only partly stored, and returning to DHCP from that state fails and leaves the manual address/gateway behind. No code fix is made yet.
 
 Test-harness note: on this machine, synthetic mouse clicks from the desktop-automation tool landed at ~0.58× the screenshot coordinates, so profile buttons were driven with the Ctrl+1 hotkey and the dialog's Apply button through UI Automation (`AutomationId=PrimaryButton`). This is a tool limitation, not an app defect. The profile cards' own buttons are not exposed in the UI Automation tree (only the shell, rail and dialog buttons are) — logged for UX-REVIEW-02 accessibility.
 
