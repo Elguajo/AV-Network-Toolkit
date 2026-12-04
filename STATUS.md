@@ -1,5 +1,11 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Profile switching latency research — APPLY-LATENCY-01, 2026-12-04
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, examined HEAD `fdf6f79e11158cb0df32f0d662b9ef2c0e7b384f`. Phase 07 AWAITING_REVIEW. APPLY-LATENCY-01 remains open.
+- Completed read-only [measurements and implementation options](docs/testing/PROFILE_APPLY_LATENCY_RU.md). Median of five separate-process enumeration + full snapshot pairs was 4334 ms. A warm prototype returned the full snapshot in 254.5 ms median across ten requests. Actual switching speed after optimization remains UNVERIFIED.
+- Last checks were local read-only provider and identity comparisons on disconnected Ethernet. App regression, UAC and live apply NOT RUN in this session. Next action is a bounded implementation of the measured read-path changes followed by parity tests and isolated end-to-end timing.
+
 ## Local preset switching — PRESET-LIMIT-01 / APPLY-UAC-01 / APPLY-OFFLINE-01 / ADR-073–074, 2026-11-21
 
 - Fork / branch / source: https://github.com/Elguajo/AV-Network-Toolkit / main / `fb6b3b2b641a245e12d9660854569dc0bf3aa208`. Phase 07 AWAITING_REVIEW.
@@ -2306,3 +2312,11 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Remaining tasks in active phase: unchanged Phase 07 owner acceptance.
 - Next smallest safe action: owner creates real presets and tries them with the cable plugged into equipment; report any Unverified/failed result with the apply-recovery journal.
 - Can next session proceed without clarification? Yes for UX-REVIEW-02 (owner-requested); APPLY-MIXED-01 needs a reviewed design first.
+
+## Session handoff — 2026-12-04, APPLY-LATENCY-01 investigation
+
+- Windows 11 build 26300, disconnected physical Ethernet. Fork https://github.com/Elguajo/AV-Network-Toolkit, `main`, examined `fdf6f79e11158cb0df32f0d662b9ef2c0e7b384f`. Phase 07 AWAITING_REVIEW.
+- Completed the requested research in `docs/testing/PROFILE_APPLY_LATENCY_RU.md` and updated this status. Timed the existing PowerShell queries in separate processes and in one process, compared targeted filters, and tested native interface identity. Prototype snapshots equaled the baseline on this adapter. No product code changes.
+- Last checks used the embedded read-only scripts via Windows PowerShell and temporary Python timing harnesses. Five baseline pairs, 11 matching on-demand full snapshots and 100 matching native identities. Unit, WPF, UAC and live-network tests NOT RUN. Previous product regression results are recorded under 2026-11-21.
+- Documentation validation: system Python lacked jsonschema. With the repository's pinned dependencies, `uv run --no-project --with-requirements scripts/requirements-validation.txt python scripts/validate_plan.py` passed (9 phases, 49 stable tasks, 1298 links).
+- Risk: a cold reader still took 2794 ms to return its first snapshot. Timing on connected equipment, other configurations and the complete write path requires separate verification. Pending owner review of proposed changes; APPLY-LATENCY-01 and phase acceptance remain open. Next safe step is implementation and offline parity testing once requested.
