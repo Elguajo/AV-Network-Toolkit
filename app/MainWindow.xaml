@@ -34,6 +34,7 @@
    <ContextMenu x:Key="ProjectTabMenu" x:Shared="False">
     <MenuItem Header="{DynamicResource Workspace.SaveProject}" Click="TabMenuSave_Click"/>
     <MenuItem Header="{DynamicResource Project.SaveAs}" Click="TabMenuSaveAs_Click"/>
+    <MenuItem Header="{DynamicResource Tabs.Rename}" InputGestureText="F2" Click="TabMenuRename_Click"/>
     <Separator/>
     <MenuItem Header="{DynamicResource Tabs.Close}" InputGestureText="Ctrl+W" Click="TabMenuClose_Click"/>
     <MenuItem Header="{DynamicResource Tabs.CloseOthers}" Click="TabMenuCloseOthers_Click"/>
@@ -53,6 +54,8 @@
     <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}"/>
     <Setter Property="ContextMenu" Value="{StaticResource ProjectTabMenu}"/>
     <EventSetter Event="PreviewMouseDown" Handler="ProjectTab_PreviewMouseDown"/>
+    <EventSetter Event="MouseDoubleClick" Handler="ProjectTab_MouseDoubleClick"/>
+    <EventSetter Event="KeyDown" Handler="ProjectTab_KeyDown"/>
     <EventSetter Event="PreviewMouseMove" Handler="ProjectTab_PreviewMouseMove"/>
     <EventSetter Event="DragOver" Handler="ProjectTab_DragOver"/>
     <EventSetter Event="DragLeave" Handler="ProjectTab_DragLeave"/>
@@ -85,8 +88,12 @@
     <Grid>
      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <ui:SymbolIcon x:Name="TabIcon" Symbol="Folder16" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center"/>
-     <TextBlock Grid.Column="1" Text="{Binding ProjectName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,6,0"/>
-     <Grid Grid.Column="2" Width="22" Height="22">
+     <TextBlock x:Name="TabName" Grid.Column="1" Text="{Binding ProjectName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,6,0"/>
+     <!-- Inline rename (double-click, F2 or the tab menu): Enter or leaving the box keeps the name, Escape cancels. -->
+     <TextBox x:Name="RenameBox" Grid.Column="1" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,6,0" MaxLength="120"
+              Padding="4,2" MinHeight="0" AutomationProperties.Name="{DynamicResource Tabs.RenameName}"
+              IsVisibleChanged="RenameBox_IsVisibleChanged" KeyDown="RenameBox_KeyDown" LostKeyboardFocus="RenameBox_LostKeyboardFocus"/>
+     <Grid x:Name="EndSlot" Grid.Column="2" Width="22" Height="22">
       <Ellipse x:Name="UnsavedDot" Width="8" Height="8" Fill="{DynamicResource TextFillColorSecondaryBrush}" Visibility="Collapsed"
                IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"/>
       <ui:Button x:Name="CloseTab" Style="{StaticResource SubtleButton}" Padding="3" Width="22" Height="22" MinWidth="0" MinHeight="0"
@@ -118,6 +125,28 @@
       <Setter TargetName="UnsavedDot" Property="Visibility" Value="Collapsed"/>
       <Setter TargetName="CloseTab" Property="Visibility" Value="Visible"/>
      </MultiDataTrigger>
+     <!-- Narrow tabs (browser behavior): "×" only on the active tab; inactive tabs keep the unsaved dot. -->
+     <MultiDataTrigger>
+      <MultiDataTrigger.Conditions>
+       <Condition Binding="{Binding ProjectTabsCompact, ElementName=MainRoot}" Value="True"/>
+       <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="False"/>
+      </MultiDataTrigger.Conditions>
+      <Setter TargetName="CloseTab" Property="Visibility" Value="Collapsed"/>
+      <Setter TargetName="EndSlot" Property="Visibility" Value="Collapsed"/>
+     </MultiDataTrigger>
+     <MultiDataTrigger>
+      <MultiDataTrigger.Conditions>
+       <Condition Binding="{Binding ProjectTabsCompact, ElementName=MainRoot}" Value="True"/>
+       <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="False"/>
+       <Condition Binding="{Binding HasUnsavedChanges}" Value="True"/>
+      </MultiDataTrigger.Conditions>
+      <Setter TargetName="EndSlot" Property="Visibility" Value="Visible"/>
+      <Setter TargetName="UnsavedDot" Property="Visibility" Value="Visible"/>
+     </MultiDataTrigger>
+     <DataTrigger Binding="{Binding IsRenaming}" Value="True">
+      <Setter TargetName="TabName" Property="Visibility" Value="Hidden"/>
+      <Setter TargetName="RenameBox" Property="Visibility" Value="Visible"/>
+     </DataTrigger>
      <DataTrigger Binding="{Binding IsApplying}" Value="True">
       <Setter TargetName="CloseTab" Property="IsEnabled" Value="False"/>
       <Setter TargetName="CloseTab" Property="ToolTip" Value="{DynamicResource Tabs.CloseBlocked}"/>
@@ -133,7 +162,7 @@
       <RowDefinition Height="*"/>
     </Grid.RowDefinitions>
 
-    <ui:TitleBar Grid.Row="0" Title="{DynamicResource App.Title}">
+    <ui:TitleBar Grid.Row="0" Title="{Binding Title, ElementName=MainRoot}">
       <ui:TitleBar.Icon>
         <ui:ImageIcon Source="pack://application:,,,/NetworkProfileManager;component/Assets/icon.ico" Width="16" Height="16"/>
       </ui:TitleBar.Icon>
@@ -261,14 +290,16 @@
           </Grid.Resources>
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
 
               <!-- Browser model (owner request): the selected tab joins the page below it, which holds that project's whole workspace. -->
-              <Border x:Name="ProjectPage" Grid.Row="1" Grid.RowSpan="2" Margin="12,0,12,12" CornerRadius="8"
+              <Border x:Name="ProjectPage" Grid.Row="1" Grid.RowSpan="3" Margin="12,0,12,12" CornerRadius="8"
                       Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" IsHitTestVisible="False"/>
-              <Border x:Name="ProjectBar" Padding="0" Margin="20,8,20,0" Grid.Row="0" Background="Transparent" DataContext="{Binding Project, ElementName=MainRoot}" SizeChanged="ProjectTabHost_SizeChanged">
+              <Border x:Name="ProjectBar" Padding="0" Margin="20,8,20,0" Grid.Row="0" Background="Transparent" DataContext="{Binding Project, ElementName=MainRoot}" SizeChanged="ProjectTabHost_SizeChanged"
+                      AllowDrop="True" DragOver="ProjectBar_DragOver" Drop="ProjectBar_Drop" MouseLeftButtonDown="ProjectBar_MouseLeftButtonDown">
                <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <Grid x:Name="ProjectTabHost" Margin="0,0,12,0" VerticalAlignment="Bottom">
@@ -316,7 +347,22 @@
                 </StackPanel>
                </Grid>
               </Border>
-          <TabControl x:Name="WorkspaceTabs" Grid.Row="1" ItemContainerStyle="{StaticResource WorkspaceTabItem}"
+          <!-- Session restore and reopen messages (UI-PROJECT-TABS-02): their own dismissible bar, not a tab's error line. -->
+          <Border x:Name="SessionNotice" Grid.Row="1" Style="{StaticResource Card}" Margin="24,12,24,0"
+                  DataContext="{Binding ProjectTabs, ElementName=MainRoot}" Visibility="{Binding HasSessionNotice, Converter={StaticResource BoolToVis}}">
+           <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <ui:SymbolIcon Symbol="Info20" FontSize="20" Margin="0,0,12,0" VerticalAlignment="Top"/>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+             <TextBlock Text="{DynamicResource Tabs.NoticeTitle}" FontWeight="SemiBold"/>
+             <TextBlock Text="{Binding SessionNotice}" TextWrapping="Wrap" Margin="0,2,0,0" AutomationProperties.LiveSetting="Polite"/>
+            </StackPanel>
+            <ui:Button x:Name="DismissSessionNotice" Grid.Column="2" Style="{StaticResource SubtleButton}" Padding="6" Margin="12,0,0,0" VerticalAlignment="Top"
+                       Icon="{ui:SymbolIcon Dismiss16}" Command="{Binding DismissNoticeCommand}"
+                       ToolTip="{DynamicResource Tabs.DismissNotice}" AutomationProperties.Name="{DynamicResource Tabs.DismissNotice}"/>
+           </Grid>
+          </Border>
+          <TabControl x:Name="WorkspaceTabs" Grid.Row="2" ItemContainerStyle="{StaticResource WorkspaceTabItem}"
                       AutomationProperties.Name="{DynamicResource Project.Sections}">
            <TabControl.Template>
             <ControlTemplate TargetType="TabControl">
@@ -541,7 +587,7 @@
             </Grid>
            </TabItem>
           </TabControl>
-          <Border x:Name="WorkspaceFeedback" Grid.Row="2" Style="{StaticResource FooterBar}" Margin="12,0,12,12" CornerRadius="0,0,8,8"
+          <Border x:Name="WorkspaceFeedback" Grid.Row="3" Style="{StaticResource FooterBar}" Margin="12,0,12,12" CornerRadius="0,0,8,8"
                   DataContext="{Binding Project, ElementName=MainRoot}" Visibility="{Binding HasFeedback, Converter={StaticResource BoolToVis}}">
            <Border.Resources>
             <Style x:Key="FeedbackText" TargetType="TextBlock">

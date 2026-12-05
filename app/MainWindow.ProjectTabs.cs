@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using NetworkProfileManager.Helpers;
@@ -17,9 +18,11 @@ namespace NetworkProfileManager
     /// <summary>Browser-style project tabs in the project bar (UI-PROJECT-TABS-01 / ADR-079).</summary>
     public partial class MainWindow
     {
-        private static readonly TimeSpan SessionInterval = TimeSpan.FromSeconds(20);
+        // Session save: 2 s after the last change, and at most 10 s after the first unsaved one while edits continue.
+        internal static readonly TimeSpan SessionDelay = TimeSpan.FromSeconds(2), SessionMaxDelay = TimeSpan.FromSeconds(10);
         private readonly Dictionary<ProjectViewModel, Action<ProjectProfile, ProjectDevice>> _applyHandlers = new();
         private DispatcherTimer? _sessionTimer;
+        private DateTime? _sessionPendingSince;
         private Point _dragStart;
         private TabItem? _dragCandidate;
 
@@ -33,23 +36,62 @@ namespace NetworkProfileManager
             {
                 if (e.PropertyName != nameof(ProjectTabsViewModel.Active)) return;
                 Project = ProjectTabs.Active;
+                UpdateWindowTitle();
                 Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(BringActiveTabIntoView));
             };
             ProjectTabs.RestoreSession();
             Project = ProjectTabs.Active;
+            UpdateWindowTitle();
             RegisterProjectTabKeys();
             if (ProjectTabs.PersistsSession)
             {
-                // Debounced draft autosave so a crash or power loss loses little.
-                _sessionTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = SessionInterval };
-                _sessionTimer.Tick += (_, _) => { if (ProjectTabs.IsSessionChanged) ProjectTabs.SaveSession(); };
-                _sessionTimer.Start();
+                // Debounced draft autosave so a crash or power loss loses at most a few seconds.
+                _sessionTimer = new DispatcherTimer(DispatcherPriority.Background);
+                _sessionTimer.Tick += (_, _) => SaveSessionNow();
+                ProjectTabs.SessionChanged += ScheduleSessionSave;
                 Closed += (_, _) => _sessionTimer.Stop();
             }
         }
 
-        /// <summary>Windows logoff/shutdown: keep the session without prompts.</summary>
-        internal void SaveProjectSession() => ProjectTabs.SaveSession();
+        private void ScheduleSessionSave()
+        {
+            if (_sessionTimer == null) return;
+            var now = DateTime.UtcNow;
+            _sessionPendingSince ??= now;
+            var remaining = _sessionPendingSince.Value + SessionMaxDelay - now;
+            _sessionTimer.Stop();
+            _sessionTimer.Interval = remaining < SessionDelay ? (remaining > TimeSpan.Zero ? remaining : TimeSpan.FromMilliseconds(1)) : SessionDelay;
+            _sessionTimer.Start();
+        }
+
+        private void SaveSessionNow()
+        {
+            _sessionTimer?.Stop();
+            _sessionPendingSince = null;
+            if (ProjectTabs.IsSessionChanged) ProjectTabs.SaveSession();
+        }
+
+        /// <summary>Taskbar and title bar name the active project (browser convention); an empty new project shows the app name.</summary>
+        private void UpdateWindowTitle()
+        {
+            var app = Loc.Get("App.Title");
+            var project = ProjectTabs.Active;
+            Title = project.IsPristine ? app : Loc.Format("Tabs.TitleFormat", project.ProjectName, app);
+        }
+
+        private void ActiveTabChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (ReferenceEquals(sender, ProjectTabs.Active) && e.PropertyName is nameof(ProjectViewModel.ProjectName)
+                or nameof(ProjectViewModel.IsPristine) or nameof(ProjectViewModel.HasUnsavedChanges)) UpdateWindowTitle();
+        }
+
+        /// <summary>Windows logoff/shutdown or a settings change: keep the session now, without prompts.</summary>
+        internal void SaveProjectSession()
+        {
+            _sessionTimer?.Stop();
+            _sessionPendingSince = null;
+            ProjectTabs.SaveSession();
+        }
 
         private void AttachTab(ProjectViewModel tab)
         {
@@ -57,12 +99,14 @@ namespace NetworkProfileManager
             Action<ProjectProfile, ProjectDevice> handler = (profile, device) => ShowProjectApply(tab, profile, device);
             _applyHandlers[tab] = handler;
             tab.ApplyAndOpenRequested += handler;
+            tab.PropertyChanged += ActiveTabChanged;
         }
 
         private void DetachTab(ProjectViewModel tab)
         {
             if (!_applyHandlers.Remove(tab, out var handler)) return;
             tab.ApplyAndOpenRequested -= handler;
+            tab.PropertyChanged -= ActiveTabChanged;
             if (_projectWindow != null && ReferenceEquals(_projectWindow.DataContext, tab)) _projectWindow.Close();
         }
 
@@ -112,6 +156,110 @@ namespace NetworkProfileManager
             ProjectTabs.Active = tab;
             tab.SaveAsCommand.Execute(null);
         }
+        private void TabMenuRename_Click(object sender, RoutedEventArgs e) { if (TabOf(sender) is { } tab) StartRename(tab); }
+
+        // ── Inline rename ──────────────────────────────────────────────────
+
+        private void StartRename(ProjectViewModel tab)
+        {
+            if (tab.IsApplying) return;
+            foreach (var other in ProjectTabs.Tabs) other.IsRenaming = false;
+            ProjectTabs.Active = tab;
+            tab.IsRenaming = true;
+        }
+
+        private void ProjectTab_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton != MouseButton.Left || sender is not TabItem { DataContext: ProjectViewModel tab }) return;
+            // The close button and the rename box keep their own double-click.
+            for (var node = e.OriginalSource as DependencyObject; node != null && !ReferenceEquals(node, sender); node = System.Windows.Media.VisualTreeHelper.GetParent(node))
+                if (node is ButtonBase or TextBox) return;
+            StartRename(tab);
+            e.Handled = true;
+        }
+
+        private void ProjectTab_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.F2 || Keyboard.Modifiers != ModifierKeys.None || sender is not TabItem { DataContext: ProjectViewModel tab }
+                || e.OriginalSource is TextBox) return;
+            StartRename(tab);
+            e.Handled = true;
+        }
+
+        private void RenameBox_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (sender is not TextBox { DataContext: ProjectViewModel tab } box || !box.IsVisible) return;
+            box.Text = tab.ProjectName;
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => { box.Focus(); box.SelectAll(); }));
+        }
+
+        private void RenameBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (sender is not TextBox { DataContext: ProjectViewModel tab } box || !tab.IsRenaming) return;
+            if (e.Key == Key.Enter) { tab.Rename(box.Text); FocusActiveTab(); e.Handled = true; }
+            else if (e.Key == Key.Escape) { tab.IsRenaming = false; FocusActiveTab(); e.Handled = true; }
+        }
+
+        private void RenameBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (sender is TextBox { DataContext: ProjectViewModel tab } box && tab.IsRenaming) tab.Rename(box.Text);
+        }
+
+        private void FocusActiveTab()
+        {
+            if (ProjectTabStrip?.ItemContainerGenerator.ContainerFromItem(ProjectTabs.Active) is TabItem item) item.Focus();
+        }
+
+        // ── Empty bar: double-click for a new project, drop project files to open them ──
+
+        private void ProjectBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ClickCount != 2) return;
+            for (var node = e.OriginalSource as DependencyObject; node != null && !ReferenceEquals(node, sender); node = System.Windows.Media.VisualTreeHelper.GetParent(node))
+                if (node is TabItem or ButtonBase or TextBox) return;
+            ProjectTabs.NewTab();
+            e.Handled = true;
+        }
+
+        /// <summary>Project files from Explorer: the same extensions as Open project; each file is validated by the regular open.</summary>
+        internal static IReadOnlyList<string> DroppedProjectFiles(IDataObject data)
+        {
+            if (!data.GetDataPresent(DataFormats.FileDrop) || data.GetData(DataFormats.FileDrop) is not string[] files) return Array.Empty<string>();
+            return files.Where(f => f.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
+                .Take(ProjectTabsViewModel.MaxTabs).ToList();
+        }
+
+        private void ProjectBar_DragOver(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetDataPresent(typeof(ProjectViewModel))) return; // tab reorder is handled by the tabs
+            e.Effects = DroppedProjectFiles(e.Data).Count > 0 ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        private void ProjectBar_Drop(object sender, DragEventArgs e)
+        {
+            var files = DroppedProjectFiles(e.Data);
+            if (files.Count == 0) return;
+            e.Handled = true;
+            OpenProjectFiles(files);
+        }
+
+        /// <summary>Opens each file in a tab (duplicates activate their tab). Never changes network settings.</summary>
+        internal void OpenProjectFiles(IReadOnlyList<string> files)
+        {
+            bool opened = false;
+            foreach (var file in files)
+            {
+                if (!ProjectTabs.CanAddTab && !ProjectTabs.Active.IsPristine && !ProjectTabs.Tabs.Any(t => ProjectTabsViewModel.SamePath(t.SavedPath, file)))
+                {
+                    ProjectTabs.Active.ReportError(Loc.Format("Tabs.Limit", ProjectTabsViewModel.MaxTabs));
+                    break;
+                }
+                opened |= ProjectTabs.OpenPath(file);
+            }
+            if (opened) ProjectOpened_Click(this, new RoutedEventArgs());
+        }
+
         private void TabMenuClose_Click(object sender, RoutedEventArgs e) { if (TabOf(sender) is { } tab) ProjectTabs.Close(tab); }
         private void TabMenuCloseOthers_Click(object sender, RoutedEventArgs e) { if (TabOf(sender) is { } tab) ProjectTabs.CloseOthers(tab); }
         private void TabMenuCloseRight_Click(object sender, RoutedEventArgs e) { if (TabOf(sender) is { } tab) ProjectTabs.CloseToRight(tab); }
@@ -236,7 +384,7 @@ namespace NetworkProfileManager
 
         private void ProjectTab_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (sender is not TabItem { DataContext: ProjectViewModel tab } item) return;
+            if (sender is not TabItem { DataContext: ProjectViewModel tab } item || tab.IsRenaming) return;
             if (e.ChangedButton == MouseButton.Middle)
             {
                 ProjectTabs.Close(tab);
@@ -263,6 +411,7 @@ namespace NetworkProfileManager
 
         private void ProjectTab_DragOver(object sender, DragEventArgs e)
         {
+            if (!e.Data.GetDataPresent(typeof(ProjectViewModel))) return; // files from Explorer: handled by the bar
             if (sender is not TabItem target || e.Data.GetData(typeof(ProjectViewModel)) is not ProjectViewModel dragged
                 || !ProjectTabs.Tabs.Contains(dragged))
             { e.Effects = DragDropEffects.None; e.Handled = true; return; }

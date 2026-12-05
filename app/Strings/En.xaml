@@ -805,12 +805,24 @@
   <sys:String x:Key="Tabs.CloseBlocked">Settings are being applied. Close the project after it finishes.</sys:String>
   <sys:String x:Key="Tabs.CloseSkipped">Projects with settings being applied were left open.</sys:String>
   <sys:String x:Key="Tabs.CloseUnsaved">Save changes to "{0}"?</sys:String>
-  <sys:String x:Key="Tabs.CloseUnsavedHint">If you don't save, the changes in this project will be lost.</sys:String>
+  <sys:String x:Key="Tabs.CloseUnsavedHint">If you don't save, Ctrl+Shift+T can still bring the changes back until you exit the app.</sys:String>
   <sys:String x:Key="Tabs.SaveAndClose">Save</sys:String>
   <sys:String x:Key="Tabs.DontSave">Don't save</sys:String>
   <sys:String x:Key="Tabs.SessionDamaged">The list of open projects from the last session could not be read and was set aside. Your project files are unchanged.</sys:String>
   <sys:String x:Key="Tabs.SessionSkipped">Could not reopen from the last session: {0}</sys:String>
   <sys:String x:Key="Tabs.FileMissing">The project file was not found: {0}. Unsaved changes were restored; save to a new file.</sys:String>
   <sys:String x:Key="Tabs.FileChanged">The file changed on disk since your unsaved changes: {0}. Saving will not overwrite it; use Save as to keep both.</sys:String>
+  <sys:String x:Key="Tabs.NoticeItem">{0}: {1}</sys:String>
+  <sys:String x:Key="Tabs.NoticeTitle">Open projects</sys:String>
+  <sys:String x:Key="Tabs.DismissNotice">Dismiss message</sys:String>
+  <sys:String x:Key="Tabs.ReopenedAsCopy">"{0}" was reopened as an unsaved copy because {1} is already open in another tab.</sys:String>
+  <sys:String x:Key="Tabs.PasswordsFromFile">device passwords are not kept in drafts; the saved file's passwords were used for {0}.</sys:String>
+  <sys:String x:Key="Tabs.PasswordsMissing">device passwords are not kept in drafts; enter them again for {0}.</sys:String>
+  <sys:String x:Key="Tabs.Rename">Rename</sys:String>
+  <sys:String x:Key="Tabs.RenameName">Project name</sys:String>
+  <sys:String x:Key="Tabs.DropOpen">Drop project files here to open them in tabs.</sys:String>
+  <sys:String x:Key="Tabs.TitleFormat">{0} — {1}</sys:String>
+  <sys:String x:Key="Settings.DraftPasswordsTitle">Keep device passwords in drafts</sys:String>
+  <sys:String x:Key="Settings.DraftPasswordsHint">Drafts of unsaved projects are readable files. Off: passwords are left out and taken from the saved file after a restart.</sys:String>
   <sys:String x:Key="Tabs.DraftLost">Unsaved changes from the last session could not be read. The saved file was opened.</sys:String>
 </ResourceDictionary>

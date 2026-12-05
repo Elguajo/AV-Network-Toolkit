@@ -18,6 +18,7 @@ namespace NetworkProfileManager.Views
                 Select(CmbTheme, App.CurrentThemeName);
                 Select(CmbLanguage, LanguageManager.CurrentPreference);
                 TogStartup.IsChecked = StartupHelper.IsStartupEnabled();
+                TogDraftPasswords.IsChecked = NetworkProfileManager.Services.ProjectSessionStore.KeepDraftPasswords;
                 _loaded = true;
             };
         }
@@ -69,6 +70,14 @@ namespace NetworkProfileManager.Views
         {
             if (!_loaded) return;
             StartupHelper.SetStartup(TogStartup.IsChecked == true);
+        }
+
+        private void DraftPasswordsToggle_Changed(object sender, RoutedEventArgs e)
+        {
+            if (!_loaded) return;
+            NetworkProfileManager.Services.ProjectSessionStore.KeepDraftPasswords = TogDraftPasswords.IsChecked == true;
+            // Rewrite the drafts now, so turning the option off removes passwords from existing draft files at once.
+            foreach (var window in Application.Current.Windows.OfType<MainWindow>()) window.SaveProjectSession();
         }
 
         private void CloseClick(object sender, RoutedEventArgs e) => Close();

@@ -150,7 +150,7 @@ internal static partial class Program
                     RenderProjectTabs(output, theme, 760, 520);
                 }
                 if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
-                Console.WriteLine("PASS: project tabs Light/Dark normal/minimum: new tab, per-tab state, unsaved dot, trimmed names, Ctrl+Tab, apply source/close guard, tab menu, 10-tab limit/overflow, reorder, close others, last tab; 0 binding errors.");
+                Console.WriteLine("PASS: project tabs Light/Dark normal/minimum: new tab, per-tab state, unsaved dot, trimmed names, Ctrl+Tab, apply source/close guard, tab menu, 10-tab limit/overflow, reorder, close others, last tab, window title, narrow-tab ×, file drop, F2 rename, reopen after Don't save as a copy, notice bar; 0 binding errors.");
                 return 0;
             }
             if (args.Contains("--workspace"))

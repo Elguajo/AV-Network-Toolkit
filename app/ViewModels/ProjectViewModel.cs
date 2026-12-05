@@ -241,6 +241,24 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
         return Error.Length == 0 && !HasUnsavedChanges;
     }
     internal NetworkProject DraftData() => Current();
+    private bool _isRenaming;
+    /// <summary>View state: the tab shows its inline rename box (UI-PROJECT-TABS-02).</summary>
+    public bool IsRenaming
+    {
+        get => _isRenaming;
+        set { if (_isRenaming == value) return; _isRenaming = value; Changed(); }
+    }
+    /// <summary>Rename from the tab: blank or unchanged names are ignored; the project becomes unsaved like any edit.</summary>
+    internal bool Rename(string? name)
+    {
+        IsRenaming = false;
+        var trimmed = (name ?? "").Trim();
+        if (trimmed.Length == 0 || trimmed == ProjectName) return false;
+        ProjectName = trimmed;
+        return true;
+    }
+    /// <summary>The saved file this project is based on (path and revision), or null.</summary>
+    internal ProjectSnapshot? Snapshot => _snapshot;
     internal void ReportError(string message) { Error = message; }
     internal void ReportFeedback(string message) { FileFeedback = message; }
     /// <summary>Restores a session tab. <paramref name="snapshot"/> carries the revision the draft was based on,

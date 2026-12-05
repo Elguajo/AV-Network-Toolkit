@@ -20,17 +20,25 @@ namespace NetworkProfileManager.ViewModels;
 public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHost
 {
     public const int MaxTabs = 10;
+    /// <summary>Closed tabs remembered for Ctrl+Shift+T during this run (memory only).</summary>
+    public const int MaxClosedTabs = 20;
     private readonly Func<ProjectViewModel> _factory;
     private readonly IProjectDialogs _dialogs;
     private readonly ProjectSessionStore? _session;
     private readonly ProjectStore _store;
-    private readonly Stack<string> _closed = new();
+    private readonly Func<bool> _keepDraftPasswords;
+    private readonly List<ClosedTab> _closed = new();
     private ProjectViewModel _active;
+    private string _sessionNotice = "";
+
+    /// <summary>A closed tab: a saved file, or (closed with Don't save) its unsaved content.</summary>
+    private sealed record ClosedTab(string? Path, NetworkProject? Draft, ProjectSnapshot? Snapshot, string? Folder);
 
     public ProjectTabsViewModel(Func<ProjectViewModel> factory, IProjectDialogs dialogs, ProjectSessionStore? session = null,
-        ProjectViewModel? initial = null, ProjectStore? store = null)
+        ProjectViewModel? initial = null, ProjectStore? store = null, Func<bool>? keepDraftPasswords = null)
     {
         (_factory, _dialogs, _session, _store) = (factory, dialogs, session, store ?? new ProjectStore());
+        _keepDraftPasswords = keepDraftPasswords ?? (() => true);
         _active = initial ?? factory();
         Attach(_active, 0);
         NewTabCommand = new RelayCommand(_ => NewTab(), _ => CanAddTab);
@@ -43,6 +51,7 @@ public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHo
         PreviousTabCommand = new RelayCommand(_ => Cycle(-1), _ => Tabs.Count > 1);
         MoveLeftCommand = new RelayCommand(_ => MoveActive(-1), _ => Tabs.IndexOf(Active) > 0);
         MoveRightCommand = new RelayCommand(_ => MoveActive(1), _ => Tabs.IndexOf(Active) < Tabs.Count - 1);
+        DismissNoticeCommand = new RelayCommand(_ => SessionNotice = "");
     }
 
     public ObservableCollection<ProjectViewModel> Tabs { get; } = new();
@@ -59,10 +68,25 @@ public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHo
     }
     public bool CanAddTab => Tabs.Count < MaxTabs;
     public bool HasClosedTabs => _closed.Count > 0;
+    internal int ClosedCount => _closed.Count;
     /// <summary>Set whenever something the session remembers may have changed.</summary>
     public bool IsSessionChanged { get; private set; }
     public bool PersistsSession => _session != null;
     public string? DraftsDirectory => _session?.DraftsDirectory;
+    /// <summary>Session restore and reopen messages, shown in their own dismissible bar (not in a tab's error).</summary>
+    public string SessionNotice
+    {
+        get => _sessionNotice;
+        private set
+        {
+            if (_sessionNotice == value) return;
+            _sessionNotice = value;
+            Changed();
+            Changed(nameof(HasSessionNotice));
+        }
+    }
+    public bool HasSessionNotice => _sessionNotice.Length > 0;
+    public ICommand DismissNoticeCommand { get; }
 
     public ICommand NewTabCommand { get; }
     public ICommand CloseTabCommand { get; }
@@ -74,6 +98,8 @@ public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHo
     public ICommand MoveLeftCommand { get; }
     public ICommand MoveRightCommand { get; }
 
+    /// <summary>Raised whenever something the session remembers may have changed (debounced save).</summary>
+    public event Action? SessionChanged;
     /// <summary>Raised for every tab that joins the strip, including the first one.</summary>
     public event Action<ProjectViewModel>? TabAdded;
     public event Action<ProjectViewModel>? TabRemoved;
@@ -154,15 +180,50 @@ public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHo
         return true;
     }
 
-    /// <summary>Reopen the most recently closed saved project (session memory only).</summary>
+    /// <summary>
+    /// Reopen the most recently closed project (this run only). A project closed with Don't save
+    /// comes back with its unsaved changes, still marked unsaved.
+    /// </summary>
     public bool ReopenClosed()
     {
         while (_closed.Count > 0)
         {
-            var path = _closed.Pop();
+            var closed = _closed[^1];
+            if (closed.Draft != null && !CanAddTab && !(Active.IsPristine && !Active.IsApplying))
+            {
+                Active.ReportError(Loc.Format("Tabs.Limit", MaxTabs));
+                return false;
+            }
+            _closed.RemoveAt(_closed.Count - 1);
             Changed(nameof(HasClosedTabs));
-            if (Tabs.Any(t => SamePath(t.SavedPath, path))) continue;
-            return OpenPath(path);
+            if (closed.Draft == null)
+            {
+                if (Tabs.Any(t => SamePath(t.SavedPath, closed.Path))) continue;
+                return OpenPath(closed.Path);
+            }
+            var tab = _factory();
+            var path = closed.Snapshot?.Path;
+            if (path != null && Tabs.Any(t => SamePath(t.SavedPath, path)))
+            {
+                // The file is open again in another tab: bring the changes back as an unsaved copy, never two tabs on one file.
+                tab.Restore(closed.Draft, null, Path.GetDirectoryName(path), dirty: true);
+                SessionNotice = Loc.Format("Tabs.ReopenedAsCopy", closed.Draft.Project.Name, path);
+            }
+            else tab.Restore(closed.Draft, closed.Snapshot, closed.Folder, dirty: true);
+            if (Active.IsPristine && !Active.IsApplying)
+            {
+                // Same as opening a file: an untouched new tab is replaced.
+                var placeholder = Active;
+                Attach(tab, Tabs.IndexOf(placeholder) + 1);
+                Active = tab;
+                Detach(placeholder);
+            }
+            else
+            {
+                Attach(tab, Tabs.IndexOf(Active) + 1);
+                Active = tab;
+            }
+            return true;
         }
         return false;
     }
@@ -197,9 +258,15 @@ public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHo
         try
         {
             var kept = Tabs.Where(t => !t.IsPristine).ToList();
-            var entries = kept.Select(t => (new ProjectSessionTab(t.DraftId, t.SavedPath, t.Revision, t.HasUnsavedChanges,
-                    t.Folder.Length == 0 ? null : t.Folder, t.ProjectName, null),
-                    t.HasUnsavedChanges ? t.DraftData() : null)).ToList();
+            bool keepPasswords = _keepDraftPasswords();
+            var entries = kept.Select(t =>
+            {
+                var draft = t.HasUnsavedChanges ? t.DraftData() : null;
+                IReadOnlyList<string>? withheld = null;
+                if (draft != null && !keepPasswords) (draft, withheld) = WithoutPasswords(draft);
+                return (new ProjectSessionTab(t.DraftId, t.SavedPath, t.Revision, t.HasUnsavedChanges,
+                    t.Folder.Length == 0 ? null : t.Folder, t.ProjectName, null, withheld), draft);
+            }).ToList();
             _session.Write(Math.Max(0, kept.IndexOf(Active)), entries);
             IsSessionChanged = false;
             return true;
@@ -207,6 +274,14 @@ public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHo
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ProjectValidationException
             or ArgumentException or NotSupportedException or InvalidOperationException)
         { return false; }
+    }
+
+    /// <summary>Owner option: drafts keep no device passwords; the session remembers which devices had one.</summary>
+    private static (NetworkProject Draft, IReadOnlyList<string>? Withheld) WithoutPasswords(NetworkProject draft)
+    {
+        var withheld = draft.Devices.Where(d => d.Password != null).Select(d => d.Id).ToList();
+        if (withheld.Count == 0) return (draft, null);
+        return (draft with { Devices = draft.Devices.Select(d => d.Password == null ? d : d with { Password = null }).ToList() }, withheld);
     }
 
     /// <summary>Exit without prompts: keep the session. Only edits that cannot be kept, or a failed write, ask.</summary>
@@ -232,13 +307,14 @@ public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHo
         if (_session == null) return;
         var state = _session.Read(out bool damaged);
         var notes = new List<string>();
+        var messages = new List<string>();
         var restored = new List<ProjectViewModel>();
         int active = 0;
         if (state != null)
         {
             foreach (var (entry, index) in state.Tabs.Take(MaxTabs).Select((e, i) => (e, i)))
             {
-                var tab = RestoreTab(entry, notes);
+                var tab = RestoreTab(entry, notes, messages);
                 if (tab == null) continue;
                 if (index == state.Active) active = restored.Count;
                 restored.Add(tab);
@@ -251,14 +327,13 @@ public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHo
             Active = restored[Math.Clamp(active, 0, restored.Count - 1)];
             Detach(placeholder);
         }
-        // Keep a tab's own restore message (file missing/changed) and add the session-wide one after it.
-        string? summary = damaged ? Loc.Get("Tabs.SessionDamaged")
-            : notes.Count > 0 ? Loc.Format("Tabs.SessionSkipped", string.Join(", ", notes)) : null;
-        if (summary != null) Active.ReportError(Active.Error.Length == 0 ? summary : Active.Error + Environment.NewLine + summary);
+        if (damaged) messages.Add(Loc.Get("Tabs.SessionDamaged"));
+        if (notes.Count > 0) messages.Add(Loc.Format("Tabs.SessionSkipped", string.Join(", ", notes)));
+        SessionNotice = string.Join(Environment.NewLine, messages);
         IsSessionChanged = false;
     }
 
-    private ProjectViewModel? RestoreTab(ProjectSessionTab entry, List<string> notes)
+    private ProjectViewModel? RestoreTab(ProjectSessionTab entry, List<string> notes, List<string> messages)
     {
         NetworkProject? draft = null;
         if (entry.Dirty)
@@ -276,24 +351,27 @@ public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHo
         }
         var tab = _factory();
         tab.DraftId = entry.DraftId;
+        void Note(string message) => messages.Add(Loc.Format("Tabs.NoticeItem", entry.Name, message));
+        if (draft != null && entry.WithheldPasswords is { Count: > 0 } withheld)
+            draft = WithPasswordsFromFile(draft, withheld, current?.Data, Note);
         if (draft != null && entry.Path == null)
             tab.Restore(draft, null, entry.Folder, dirty: true);
         else if (draft != null && current == null)
         {
             tab.Restore(draft, null, Path.GetDirectoryName(entry.Path), dirty: true);
-            tab.ReportError(Loc.Format("Tabs.FileMissing", entry.Path));
+            Note(Loc.Format("Tabs.FileMissing", entry.Path));
         }
         else if (draft != null && current != null)
         {
             bool changedOnDisk = entry.Revision != null && entry.Revision != current.Revision;
             // Keep the original revision so Save refuses to overwrite the newer file (existing conflict protection).
             tab.Restore(draft, changedOnDisk ? current with { Revision = entry.Revision! } : current, null, dirty: true);
-            if (changedOnDisk) tab.ReportError(Loc.Format("Tabs.FileChanged", entry.Path));
+            if (changedOnDisk) Note(Loc.Format("Tabs.FileChanged", entry.Path));
         }
         else if (current != null)
         {
             tab.Restore(current.Data, current, null, dirty: false);
-            if (entry.Dirty) tab.ReportError(Loc.Get("Tabs.DraftLost"));
+            if (entry.Dirty) Note(Loc.Get("Tabs.DraftLost"));
         }
         else
         {
@@ -301,6 +379,27 @@ public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHo
             return null;
         }
         return tab;
+    }
+
+    /// <summary>
+    /// Drafts written without passwords: take each withheld password from the saved file's device with the
+    /// same id; devices without one are named so the user re-enters them. Never invents a password.
+    /// </summary>
+    private static NetworkProject WithPasswordsFromFile(NetworkProject draft, IReadOnlyList<string> withheld, NetworkProject? saved, Action<string> note)
+    {
+        var fromFile = new List<string>();
+        var missing = new List<string>();
+        var devices = draft.Devices.Select(d =>
+        {
+            if (d.Password != null || !withheld.Contains(d.Id, StringComparer.Ordinal)) return d;
+            var password = saved?.Devices.FirstOrDefault(s => s.Id == d.Id)?.Password;
+            if (password == null) { missing.Add(d.Name); return d; }
+            fromFile.Add(d.Name);
+            return d with { Password = password };
+        }).ToList();
+        if (fromFile.Count > 0) note(Loc.Format("Tabs.PasswordsFromFile", string.Join(", ", fromFile)));
+        if (missing.Count > 0) note(Loc.Format("Tabs.PasswordsMissing", string.Join(", ", missing)));
+        return draft with { Devices = devices };
     }
 
     // ── Plumbing ──────────────────────────────────────────────────────────
@@ -319,7 +418,18 @@ public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHo
     private void Remove(ProjectViewModel tab)
     {
         int index = Tabs.IndexOf(tab);
-        if (tab.SavedPath != null) { _closed.Push(tab.SavedPath); Changed(nameof(HasClosedTabs)); }
+        if (!tab.IsPristine)
+        {
+            // Kept in memory only, so Ctrl+Shift+T can undo a close, including Don't save.
+            ClosedTab? closed = tab.HasUnsavedChanges ? new(null, tab.DraftData(), tab.Snapshot, tab.Folder.Length == 0 ? null : tab.Folder)
+                : tab.SavedPath != null ? new(tab.SavedPath, null, null, null) : null;
+            if (closed != null)
+            {
+                _closed.Add(closed);
+                if (_closed.Count > MaxClosedTabs) _closed.RemoveAt(0);
+                Changed(nameof(HasClosedTabs));
+            }
+        }
         _session?.DeleteDraft(tab.DraftId);
         if (Tabs.Count == 1) Attach(_factory(), 1); // There is always at least one tab.
         if (ReferenceEquals(Active, tab))
@@ -347,7 +457,7 @@ public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHo
     private void TabChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(ProjectViewModel.Error) or nameof(ProjectViewModel.FileFeedback) or nameof(ProjectViewModel.HasFeedback)
-            or nameof(ProjectViewModel.IsApplying)) return;
+            or nameof(ProjectViewModel.IsApplying) or nameof(ProjectViewModel.IsRenaming)) return;
         MarkSessionChanged();
     }
     private void TabSaved(ProjectViewModel tab)
@@ -356,7 +466,11 @@ public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHo
         _session.DeleteDraft(tab.DraftId);
         SaveSession();
     }
-    private void MarkSessionChanged() => IsSessionChanged = true;
+    private void MarkSessionChanged()
+    {
+        IsSessionChanged = true;
+        SessionChanged?.Invoke();
+    }
 
     internal static bool SamePath(string? a, string? b)
     {

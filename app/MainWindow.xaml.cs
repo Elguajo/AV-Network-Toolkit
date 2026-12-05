@@ -177,7 +177,8 @@ namespace NetworkProfileManager
             var first = project ?? new ProjectViewModel(new ProjectDialogs(this));
             // Production remembers tabs between runs; component harnesses never touch the session folder.
             ProjectTabs = new ProjectTabsViewModel(first.CreateSibling, first.Dialogs,
-                project == null ? ProjectSessionStore.ForApplication() : null, first);
+                project == null ? ProjectSessionStore.ForApplication() : null, first,
+                keepDraftPasswords: () => ProjectSessionStore.KeepDraftPasswords);
             Project = first;
             InitializeComponent();
             DataContextChanged += OnDataContextChanged;

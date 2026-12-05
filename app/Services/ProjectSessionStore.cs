@@ -15,7 +15,10 @@ namespace NetworkProfileManager.Services;
 /// <param name="Path">Saved project file, or null for a project that was never saved.</param>
 /// <param name="Revision">Revision of <paramref name="Path"/> the tab's state is based on.</param>
 /// <param name="Dirty">True when <paramref name="DraftFile"/> holds unsaved changes.</param>
-public sealed record ProjectSessionTab(string DraftId, string? Path, string? Revision, bool Dirty, string? Folder, string Name, string? DraftFile);
+/// <param name="WithheldPasswords">Device ids whose password was left out of the draft (owner option); null when none.</param>
+public sealed record ProjectSessionTab(string DraftId, string? Path, string? Revision, bool Dirty, string? Folder, string Name, string? DraftFile,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<string>? WithheldPasswords = null);
 public sealed record ProjectSessionState(int Version, int Active, IReadOnlyList<ProjectSessionTab> Tabs);
 
 /// <summary>
@@ -50,6 +53,17 @@ public sealed class ProjectSessionStore
         { return null; }
     }
 
+    /// <summary>
+    /// Owner option (Settings): keep device passwords in drafts. On by default, matching ADR-079; "false" leaves
+    /// passwords out of draft files and restores them from the saved project file where possible.
+    /// </summary>
+    internal const string KeepPasswordsKey = "KeepDraftPasswords";
+    internal static bool KeepDraftPasswords
+    {
+        get => AppSettingsStore.Get(KeepPasswordsKey) != "false";
+        set => AppSettingsStore.Set(KeepPasswordsKey, value ? "true" : "false");
+    }
+
     public string Root { get; }
     public string DraftsDirectory => System.IO.Path.Combine(Root, "drafts");
     private string IndexPath => System.IO.Path.Combine(Root, IndexName);
@@ -78,7 +92,7 @@ public sealed class ProjectSessionStore
                 file = DraftFileName(tab.DraftId, tab.Name);
                 WriteAtomic(System.IO.Path.Combine(DraftsDirectory, file), Encoding.UTF8.GetBytes(ProjectJson.Serialize(draft)));
             }
-            entries.Add(tab with { Dirty = draft != null, DraftFile = file });
+            entries.Add(tab with { Dirty = draft != null, DraftFile = file, WithheldPasswords = draft != null ? tab.WithheldPasswords : null });
         }
         var state = new ProjectSessionState(Version, Math.Clamp(active, 0, Math.Max(0, entries.Count - 1)), entries);
         WriteAtomic(IndexPath, Encoding.UTF8.GetBytes(JsonSerializer.Serialize(state, IndexOptions) + Environment.NewLine));
@@ -110,6 +124,8 @@ public sealed class ProjectSessionStore
                 if (tab.DraftFile != null && (!DraftFilePattern.IsMatch(tab.DraftFile) || !tab.DraftFile.EndsWith("-" + tab.DraftId![..8] + DraftExtension, StringComparison.Ordinal)))
                     throw new InvalidDataException();
                 if (tab.Path == null && tab.DraftFile == null) throw new InvalidDataException();
+                if (tab.WithheldPasswords != null && (tab.DraftFile == null || tab.WithheldPasswords.Count > 1000
+                    || tab.WithheldPasswords.Any(id => string.IsNullOrEmpty(id) || id.Length > 128))) throw new InvalidDataException();
             }
             if (state.Tabs.Select(t => t.DraftId).Distinct(StringComparer.Ordinal).Count() != state.Tabs.Count) throw new InvalidDataException();
             return state;

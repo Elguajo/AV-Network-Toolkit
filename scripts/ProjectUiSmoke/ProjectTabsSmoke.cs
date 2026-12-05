@@ -6,6 +6,7 @@ using System.Windows.Input;
 using NetworkProfileManager;
 using NetworkProfileManager.Helpers;
 using NetworkProfileManager.Models;
+using NetworkProfileManager.Services;
 using NetworkProfileManager.ViewModels;
 using NetworkProfileManager.Views;
 
@@ -48,6 +49,10 @@ internal static partial class Program
                 throw new Exception("Project tab strip did not start with the injected project.");
             if (bar.ActualHeight > 52) throw new Exception($"Project bar with tabs grew beyond one row: {bar.ActualHeight}.");
             if (list.IsVisible) throw new Exception("All-tabs list shown without overflow.");
+            var notice = (FrameworkElement)window.FindName("SessionNotice");
+            if (notice.IsVisible) throw new Exception("Session notice shown without a message.");
+            if (window.Title != Loc.Format("Tabs.TitleFormat", hall.ProjectName, Loc.Get("App.Title")))
+                throw new Exception("Window title does not name the active project: " + window.Title);
 
             // New tab: right of the active one, workspace follows it, nothing else changes.
             newProject.Command.Execute(null); Pump();
@@ -126,6 +131,16 @@ internal static partial class Program
                 throw new Exception("Tabs did not shrink evenly: " + string.Join(", ", widths));
             if (!overflow && newProject.TranslatePoint(new Point(), strip).X - strip.ActualWidth > 8)
                 throw new Exception("\"+\" is not next to the last tab.");
+            // Narrow tabs: "×" only on the active tab; inactive unsaved tabs keep the dot.
+            foreach (var t in tabs.Tabs)
+            {
+                var item = (TabItem)strip.ItemContainerGenerator.ContainerFromItem(t);
+                var close = Descendants(item).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Name == "CloseTab");
+                var dot = Descendants(item).OfType<System.Windows.Shapes.Ellipse>().Single(e => e.Name == "UnsavedDot");
+                if (!ReferenceEquals(t, tabs.Active) && close.IsVisible) throw new Exception("Narrow inactive tab shows ×.");
+                if (!ReferenceEquals(t, tabs.Active) && t.HasUnsavedChanges && !dot.IsVisible) throw new Exception("Narrow inactive unsaved tab lost its dot.");
+                if (ReferenceEquals(t, tabs.Active) && !t.HasUnsavedChanges && !close.IsVisible) throw new Exception("Active narrow tab has no ×.");
+            }
             Capture(window, Path.Combine(output, $"project-tabs-overflow-{theme}-{width}.png"));
             CaptureToolbar(bar, window, Path.Combine(output, $"project-tabs-overflow-bar-{theme}-{width}.png"));
 
@@ -139,6 +154,44 @@ internal static partial class Program
             PressKey(window, Key.W, ModifierKeys.Control);
             if (tabs.Tabs.Count != 1 || ReferenceEquals(window.Project, hall) || !window.Project.IsPristine)
                 throw new Exception("Ctrl+W on the last tab did not leave one empty project.");
+            if (window.Title != Loc.Get("App.Title")) throw new Exception("An empty project still names itself in the window title.");
+
+            // Project files dropped from Explorer open in tabs (same validated open; never applies settings).
+            var dropped = Path.Combine(isolatedRoot, "dropped.avnet.json");
+            new ProjectStore().Save(new NetworkProject { Project = new ProjectIdentity { Id = "drop", Name = "Dropped site" } }, dropped);
+            var data = new DataObject(DataFormats.FileDrop, new[] { dropped, Path.Combine(isolatedRoot, "notes.txt") });
+            if (MainWindow.DroppedProjectFiles(data).Count != 1) throw new Exception("Drop accepted a non-project file.");
+            window.OpenProjectFiles(MainWindow.DroppedProjectFiles(data)); Pump();
+            if (tabs.Tabs.Count != 1 || tabs.Active.SavedPath != dropped || window.Title != Loc.Format("Tabs.TitleFormat", "Dropped site", Loc.Get("App.Title")))
+                throw new Exception("Dropped project did not open in the empty tab.");
+
+            // Rename in place: F2 on the tab, type, Enter.
+            var droppedItem = (TabItem)strip.ItemContainerGenerator.ContainerFromItem(tabs.Active);
+            droppedItem.Focus(); Pump();
+            droppedItem.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(droppedItem)!, 0, Key.F2) { RoutedEvent = Keyboard.KeyDownEvent });
+            Pump(); Pump();
+            var box = Descendants(droppedItem).OfType<TextBox>().Single(b => b.Name == "RenameBox");
+            if (!tabs.Active.IsRenaming || !box.IsVisible || !box.IsKeyboardFocused || box.Text != "Dropped site")
+                throw new Exception("F2 did not open the inline rename box with the current name.");
+            CaptureToolbar(bar, window, Path.Combine(output, $"project-tabs-rename-{theme}-{width}.png"));
+            box.Text = "  Renamed hall ";
+            box.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(box)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+            Pump();
+            if (tabs.Active.IsRenaming || tabs.Active.ProjectName != "Renamed hall" || !tabs.Active.HasUnsavedChanges || box.IsVisible)
+                throw new Exception("Enter did not keep the trimmed name.");
+
+            // Don't save, then Ctrl+Shift+T with the file open again: changes come back as an unsaved copy, in the notice bar.
+            dialogs.Discard = true;
+            PressKey(window, Key.W, ModifierKeys.Control);
+            window.OpenProjectFiles(new[] { dropped }); Pump();
+            PressKey(window, Key.T, ModifierKeys.Control | ModifierKeys.Shift);
+            if (tabs.Tabs.Count != 2 || tabs.Active.ProjectName != "Renamed hall" || tabs.Active.SavedPath != null || !notice.IsVisible
+                || tabs.SessionNotice != Loc.Format("Tabs.ReopenedAsCopy", "Renamed hall", dropped))
+                throw new Exception("Reopen after Don't save did not restore the changes as a copy with a notice.");
+            AssertWorkspaceBounds(window, (FrameworkElement)window.FindName("DismissSessionNotice"));
+            Capture(window, Path.Combine(output, $"project-tabs-notice-{theme}-{width}.png"));
+            ((Wpf.Ui.Controls.Button)window.FindName("DismissSessionNotice")).Command.Execute(null); Pump();
+            if (notice.IsVisible) throw new Exception("Dismiss did not hide the session notice.");
             window.Close(); Pump();
         }
         finally { AppPaths.OverrideDataDirectory(null); }
