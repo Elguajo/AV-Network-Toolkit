@@ -1,5 +1,13 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Sidebar hide button in the adapter header — UI-SIDEBAR-01, 2026-12-05
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `3c43b3efcd94bd959804a65c188867ffc68e83ac`; this documentation commit follows it. Phase 07 AWAITING_REVIEW.
+- Owner request: the sidebar hide button moved from the title bar into the Network Adapters header, left of Refresh. While hidden, the rail Adapters button shows "Show adapter sidebar" and reveals it; Ctrl+B unchanged. At the minimum sidebar width (200) the header trims to "Network Ad…" with a tooltip.
+- Tests last executed: Release build 0 warnings/errors; 1161 unit PASS; ProjectUiSmoke `--navigation` 24, `--navigation-followup` 8, `--workspace` 52, `--apply-confirmation` 44, `--profile-switching` 28 captures PASS, 0 binding errors; `validate_plan.py` PASS.
+- Installed: `C:\Program Files\AV Network Toolkit` = `1.1.7+3c43b3e` from `out/Install-3c43b3e/packages` (same PS 5.1 build runner and pinned Inno Setup 6.7.4); owner-approved UAC install exit 0, installed payload SHA-256-identical, installed `--package-self-test` PASS. Replaces `1.1.7+3c033fc`.
+- NOT RUN: owner visual review; ELEV-SESSION-01 native check still pending.
+
 ## One elevated worker per session — ELEV-SESSION-01 / ADR-077, 2026-12-05
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `eaebba099b63aa1ef3194830b1113a769052b7e8`; this documentation commit follows it. Phase 07 AWAITING_REVIEW.
