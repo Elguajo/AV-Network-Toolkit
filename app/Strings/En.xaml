@@ -71,7 +71,7 @@
     <sys:String x:Key="Profiles.Header">Profiles</sys:String>
     <sys:String x:Key="Profiles.AddButton">Add Profile</sys:String>
     <sys:String x:Key="Profiles.Active">Active</sys:String>
-    <sys:String x:Key="Profiles.NoProfiles">No saved profiles for this adapter.</sys:String>
+    <sys:String x:Key="Profiles.NoProfiles">No saved profiles.</sys:String>
     <sys:String x:Key="Profiles.NoAdapterSelected">Select an adapter from the list on the left.</sys:String>
     <sys:String x:Key="Profiles.More">More options</sys:String>
 
@@ -342,11 +342,11 @@
   <sys:String x:Key="Device.PasswordHint">Store a password in the project file</sys:String>
   <sys:String x:Key="Device.SaveHint">Added devices stay in the project draft. Use Save project file to write them to disk.</sys:String>
   <sys:String x:Key="Device.Kept">Device kept in the project. Use Save project file to keep changes on disk.</sys:String>
-  <sys:String x:Key="Device.EmptyProject">No saved devices yet. Choose New device to add a name and web address.</sys:String>
+  <sys:String x:Key="Device.EmptyProject">No saved devices.</sys:String>
   <sys:String x:Key="Device.SelectHint">Select a device on the left, or choose New device.</sys:String>
   <sys:String x:Key="Device.Interface">Web interface</sys:String>
   <sys:String x:Key="Device.OpenHint">Opens in your default browser. Network settings stay unchanged.</sys:String>
-  <sys:String x:Key="Device.EditHint">Use Edit device to add a profile, password or other details.</sys:String>
+  <sys:String x:Key="Device.EditHint">Edit linked profile, password or device details.</sys:String>
   <sys:String x:Key="Device.PasswordSaved">Saved in project file</sys:String>
   <sys:String x:Key="Device.PasswordNotSaved">Not saved</sys:String>
   <sys:String x:Key="Device.More">More device actions</sys:String>
@@ -355,7 +355,7 @@
   <sys:String x:Key="Device.Unlinked">Unlinked</sys:String>
   <sys:String x:Key="Device.StaleProfile">Profile unavailable. Choose a profile or unlink explicitly.</sys:String>
   <sys:String x:Key="Device.OtherType">Other devices</sys:String>
-  <sys:String x:Key="Device.Empty">No matching devices. Add a device or change the search.</sys:String>
+  <sys:String x:Key="Device.Empty">No matching devices.</sys:String>
   <sys:String x:Key="Device.EditorHint">Equipment addresses belong here. Keep the device in the project, then save the project file. Open Web Interface opens only the browser; Apply &amp; Open also changes this computer's adapter.</sys:String>
   <sys:String x:Key="Device.InvalidDestination">Enter a valid HTTP/HTTPS URL without credentials or secret parameters.</sys:String>
   <sys:String x:Key="Device.DeleteConfirm">Delete the selected device and its pending edits?</sys:String>
@@ -511,11 +511,10 @@
     <sys:String x:Key="Workspace.ApplyTo">Apply to {0}</sys:String>
     <sys:String x:Key="Workspace.ApplyProfile">Apply network profile</sys:String>
     <sys:String x:Key="Workspace.CurrentHint">Current settings of this computer's selected adapter.</sys:String>
-    <sys:String x:Key="Workspace.EmptyProject">No project profiles yet. Add one to the project or import a project file.</sys:String>
+    <sys:String x:Key="Workspace.EmptyProject">No project profiles.</sys:String>
     <sys:String x:Key="Workspace.ManageProject">Manage project</sys:String>
     <sys:String x:Key="Workspace.ProfileEditor">Project network profile</sys:String>
     <sys:String x:Key="Workspace.EditorHint">Enter this computer's settings, not the equipment address. Keep the profile in the project, then save the project file. This editor does not apply network settings.</sys:String>
-    <sys:String x:Key="Workspace.ApplyHint">Apply changes this computer's selected adapter. Opening a project never changes network settings.</sys:String>
     <sys:String x:Key="Workspace.Manual">Manual network settings</sys:String>
     <sys:String x:Key="Workspace.History">History and recovery</sys:String>
     <sys:String x:Key="Workspace.TargetMissing">The selected adapter is unavailable or cannot be identified. Refresh the adapter list and select it again. No other adapter will be used.</sys:String>
@@ -523,8 +522,10 @@
     <sys:String x:Key="Workspace.Verified">The requested network settings were observed. Device reachability was not checked. No browser was opened.</sys:String>
     <sys:String x:Key="Workspace.ProfileSummary">Computer IP: {0}/{1} · Gateway: {2} · DNS: {3}</sys:String>
     <sys:String x:Key="Workspace.AutomaticSummary">Automatic IP and DNS (DHCP)</sys:String>
-    <sys:String x:Key="Workspace.LinkConnected">Link connected · Device reachability not checked</sys:String>
-    <sys:String x:Key="Workspace.LinkDisconnected">Link disconnected · Select a connected port or check the cable</sys:String>
+    <sys:String x:Key="Workspace.LinkConnected">Link connected</sys:String>
+    <sys:String x:Key="Workspace.LinkConnectedTooltip">Link connected · Device reachability not checked</sys:String>
+    <sys:String x:Key="Workspace.LinkDisconnected">Link disconnected</sys:String>
+    <sys:String x:Key="Workspace.LinkDisconnectedTooltip">Link disconnected · Select a connected port or check the cable</sys:String>
     <sys:String x:Key="Ux.SaveProject">Save project file</sys:String>
     <sys:String x:Key="Ux.ComputerIp">Computer IP address</sys:String>
     <sys:String x:Key="Ux.Saved">Project file saved. Network settings were not changed.</sys:String>
@@ -553,7 +554,8 @@
     <sys:String x:Key="Workspace.MoreProject">More project actions</sys:String>
     <sys:String x:Key="Workspace.DeviceTab">Device interfaces ({0})</sys:String>
     <sys:String x:Key="Workspace.SavedFor">Saved profiles for {0}</sys:String>
-    <sys:String x:Key="Workspace.LocalProfileHint">Profiles saved on this computer and in the open project. Import accepts a profile list or a project file.</sys:String>
+    <sys:String x:Key="Workspace.SavedForShort">Saved profiles</sys:String>
+    <sys:String x:Key="Workspace.ShortcutsHint">Ctrl+1–5</sys:String>
     <sys:String x:Key="Workspace.LocalGroupHint">Up to 20 for this adapter · Ctrl+1–5 apply the first five</sys:String>
     <sys:String x:Key="Workspace.ProjectGroupHint">Portable: any preset can be applied to the selected adapter</sys:String>
     <sys:String x:Key="Workspace.Import">Import</sys:String>
@@ -722,7 +724,7 @@
     <sys:String x:Key="Project.ErrorPassword">Enter a password of 1–1024 characters without control characters, or use Remove.</sys:String>
     <sys:String x:Key="Project.ErrorVersionCopyRequired">Choose a new, unused filename for format v2. The original project must stay unchanged.</sys:String>
     <sys:String x:Key="Project.ErrorDowngrade">A v1 project cannot replace a v2 project. Choose another filename.</sys:String>
-  <sys:String x:Key="Uxs.StaticFieldsHint">Enter this computer’s IP. An empty gateway removes the default gateway on this adapter. Empty DNS fields keep the current DNS policy where supported.</sys:String>
+  <sys:String x:Key="Uxs.StaticFieldsHint">Empty gateway removes the default gateway. Empty DNS keeps the current DNS.</sys:String>
   <sys:String x:Key="Uxs.EmptyGateway">Leave empty for no default gateway on this adapter.</sys:String>
   <sys:String x:Key="Uxs.PasteCidr">Paste IP and prefix</sys:String>
   <sys:String x:Key="Uxs.CidrInvalid">Copy a full IPv4 address and a /1 to /30 prefix, for example 192.0.2.20/24.</sys:String>

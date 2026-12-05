@@ -55,11 +55,10 @@
        <TextBlock Text="{DynamicResource Device.Url}" Style="{StaticResource FieldLabel}"/>
        <TextBlock Text="{Binding DeviceDestination}" TextWrapping="Wrap" TextTrimming="None" AutomationProperties.Name="{DynamicResource Device.Destination}"/>
        <WrapPanel Margin="0,16,0,0">
-        <ui:Button Content="{DynamicResource Device.Open}" Command="{Binding OpenDeviceCommand}" Appearance="Primary" Margin="0,0,8,8"/>
+        <ui:Button Content="{DynamicResource Device.Open}" Command="{Binding OpenDeviceCommand}" Appearance="Primary" ToolTip="{DynamicResource Device.OpenHint}" Margin="0,0,8,8"/>
         <ui:Button Content="{DynamicResource Uxs.TestDevice}" Click="TestDevice_Click" Margin="0,0,8,8"/>
-        <ui:Button x:Name="EditDeviceButton" Content="{DynamicResource Device.EditTitle}" Click="Edit_Click" Margin="0,0,0,8"/>
+        <ui:Button x:Name="EditDeviceButton" Content="{DynamicResource Device.EditTitle}" Click="Edit_Click" ToolTip="{DynamicResource Device.EditHint}" Margin="0,0,0,8"/>
        </WrapPanel>
-       <TextBlock Text="{DynamicResource Device.OpenHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>
        <Border BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Margin="0,16"/>
        <TextBlock Text="{DynamicResource Device.Profile}" Style="{StaticResource FieldLabel}"/>
        <TextBlock Text="{Binding DeviceProfileStatus}" TextWrapping="Wrap"/>
@@ -81,12 +80,10 @@
         <TextBlock x:Name="DeviceRevealedPassword" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
         <WrapPanel Margin="0,8,0,0">
          <ui:Button Content="{Binding DeviceEditor.RevealCaption}" Command="{Binding RevealPasswordCommand}" Margin="0,0,8,8"/>
-         <ui:Button Content="{DynamicResource Password.Copy}" Command="{Binding CopyPasswordCommand}" Margin="0,0,0,8"/>
+         <ui:Button Content="{DynamicResource Password.Copy}" Command="{Binding CopyPasswordCommand}" ToolTip="{DynamicResource Password.ClipboardHint}" Margin="0,0,0,8"/>
         </WrapPanel>
         <TextBlock Text="{DynamicResource Password.Warning}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>
-        <TextBlock Text="{DynamicResource Password.ClipboardHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
        </StackPanel>
-       <TextBlock Text="{DynamicResource Device.EditHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,16,0,0"/>
       </StackPanel>
      </Border>
      <Expander Header="{DynamicResource Device.DetailsOptional}" Margin="0,12,0,0" Visibility="{Binding HasDeviceDetails, Converter={StaticResource BoolToVis}}">

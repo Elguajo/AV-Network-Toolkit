@@ -6,11 +6,10 @@
  <UserControl.Resources><converters:ProjectProfileSummaryConverter x:Key="ProfileSummary"/></UserControl.Resources>
  <StackPanel>
   <!-- ADR-078: second group of the one profile list; Add/Import/Export live in the shared toolbar above. -->
-  <WrapPanel x:Name="ProjectGroupHeader" Margin="0,16,0,8">
-   <TextBlock Style="{StaticResource CaptionText}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,12,0" ToolTip="{Binding FilePath}">
+  <WrapPanel x:Name="ProjectGroupHeader" Margin="0,16,0,8" ToolTip="{DynamicResource Workspace.ProjectGroupHint}">
+   <TextBlock Style="{StaticResource CaptionText}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" TextWrapping="Wrap" ToolTip="{Binding FilePath}">
     <Run Text="{DynamicResource Workspace.ProjectProfiles}"/><Run Text="  ·  "/><Run Text="{Binding FileName, Mode=OneWay}"/>
    </TextBlock>
-   <TextBlock Text="{DynamicResource Workspace.ProjectGroupHint}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
   </WrapPanel>
   <ItemsControl ItemsSource="{Binding Profiles}">
    <ItemsControl.ItemTemplate>
@@ -47,11 +46,12 @@
     </DataTemplate>
    </ItemsControl.ItemTemplate>
   </ItemsControl>
-  <TextBlock Text="{DynamicResource Workspace.EmptyProject}" TextWrapping="Wrap" Margin="0,8">
-   <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+  <Border Padding="16,12">
+   <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Card}">
     <Setter Property="Visibility" Value="Collapsed"/>
     <Style.Triggers><DataTrigger Binding="{Binding Profiles.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-   </Style></TextBlock.Style>
-  </TextBlock>
+   </Style></Border.Style>
+   <TextBlock Text="{DynamicResource Workspace.EmptyProject}" Style="{StaticResource CaptionText}" FontSize="14" TextWrapping="Wrap"/>
+  </Border>
  </StackPanel>
 </UserControl>

@@ -61,18 +61,33 @@
         </ui:Button>
       </StackPanel>
       <WrapPanel Style="{StaticResource ProfileToolbarHeading}" Margin="0,0,12,0">
-       <TextBlock Text="{Binding SelectedAdapter.Name, StringFormat={StaticResource Workspace.SavedFor}}" Style="{StaticResource SectionHeaderText}" TextWrapping="Wrap" Margin="0,0,12,4"/>
+       <TextBlock TextWrapping="Wrap" Margin="0,0,12,4"
+                  ToolTip="{Binding SelectedAdapter.Name, StringFormat={StaticResource Workspace.SavedFor}}">
+        <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource SectionHeaderText}">
+         <Setter Property="Text" Value="{Binding SelectedAdapter.Name, StringFormat={StaticResource Workspace.SavedFor}}"/>
+         <Style.Triggers>
+          <DataTrigger Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}, Converter={StaticResource ToolbarNarrow}, ConverterParameter=520}" Value="True">
+           <Setter Property="Text" Value="{DynamicResource Workspace.SavedForShort}"/>
+          </DataTrigger>
+         </Style.Triggers>
+        </Style></TextBlock.Style>
+       </TextBlock>
       </WrapPanel>
     </Grid>
-    <TextBlock Text="{DynamicResource Workspace.LocalProfileHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,12"/>
 
-    <WrapPanel x:Name="LocalGroupHeader" Margin="0,0,0,8">
-      <TextBlock Text="{DynamicResource Workspace.AdapterProfiles}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,12,0"/>
-      <TextBlock Text="{DynamicResource Workspace.LocalGroupHint}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+    <WrapPanel x:Name="LocalGroupHeader" Margin="0,8,0,8" ToolTip="{DynamicResource Workspace.LocalGroupHint}">
+      <TextBlock Text="{DynamicResource Workspace.AdapterProfiles}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,10,0"/>
+      <TextBlock Text="{DynamicResource Workspace.ShortcutsHint}" Foreground="{DynamicResource TextFillColorTertiaryBrush}">
+       <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+        <Style.Triggers><DataTrigger Binding="{Binding SelectedAdapter.Profiles.Count, FallbackValue=0}" Value="0">
+         <Setter Property="Visibility" Value="Collapsed"/>
+        </DataTrigger></Style.Triggers>
+       </Style></TextBlock.Style>
+      </TextBlock>
     </WrapPanel>
 
     <!-- Empty state -->
-    <Border Padding="16">
+    <Border Padding="16,12">
       <Border.Style>
         <Style TargetType="Border" BasedOn="{StaticResource Card}">
           <Setter Property="Visibility" Value="Collapsed"/>
@@ -110,7 +125,7 @@
 
               <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                 <TextBlock Text="{Binding Name}" Style="{StaticResource ProfileRowTitle}" ToolTip="{Binding Name}"/>
-                <TextBlock Text="{Binding Summary}" Style="{StaticResource ProfileRowCaption}" Margin="0,2,0,0"/>
+                <TextBlock Text="{Binding Summary}" Style="{StaticResource ProfileRowCaption}" TextWrapping="Wrap" ToolTip="{Binding Summary}" Margin="0,2,0,0"/>
               </StackPanel>
 
               <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">

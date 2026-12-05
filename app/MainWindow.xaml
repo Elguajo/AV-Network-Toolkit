@@ -382,12 +382,18 @@
               <TextBlock x:Name="AdapterHeading" Text="{Binding SelectedAdapter.Name}" Style="{StaticResource PageTitleText}"
                          TextWrapping="Wrap" TextTrimming="None" AutomationProperties.HeadingLevel="Level1"/>
               <TextBlock Text="{Binding SelectedAdapter.Description}"
-                         Style="{StaticResource CaptionText}" Margin="0,2,0,4"/>
+                         TextWrapping="Wrap" ToolTip="{Binding SelectedAdapter.Description}" Margin="0,2,0,4">
+               <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                <Style.Triggers><DataTrigger Binding="{Binding SelectedAdapter.Description}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+               </Style></TextBlock.Style>
+              </TextBlock>
               <TextBlock Margin="0,0,0,12">
                <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
                 <Setter Property="Text" Value="{DynamicResource Workspace.LinkDisconnected}"/>
+                <Setter Property="ToolTip" Value="{DynamicResource Workspace.LinkDisconnectedTooltip}"/>
                 <Style.Triggers><DataTrigger Binding="{Binding SelectedAdapter.IsConnected}" Value="True">
                  <Setter Property="Text" Value="{DynamicResource Workspace.LinkConnected}"/>
+                 <Setter Property="ToolTip" Value="{DynamicResource Workspace.LinkConnectedTooltip}"/>
                 </DataTrigger></Style.Triggers>
                </Style></TextBlock.Style>
               </TextBlock>
@@ -456,8 +462,7 @@
                   <views:ProjectProfilesPanel x:Name="ProjectProfiles" DataContext="{Binding Project, ElementName=MainRoot}"
                     TargetLabel="{Binding DataContext.ApplyTargetLabel, ElementName=MainRoot}"/>
                  </StackPanel>
-                 <TextBlock Text="{DynamicResource Workspace.ApplyHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,12,0,8"/>
-                 <Expander Header="{DynamicResource Workspace.Manual}" Margin="0,8,0,0" Expanded="ToolExpanded">
+                 <Expander Header="{DynamicResource Workspace.Manual}" Margin="0,12,0,0" Expanded="ToolExpanded">
                   <Border Style="{StaticResource Card}" Margin="0,8,0,0">
             <StackPanel>
               <!-- One click fills the fields; it never applies on its own -->
