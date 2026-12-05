@@ -86,7 +86,7 @@ internal static partial class Program
             AssertWorkspaceBounds(window, add);
             Capture(window, Path.Combine(output, $"device-details-{theme}.png"));
 
-            var line = (FrameworkElement)header.Template.FindName("SelectedLine", header);
+            var line = (FrameworkElement)header.Template.FindName("HeaderPresenter", header);
             MotionCue.Play(line, true);
             Pump();
             if (!DependencyPropertyHelper.GetValueSource(line, UIElement.OpacityProperty).IsAnimated

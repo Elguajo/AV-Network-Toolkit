@@ -13,21 +13,40 @@
         ExtendsContentIntoTitleBar="True"
         WindowBackdropType="Mica">
   <ui:FluentWindow.Resources>
+   <!-- UI-SECTION-TABS-01 (owner sketch): folder tabs. The selected section tab uses the Card fill and
+        stroke and joins the section panel below it (same fill, no line between them). -->
    <Style x:Key="WorkspaceTabItem" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
-    <Setter Property="Padding" Value="8,10"/>
+    <Setter Property="Padding" Value="14,9"/>
+    <Setter Property="Margin" Value="0,0,2,0"/>
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
     <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
      <Grid>
-      <Border x:Name="Hover" Background="Transparent" CornerRadius="{DynamicResource ControlCornerRadius}"/>
+      <Border x:Name="Hover" Background="Transparent" CornerRadius="{DynamicResource ControlCornerRadius}" Margin="0,3"/>
+      <Border x:Name="SelectedFill" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+              BorderThickness="1,1,1,0" CornerRadius="8,8,0,0" Visibility="Collapsed" IsHitTestVisible="False"/>
       <ContentPresenter x:Name="HeaderPresenter" ContentSource="Header" RecognizesAccessKey="True" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
-      <Border x:Name="SelectedLine" Height="2" VerticalAlignment="Bottom" Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
      </Grid>
      <ControlTemplate.Triggers>
-      <Trigger Property="IsSelected" Value="True"><Setter TargetName="SelectedLine" Property="Visibility" Value="Visible"/><Setter TargetName="SelectedLine" Property="input:MotionCue.IsActive" Value="True"/><Setter TargetName="HeaderPresenter" Property="TextElement.FontWeight" Value="SemiBold"/></Trigger>
-      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/></Trigger>
+      <MultiTrigger>
+       <MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="IsSelected" Value="False"/></MultiTrigger.Conditions>
+       <Setter TargetName="Hover" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+      </MultiTrigger>
+      <Trigger Property="IsSelected" Value="True"><Setter TargetName="SelectedFill" Property="Visibility" Value="Visible"/><Setter TargetName="HeaderPresenter" Property="input:MotionCue.IsActive" Value="True"/><Setter TargetName="HeaderPresenter" Property="TextElement.FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/></Trigger>
+      <MultiTrigger>
+       <MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="IsSelected" Value="False"/></MultiTrigger.Conditions>
+       <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+      </MultiTrigger>
       <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}"/></Trigger>
      </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
+   </Style>
+   <Style x:Key="SectionTabLabel" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}"/>
+    <Style.Triggers>
+     <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True"><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger>
+    </Style.Triggers>
    </Style>
    <!-- UI-PROJECT-TABS-01: document tabs, one per open project. Filled card-style selection
         (not the accent underline of the workspace section tabs) so the two rows read differently. -->
@@ -364,20 +383,33 @@
            </Grid>
           </Border>
           <TabControl x:Name="WorkspaceTabs" Grid.Row="2" ItemContainerStyle="{StaticResource WorkspaceTabItem}"
-                      AutomationProperties.Name="{DynamicResource Project.Sections}">
+                      AutomationProperties.Name="{DynamicResource Project.Sections}"
+                      SelectionChanged="WorkspaceTabs_SelectionChanged" LayoutUpdated="WorkspaceTabs_LayoutUpdated">
            <TabControl.Template>
             <ControlTemplate TargetType="TabControl">
+             <!-- UI-SECTION-TABS-01: the section panel (Card fill and stroke) holds the selected section; its top
+                  stroke opens under the selected tab (MainWindow.SectionTabs.cs) so tab and panel read as one shape. -->
              <Grid>
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-              <TabPanel IsItemsHost="True" Margin="24,6,24,0" KeyboardNavigation.TabIndex="1"/>
-              <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent"
+              <TabPanel x:Name="SectionTabPanel" IsItemsHost="True" Margin="24,6,24,0" KeyboardNavigation.TabIndex="1"/>
+              <Border x:Name="SectionPanelFill" Grid.Row="1" Margin="24,0,24,12" CornerRadius="8"
+                      Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" IsHitTestVisible="False"/>
+              <Border x:Name="SectionPanelStroke" Grid.Row="1" Margin="24,0,24,12" CornerRadius="8" BorderThickness="1"
+                      BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" IsHitTestVisible="False"/>
+              <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" Margin="25,1,25,13" ContentSource="SelectedContent"
                                 KeyboardNavigation.TabIndex="2" ClipToBounds="True"/>
              </Grid>
             </ControlTemplate>
            </TabControl.Template>
-           <TabItem Header="{DynamicResource Workspace.NetworkProfiles}">
+           <TabItem AutomationProperties.Name="{Binding Project.Profiles.Count, ElementName=MainRoot, StringFormat={StaticResource Workspace.ProfilesTab}}">
+            <TabItem.Header>
+             <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource Workspace.NetworkProfiles}" Style="{StaticResource SectionTabLabel}"/>
+              <Border Style="{StaticResource TabCountBadge}"><TextBlock Text="{Binding Project.Profiles.Count, ElementName=MainRoot}"/></Border>
+             </StackPanel>
+            </TabItem.Header>
             <ScrollViewer x:Name="RightPanel" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-             <StackPanel Margin="24,16,24,24">
+             <StackPanel Margin="16,16,16,16">
               <StackPanel Style="{StaticResource SelectedAdapterSection}">
               <!-- ── Adapter header: name, then its live settings as plain facts ── -->
               <TextBlock x:Name="AdapterHeading" Text="{Binding SelectedAdapter.Name}" Style="{StaticResource PageTitleText}"
@@ -586,9 +618,14 @@
              </StackPanel>
             </ScrollViewer>
            </TabItem>
-           <TabItem>
-            <TabItem.Header><TextBlock Text="{Binding Project.Devices.Count, ElementName=MainRoot, StringFormat={StaticResource Workspace.DeviceTab}}"/></TabItem.Header>
-            <Grid x:Name="DeviceWorkspace" DataContext="{Binding Project, ElementName=MainRoot}" Margin="24,0,24,12">
+           <TabItem AutomationProperties.Name="{Binding Project.Devices.Count, ElementName=MainRoot, StringFormat={StaticResource Workspace.DeviceTab}}">
+            <TabItem.Header>
+             <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource Workspace.DeviceInterfaces}" Style="{StaticResource SectionTabLabel}"/>
+              <Border Style="{StaticResource TabCountBadge}"><TextBlock Text="{Binding Project.Devices.Count, ElementName=MainRoot}"/></Border>
+             </StackPanel>
+            </TabItem.Header>
+            <Grid x:Name="DeviceWorkspace" DataContext="{Binding Project, ElementName=MainRoot}" Margin="16,4,16,16">
              <views:DeviceDirectoryView CanApplyNetwork="{Binding DataContext.CanTargetSelectedAdapter, ElementName=MainRoot}"/>
             </Grid>
            </TabItem>

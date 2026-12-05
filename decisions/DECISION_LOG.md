@@ -549,3 +549,14 @@ Owner, looking at the two empty lists "On this computer" and "Project profiles":
 - Unchanged: project JSON format v1/v2, device links, apply validation/confirmation/recovery, history and revert, UAC behavior, opening a project never changes network settings.
 
 Supersedes the store-split parts of ADR-078 and the per-adapter profile list (PRESET-LIMIT-01's 20-per-adapter limit no longer applies). Contract: [PROFILES_CONTRACT.md](../docs/spec/PROFILES_CONTRACT.md). Task UI-PROFILES-02. Phase 07 stays AWAITING_REVIEW.
+
+## ADR-082 — Workspace section tabs become folder tabs, 2026-12-06
+
+Owner review of 1.1.11: the Network profiles / Device interfaces tabs "just stand there" visually. After two rounds of options the owner sketched the selected tab and its content as one outlined shape and approved it ("Да делай").
+
+- The selected section tab and a new section panel share the `Card` fill and stroke; the panel holds the selected section and its top stroke is open under the selected tab. The accent underline is removed.
+- This reverses the earlier rule (project-tabs prompt / DESIGN.md) that section tabs keep an accent underline so they differ from project tabs. The two rows still differ: project tabs are larger document tabs on the window background with close buttons; section tabs are smaller, inside the project page, with count badges.
+- Counts move from "(n)" to a small badge; accessible names keep the count. Labels and string keys for the visible text are unchanged ("Device interfaces" stays the product term).
+- No behavior, data, keyboard or automation change; Ctrl+Tab stays with project tabs.
+
+Task UI-SECTION-TABS-01. Phase 07 stays AWAITING_REVIEW.

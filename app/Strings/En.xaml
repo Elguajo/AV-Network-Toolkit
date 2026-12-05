@@ -531,6 +531,8 @@
     <sys:String x:Key="Workspace.SaveProject">Save project</sys:String>
     <sys:String x:Key="Workspace.MoreProject">More project actions</sys:String>
     <sys:String x:Key="Workspace.DeviceTab">Device interfaces ({0})</sys:String>
+    <sys:String x:Key="Workspace.DeviceInterfaces">Device interfaces</sys:String>
+    <sys:String x:Key="Workspace.ProfilesTab">Network profiles ({0})</sys:String>
     <sys:String x:Key="Workspace.ProfilesHint">Profiles of this project. Apply sets the adapter selected on the left; Ctrl+1–5 apply the first five.</sys:String>
     <sys:String x:Key="Workspace.Import">Import</sys:String>
     <sys:String x:Key="Workspace.Export">Export</sys:String>
