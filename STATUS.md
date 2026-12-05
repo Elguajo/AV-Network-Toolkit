@@ -2368,3 +2368,4 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d â†
 - Remaining tasks in active phase: ELEV-SESSION-01 native check; APPLY-LATENCY-01 end-to-end timing; Phase 07 owner acceptance.
 - Next smallest safe action: owner exits the tray instance, runs `out/SessionElevation-eaebba0/portable/NetworkProfileManager.exe`, applies two saved presets in turn on the unplugged Ethernet and reports whether UAC appeared once.
 - Can next session proceed without clarification? Yes for building an installer package if asked; native switching needs the owner present.
+- Follow-up 2026-12-05: NetSetMan Pro 5.4.0 vs this app compared from two owner screenshots and our WPF captures (NetSetMan not launched; its window is elevated and not reachable by desktop automation). [Report](docs/testing/NETSETMAN_COMPARISON_RU.md); six proposals, none scheduled. Documentation only.
