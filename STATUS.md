@@ -2,11 +2,12 @@
 
 ## One kind of network profile — UI-PROFILES-02 / ADR-081, 2026-12-05
 
-- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `954cc87` (not pushed); this documentation commit follows it. Phase 07 AWAITING_REVIEW.
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `954cc87`, version bump `1b75a31` (not pushed); this documentation commit follows it. Phase 07 AWAITING_REVIEW.
 - Owner: "two entities of the same thing". Profiles now belong to projects: one list per project tab; the per-adapter "On this computer" store is retired (old `profiles_*.json` untouched, importable). Row Apply, Apply again, Ctrl+1–5 and the tray use the active tab and the compact confirmation; device Apply & Open keeps the detailed window. Contract: `docs/spec/PROFILES_CONTRACT.md`.
 - Tests last executed: Release solution build 0 warnings/errors (Debug app build also 0/0); **1180 unit PASS**; ProjectUiSmoke (EXE) `--workspace`, `--profile-switching`, `--profile-followup`, `--apply-confirmation`, `--apply-result-feedback`, `--project-tabs`, `--project-discard`, `--ux-after`, `--audit-fixes-ui`, `--audit-fixes`, `--device-passwords`, `--navigation` (200 % simulation NOT RUN: host caps window size), `--navigation-followup`, `--tray-placement`, `--visual-motion-fix`, `--theme-palettes`, `--themes`, `--diagnostic-hide`, `--adapter-visibility`, `--user-storage` PASS, 0 binding errors. Light/Dark 1200/760 captures inspected.
 - Risks: behavior change by design (hotkeys/tray follow the active tab); the project profile editor still accepts /31, /32 and link-local DNS that Apply refuses — Apply now stops them up front with "not supported" (editor rule unchanged, pre-existing); `--project-tabs` cannot be re-run into the same output folder (pre-existing). NOT RUN: native apply on an installed build; empty-list card not captured.
-- Not installed: installed app is `1.1.10+c608608`. Next action: owner review; install 1.1.11 on request (version bump first).
+- Installed at the owner's request: `1b75a31` bumps to **1.1.11** (CHANGELOG entry; local owner build, not published; includes UI-TABS-ALIGN-01 and UI-PROFILES-02). `C:\Program Files\AV Network Toolkit` = `1.1.11+1b75a31` from `out/Install-1b75a31/packages` (PS 5.1 runner, pinned Inno Setup 6.7.4, SDK `D:\DEV\TOOLS\dotnet`); payload self-test PASS; owner-approved UAC install exit 0 (log: installation process succeeded), all 8 installed payload files SHA-256-identical, installed `--package-self-test` PASS (1.1.11.0, .NET 10.0.14). Replaces `1.1.10+c608608`.
+- NOT RUN: owner review and native apply on the installed 1.1.11. Next action: owner checks the single profile list in 1.1.11.
 
 ## First tab aligned with the page — UI-TABS-ALIGN-01, 2026-12-05
 
@@ -2464,3 +2465,4 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Remaining tasks in active phase: as before (ELEV-SESSION-01 native check, APPLY-LATENCY-01, Phase 07 owner acceptance).
 - Next smallest safe action: on request, bump to 1.1.11 and build/install for the owner.
 - Can next session proceed without clarification? Yes for a local build on request.
+- Follow-up 2026-12-06: version 1.1.11 (`1b75a31`) built and installed for the owner; details in the UI-PROFILES-02 section above.
