@@ -2,10 +2,11 @@
 
 ## One profile list — UI-PROFILES-01 / ADR-078, 2026-12-05
 
-- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`; product commit follows `b4c2835`. Phase 07 AWAITING_REVIEW.
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `100daece088eac1d41d8fcfa729359fa2b44cfed`; this documentation commit follows it. Phase 07 AWAITING_REVIEW.
 - Owner choice "Единый список": the Profile source selector is gone. Under "Saved profiles for <adapter>" one toolbar serves both stores and the list shows "On this computer" then "Project profiles · <file>". Import picks the path by file content (JSON array = local profile list with the existing preview; JSON object = project file through the existing validated open with the unsaved-changes prompt). Export and Add open a menu naming the store. No store migration, format change, or change to hotkeys, tray, apply or confirmation. [ADR-078](decisions/DECISION_LOG.md#adr-078--one-profile-list-with-shared-import-export-and-add-2026-12-05)
 - Tests last executed: Release build 0 warnings/errors; **1167 unit PASS / 0 failed/skipped** (6 new `UnifiedImportTests`); WPF `--workspace` 60, `--navigation` 24, `--navigation-followup` 8, `--apply-confirmation` 44, `--profile-switching` 28, `--profile-followup` 40, `--project-discard` 4, `--audit-fixes-ui` 20, `--visual-motion-fix` 18 captures PASS, 0 binding errors.
 - Issue (pre-existing, not fixed here): `ProjectUiSmoke --ux-after` throws "UAC-denied fixture misreported result" at `UxWalkthrough.cs:167`; the same failure occurs on unchanged `b4c2835`. Not investigated in this task.
+- Installed: `C:\Program Files\AV Network Toolkit` = `1.1.7+100daec` from `out/Install-100daec/packages` (PS 5.1 build runner, pinned Inno Setup 6.7.4); owner-approved UAC install exit 0, installed payload SHA-256-identical, installed `--package-self-test` PASS. Replaces `1.1.7+3c43b3e`.
 - NOT RUN: owner visual review; menus are popups and are checked by assertions, not by window captures.
 
 ## Sidebar hide button in the adapter header — UI-SIDEBAR-01, 2026-12-05
