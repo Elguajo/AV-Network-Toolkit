@@ -59,7 +59,7 @@
     <EventSetter Event="Drop" Handler="ProjectTab_Drop"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
      <Grid>
-      <Border x:Name="Fill" Background="Transparent" CornerRadius="8,8,0,0" Margin="0,4,0,0"/>
+      <Border x:Name="Fill" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="{DynamicResource ControlCornerRadius}" Margin="0,4,0,4"/>
       <ContentPresenter x:Name="HeaderPresenter" ContentSource="Header" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
       <Border x:Name="InsertBefore" Width="2" HorizontalAlignment="Left" Margin="-2,4,0,4" Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
       <Border x:Name="InsertAfter" Width="2" HorizontalAlignment="Right" Margin="0,4,-2,4" Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
@@ -67,13 +67,10 @@
      <ControlTemplate.Triggers>
       <Trigger Property="IsMouseOver" Value="True">
        <Setter TargetName="Fill" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
-       <Setter TargetName="Fill" Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
-       <Setter TargetName="Fill" Property="Margin" Value="0,4,0,4"/>
       </Trigger>
       <Trigger Property="IsSelected" Value="True">
        <Setter TargetName="Fill" Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
-       <Setter TargetName="Fill" Property="CornerRadius" Value="8,8,0,0"/>
-       <Setter TargetName="Fill" Property="Margin" Value="0"/>
+       <Setter TargetName="Fill" Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
        <Setter TargetName="HeaderPresenter" Property="TextElement.FontWeight" Value="SemiBold"/>
       </Trigger>
       <Trigger Property="Tag" Value="before"><Setter TargetName="InsertBefore" Property="Visibility" Value="Visible"/></Trigger>
@@ -268,9 +265,7 @@
             <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
 
-              <!-- Browser model (owner request): the selected tab joins the page below it, which holds that project's whole workspace. -->
-              <Border x:Name="ProjectPage" Grid.Row="1" Grid.RowSpan="2" Margin="12,0,12,12" CornerRadius="8"
-                      Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" IsHitTestVisible="False"/>
+              <!-- Owner review 2026-12-05: no frame around the workspace; the selected project tab is a card-style chip. -->
               <Border x:Name="ProjectBar" Padding="0" Margin="20,8,20,0" Grid.Row="0" Background="Transparent" DataContext="{Binding Project, ElementName=MainRoot}" SizeChanged="ProjectTabHost_SizeChanged">
                <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -544,7 +539,7 @@
             </Grid>
            </TabItem>
           </TabControl>
-          <Border x:Name="WorkspaceFeedback" Grid.Row="2" Style="{StaticResource FooterBar}" Margin="12,0,12,12" CornerRadius="0,0,8,8"
+          <Border x:Name="WorkspaceFeedback" Grid.Row="2" Style="{StaticResource FooterBar}"
                   DataContext="{Binding Project, ElementName=MainRoot}" Visibility="{Binding HasFeedback, Converter={StaticResource BoolToVis}}">
            <Border.Resources>
             <Style x:Key="FeedbackText" TargetType="TextBlock">
