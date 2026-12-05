@@ -150,7 +150,7 @@ internal static partial class Program
                     RenderWorkspace(output, theme, 760, 520);
                 }
                 if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
-                Console.WriteLine("PASS: workspace Light/Dark normal/minimum, source round trip, keyboard order and existing action/draft guards; 0 binding errors.");
+                Console.WriteLine("PASS: workspace Light/Dark normal/minimum, unified profile list (ADR-078), Export/Add menus, keyboard order and existing action/draft guards; 0 binding errors.");
                 return 0;
             }
             if (args.Contains("--navigation"))

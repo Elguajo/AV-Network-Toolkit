@@ -5,15 +5,7 @@
              xmlns:vm="clr-namespace:NetworkProfileManager.ViewModels">
 
   <StackPanel>
-    <WrapPanel Margin="0,12,0,0">
-      <TextBlock x:Name="ProfileSourceLabel" Text="{DynamicResource Workspace.ProfileSource}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,12,4"/>
-      <ComboBox SelectedIndex="{Binding SelectedIndex, RelativeSource={RelativeSource AncestorType=TabControl}, Mode=TwoWay}" MinWidth="154" Margin="0,0,0,4"
-                ToolTip="{DynamicResource Ux.LocalScopeHint}" AutomationProperties.Name="{DynamicResource Workspace.ProfileSource}"
-                AutomationProperties.LabeledBy="{Binding ElementName=ProfileSourceLabel}">
-        <ComboBoxItem Content="{DynamicResource Workspace.LocalSource}"/>
-        <ComboBoxItem Content="{DynamicResource Workspace.ProjectProfiles}"/>
-      </ComboBox>
-    </WrapPanel>
+    <!-- ADR-078: one list for both stores; this toolbar serves this computer and the open project. -->
     <Grid Margin="0,12,0,4" KeyboardNavigation.TabNavigation="Local">
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -27,31 +19,45 @@
           <ui:Button.Icon><ui:SymbolIcon Symbol="ShareIos20" FontSize="24"/></ui:Button.Icon>
         </ui:Button>
         <Border x:Name="ProfileActionsDivider" Width="1" Height="20" Margin="8,0,12,0" VerticalAlignment="Center" Background="{DynamicResource ProfileToolbarDividerBrush}"/>
-        <ui:Button Style="{StaticResource ProfileToolbarLink}" Margin="0,0,14,0"
+        <ui:Button x:Name="ExportButton" Style="{StaticResource ProfileToolbarLink}" Margin="0,0,14,0"
                    Content="{DynamicResource Workspace.Export}"
                    KeyboardNavigation.TabIndex="2"
-                   Command="{Binding ExportProfilesCommand}"
+                   Click="Menu_Click"
                    ToolTip="{DynamicResource Profiles.ExportTooltip}"
                    AutomationProperties.Name="{DynamicResource Profiles.ExportTooltip}">
           <ui:Button.Icon><ui:SymbolIcon Symbol="ShareIos20" FontSize="24"/></ui:Button.Icon>
+          <ui:Button.ContextMenu>
+            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+              <MenuItem x:Name="ExportLocalItem" Header="{DynamicResource Profiles.ExportLocal}" Command="{Binding ExportProfilesCommand}"/>
+              <MenuItem x:Name="ExportProjectItem" Header="{DynamicResource Profiles.ExportProject}" Click="ExportProject_Click"/>
+            </ContextMenu>
+          </ui:Button.ContextMenu>
         </ui:Button>
-        <ui:Button
+        <ui:Button x:Name="AddButton" Style="{StaticResource ProfileToolbarAdd}"
                    KeyboardNavigation.TabIndex="3"
                    Content="{DynamicResource Profiles.AddButton}"
-                   Click="AddProfile_Click">
-          <ui:Button.Style>
-            <Style TargetType="ui:Button" BasedOn="{StaticResource ProfileToolbarAdd}">
-              <Style.Triggers>
-                <DataTrigger Binding="{Binding SelectedAdapter.Profiles.Count}" Value="{x:Static vm:MainViewModel.MaxProfilesPerAdapter}">
-                  <Setter Property="IsEnabled" Value="False"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding SelectedAdapter}" Value="{x:Null}">
-                  <Setter Property="IsEnabled" Value="False"/>
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </ui:Button.Style>
+                   ToolTip="{DynamicResource Profiles.AddTooltip}"
+                   Click="Menu_Click">
           <ui:Button.Icon><ui:SymbolIcon Symbol="Add24" FontSize="24"/></ui:Button.Icon>
+          <ui:Button.ContextMenu>
+            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+              <MenuItem x:Name="AddLocalItem" Header="{DynamicResource Profiles.AddLocal}" Click="AddProfile_Click">
+                <MenuItem.Style>
+                  <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding SelectedAdapter.Profiles.Count}" Value="{x:Static vm:MainViewModel.MaxProfilesPerAdapter}">
+                        <Setter Property="IsEnabled" Value="False"/>
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding SelectedAdapter}" Value="{x:Null}">
+                        <Setter Property="IsEnabled" Value="False"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </MenuItem.Style>
+              </MenuItem>
+              <MenuItem x:Name="AddProjectItem" Header="{DynamicResource Profiles.AddProject}" Click="AddProjectProfile_Click"/>
+            </ContextMenu>
+          </ui:Button.ContextMenu>
         </ui:Button>
       </StackPanel>
       <WrapPanel Style="{StaticResource ProfileToolbarHeading}" Margin="0,0,12,0">
@@ -59,6 +65,11 @@
       </WrapPanel>
     </Grid>
     <TextBlock Text="{DynamicResource Workspace.LocalProfileHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+    <WrapPanel x:Name="LocalGroupHeader" Margin="0,0,0,8">
+      <TextBlock Text="{DynamicResource Workspace.AdapterProfiles}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,12,0"/>
+      <TextBlock Text="{DynamicResource Workspace.LocalGroupHint}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+    </WrapPanel>
 
     <!-- Empty state -->
     <Border Padding="16">
@@ -130,7 +141,7 @@
                          Icon="{ui:SymbolIcon MoreHorizontal20}"
                          ToolTip="{DynamicResource Profiles.More}"
                          AutomationProperties.Name="{DynamicResource Profiles.More}"
-                         Click="More_Click">
+                         Click="Menu_Click">
                 <ui:Button.ContextMenu>
                   <ContextMenu>
                     <MenuItem Header="{DynamicResource Profiles.ApplyAgain}" Tag="{Binding}" Click="ApplyAgain_Click"/>

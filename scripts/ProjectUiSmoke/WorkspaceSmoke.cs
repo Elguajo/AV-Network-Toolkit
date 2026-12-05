@@ -44,10 +44,15 @@ internal static partial class Program
             var window = new MainWindow(main, project, (_, device, adapter) => { requested++; target = adapter; requestedDevice = device; })
             { Width = width, Height = height };
             window.Show(); Pump();
-            var scopes = (TabControl)window.FindName("ProfileScopes");
             var localPanel = Descendants(window).OfType<ProfilePanel>().Single();
-            if (scopes.SelectedIndex != 0 || !localPanel.IsVisible || !Descendants(localPanel).OfType<ItemsControl>().Any(c => ReferenceEquals(c.ItemsSource, main.SelectedAdapter!.Profiles)))
-                throw new Exception("Compact source host did not initially display saved adapter profiles.");
+            var projectSource = Descendants(window).OfType<ProjectProfilesPanel>().Single();
+            // ADR-078: one list; both stores are visible together and there is no source selector.
+            if (window.FindName("ProfileScopes") != null || Descendants(window).OfType<ComboBox>().Any(c => localPanel.IsAncestorOf(c) || projectSource.IsAncestorOf(c))
+                || !localPanel.IsVisible || !projectSource.IsVisible
+                || !Descendants(localPanel).OfType<ItemsControl>().Any(c => ReferenceEquals(c.ItemsSource, main.SelectedAdapter!.Profiles))
+                || !Descendants(projectSource).OfType<ItemsControl>().Any(c => ReferenceEquals(c.ItemsSource, project.Profiles))
+                || localPanel.TranslatePoint(new Point(), window).Y >= projectSource.TranslatePoint(new Point(), window).Y)
+                throw new Exception("Unified profile list did not show this computer's profiles above the project's.");
             var projectBar = (FrameworkElement)window.FindName("ProjectBar");
             if (projectBar.ActualHeight > 52) throw new Exception("Compact project bar expanded beyond one row.");
             var newProject = (Wpf.Ui.Controls.Button)window.FindName("NewProject");
@@ -100,14 +105,29 @@ internal static partial class Program
             var divider = (Border)localPanel.FindName("ProfileActionsDivider");
             File.WriteAllText(Path.Combine(output, $"toolbar-metrics-{theme}-{width}.txt"),
                 $"Actions: {actions.ActualWidth}x{actions.ActualHeight}; divider {divider.ActualWidth}x{divider.ActualHeight} at {divider.TranslatePoint(new Point(), actions)}, brush {divider.Background}");
-            var source = Descendants(localPanel).OfType<ComboBox>().Single(); source.Focus(); Pump();
-            if (!source.IsKeyboardFocusWithin) throw new Exception("Profile source cannot receive keyboard focus.");
-            var addLocal = Descendants(localPanel).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Profiles.AddButton"));
-            for (var step = 0; step < 3; step++)
+            var addButton = (Wpf.Ui.Controls.Button)localPanel.FindName("AddButton");
+            var export = (Wpf.Ui.Controls.Button)localPanel.FindName("ExportButton");
+            import.Focus(); Pump();
+            if (!import.IsKeyboardFocusWithin) throw new Exception("Import cannot receive keyboard focus.");
+            for (var step = 0; step < 2; step++)
             {
                 ((UIElement)System.Windows.Input.Keyboard.FocusedElement).MoveFocus(new(System.Windows.Input.FocusNavigationDirection.Next)); Pump();
             }
-            if (!addLocal.IsKeyboardFocusWithin) throw new Exception("Source → Import → Export → Add keyboard order was lost.");
+            if (!addButton.IsKeyboardFocusWithin) throw new Exception("Import → Export → Add keyboard order was lost.");
+            // Export and Add ask which store; both menus keep the existing commands.
+            export.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
+            var exportLocal = (MenuItem)localPanel.FindName("ExportLocalItem");
+            if (!export.ContextMenu!.IsOpen || !ReferenceEquals(exportLocal.Command, main.ExportProfilesCommand) || !exportLocal.IsEnabled
+                || ((MenuItem)localPanel.FindName("ExportProjectItem")).Header?.ToString() != Loc.Get("Profiles.ExportProject"))
+                throw new Exception("Export menu lost the local export or the project file choice.");
+            Capture(window, Path.Combine(output, $"toolbar-export-menu-{theme}-{width}.png"));
+            export.ContextMenu.IsOpen = false; Pump();
+            addButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
+            var addLocal = (MenuItem)localPanel.FindName("AddLocalItem");
+            var addProjectItem = (MenuItem)localPanel.FindName("AddProjectItem");
+            if (!addButton.ContextMenu!.IsOpen || !addLocal.IsEnabled || !addProjectItem.IsEnabled)
+                throw new Exception("Add menu did not offer both destinations.");
+            Capture(window, Path.Combine(output, $"toolbar-add-menu-{theme}-{width}.png"));
             Capture(window, Path.Combine(output, $"toolbar-focus-{theme}-{width}.png"));
             // ADR-073: twenty local slots. Five profiles must still allow Add.
             var limitProfiles = Enumerable.Range(0, MainViewModel.MaxProfilesPerAdapter - main.SelectedAdapter!.Profiles.Count)
@@ -116,15 +136,15 @@ internal static partial class Program
             if (!addLocal.IsEnabled) throw new Exception("Styled Add still stops at five profiles.");
             foreach (var extra in limitProfiles.Skip(1)) main.SelectedAdapter.Profiles.Add(extra);
             Pump();
-            if (addLocal.IsEnabled) throw new Exception("Styled Add ignored the twenty-slot limit.");
+            if (addLocal.IsEnabled || !addProjectItem.IsEnabled || !addButton.IsEnabled)
+                throw new Exception("Twenty local slots must disable only Add → On this computer.");
             CaptureToolbar(actions, window, Path.Combine(output, $"toolbar-disabled-{theme}-{width}.png"));
             foreach (var extra in limitProfiles) main.SelectedAdapter.Profiles.Remove(extra);
             Pump();
             if (!addLocal.IsEnabled) throw new Exception("Styled Add did not re-enable after removing the slot fixtures.");
-            source.SelectedIndex = 1; Pump();
-            if (scopes.SelectedIndex != 1 || project.Profiles.Count != 4 || main.SelectedAdapter!.Profiles.Count != 4)
-                throw new Exception("Source selector failed or moved profiles between stores.");
-            var projectSource = Descendants(window).OfType<ProjectProfilesPanel>().Single();
+            addButton.ContextMenu.IsOpen = false; Pump();
+            if (project.Profiles.Count != 4 || main.SelectedAdapter!.Profiles.Count != 4)
+                throw new Exception("Unified list moved profiles between stores.");
             var selectedProject = Descendants(projectSource).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Profiles.Selected"));
             if (selectedProject.IsEnabled) throw new Exception("Project Selected is an executable Apply action.");
             project.SelectedProfile = project.Profiles[1]; Pump();
@@ -134,9 +154,6 @@ internal static partial class Program
             ((MenuItem)currentMenu.ContextMenu!.Items[0]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); currentMenu.ContextMenu.IsOpen = false; Pump();
             if (requested != 1 || target != id) throw new Exception("Current profile's explicit reapply was lost.");
             requested = 0; target = null; requestedDevice = null;
-            var sourceBack = Descendants(projectSource).OfType<ComboBox>().Single(); sourceBack.SelectedIndex = 0; Pump();
-            if (scopes.SelectedIndex != 0 || !localPanel.IsVisible) throw new Exception("Source selector could not return to adapter profiles.");
-            source.SelectedIndex = 1; Pump();
             if (width < 1000) Descendants(window).OfType<ProjectProfilesPanel>().Single().BringIntoView();
             Pump();
             Capture(window, Path.Combine(output, $"workspace-project-{theme}-{width}.png"));
@@ -187,7 +204,7 @@ internal static partial class Program
             if (browser.Opened != 0) throw new Exception("Declined Open launched a browser.");
             dialogs.Open = true; project.OpenDeviceCommand.Execute(null);
             if (browser.Opened != 1) throw new Exception("Explicit Open did not use the fake browser.");
-            tabs.SelectedIndex = 0; scopes.SelectedIndex = 0; Pump();
+            tabs.SelectedIndex = 0; Pump();
             var manual = Descendants(window).OfType<Expander>().First(); manual.IsExpanded = true; Pump();
             Capture(window, Path.Combine(output, $"workspace-manual-{theme}-{width}.png"));
             // Modal fields are detached. Validation failure and Cancel retain the old record.
@@ -233,7 +250,6 @@ internal static partial class Program
             var retainedBrowserOpens = browser.Opened;
             var retainedAdapter = main.SelectedAdapter;
             var retainedLocalProfiles = retainedAdapter!.Profiles.ToArray();
-            var retainedScope = scopes.SelectedIndex;
             var invokeNew = (System.Windows.Automation.Provider.IInvokeProvider)new System.Windows.Automation.Peers.ButtonAutomationPeer(newProject)
                 .GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke);
             dialogs.Discard = false; prompts = dialogs.DiscardPrompts;
@@ -246,8 +262,8 @@ internal static partial class Program
             if (project.Profiles.Count != 0 || project.Devices.Count != 0 || !project.HasUnsavedChanges
                 || project.ProjectName != Loc.Get("Project.NewName") || project.FileName != Loc.Get("Project.Unsaved")
                 || !ReferenceEquals(main.SelectedAdapter, retainedAdapter) || !retainedAdapter.Profiles.SequenceEqual(retainedLocalProfiles)
-                || scopes.SelectedIndex != retainedScope || requested != retainedRequests || browser.Opened != retainedBrowserOpens)
-                throw new Exception($"Toolbar New project mismatch: profiles={project.Profiles.Count}, devices={project.Devices.Count}, dirty={project.HasUnsavedChanges}, name={project.ProjectName}, file={project.FileName}, adapter={ReferenceEquals(main.SelectedAdapter, retainedAdapter)}, local={retainedAdapter.Profiles.SequenceEqual(retainedLocalProfiles)}, scope={scopes.SelectedIndex}/{retainedScope}, requests={requested}/{retainedRequests}, browser={browser.Opened}.");
+                || requested != retainedRequests || browser.Opened != retainedBrowserOpens)
+                throw new Exception($"Toolbar New project mismatch: profiles={project.Profiles.Count}, devices={project.Devices.Count}, dirty={project.HasUnsavedChanges}, name={project.ProjectName}, file={project.FileName}, adapter={ReferenceEquals(main.SelectedAdapter, retainedAdapter)}, local={retainedAdapter.Profiles.SequenceEqual(retainedLocalProfiles)}, requests={requested}/{retainedRequests}, browser={browser.Opened}.");
             CaptureToolbar(projectBar, window, Path.Combine(output, $"project-bar-new-{theme}-{width}.png"));
             window.Close(); Pump();
         }

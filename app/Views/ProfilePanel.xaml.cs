@@ -22,13 +22,25 @@ namespace NetworkProfileManager.Views
             dialog.ShowDialog();
         }
 
-        // The "…" button opens its menu on a normal click, under the button.
-        private void More_Click(object sender, RoutedEventArgs e)
+        // Add, Export and each row's "…" open their menu on a normal click, under the button.
+        // ADR-078: Add and Export ask which store; the project half belongs to the main window's project.
+        private void Menu_Click(object sender, RoutedEventArgs e)
         {
             if (!(sender is FrameworkElement fe) || fe.ContextMenu == null) return;
             fe.ContextMenu.PlacementTarget = fe;
             fe.ContextMenu.Placement = PlacementMode.Bottom;
             fe.ContextMenu.IsOpen = true;
+        }
+
+        private void AddProjectProfile_Click(object sender, RoutedEventArgs e)
+        {
+            if (Window.GetWindow(this) is MainWindow window) window.AddProjectProfile();
+        }
+
+        private void ExportProject_Click(object sender, RoutedEventArgs e)
+        {
+            if (Window.GetWindow(this) is MainWindow window && window.Project.SaveAsCommand.CanExecute(null))
+                window.Project.SaveAsCommand.Execute(null);
         }
 
         private void EditProfile_Click(object sender, RoutedEventArgs e)

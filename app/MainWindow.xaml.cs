@@ -45,9 +45,12 @@ namespace NetworkProfileManager
         {
             var window = ProjectApplyWindow.Create(null, null); window.Owner = this; window.ShowDialog();
         }
-        private void ProjectOpened_Click(object sender, RoutedEventArgs e)
+        private void ProjectOpened_Click(object sender, RoutedEventArgs e) => WorkspaceTabs.SelectedIndex = 0;
+        // Shared profile toolbar (ADR-078): "Add → In the project" opens the project profile editor.
+        internal void AddProjectProfile()
         {
-            WorkspaceTabs.SelectedIndex = 0; ProfileScopes.SelectedIndex = 1;
+            WorkspaceTabs.SelectedIndex = 0;
+            ProjectProfiles.AddProfile();
         }
         private bool _compactProjectActions;
         private void ProjectBar_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -285,6 +288,12 @@ namespace NetworkProfileManager
             vm.ConfirmImportHandler = (detail, canAdd) => ConfirmDraftAsync(Loc.Get("Uxs.ImportTitle"), detail,
                 canAdd ? Loc.Get("Uxs.ImportAdd") : "");
             vm.ApplyConfirmHandler = ConfirmApplyAsync;
+            // A project file picked through Import opens through the project's validated path.
+            vm.ImportProjectHandler = path =>
+            {
+                if (Project.OpenRecentCommand.CanExecute(path)) Project.OpenRecentCommand.Execute(path);
+                WorkspaceTabs.SelectedIndex = 0;
+            };
 
             vm.PropertyChanged += (s, args) =>
             {

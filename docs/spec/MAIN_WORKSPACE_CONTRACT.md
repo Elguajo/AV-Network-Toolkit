@@ -18,6 +18,8 @@ Modal X/Cancel protects dirty input; common name/IPv4/subnet/gateway/DNS errors 
 
 ## Current compact placement — ADR-030, 2026-11-01
 
+UI-PROFILES-01 / ADR-078, 2026-12-05: the source selector below is replaced by one list showing local and project profiles together under one Import/Export/Add toolbar. Import treats a JSON array as a local profile list (existing preview) and a JSON object as a project file (existing project open); Export and Add ask which store. Stores, formats and apply paths are unchanged.
+
 UI-SOURCE-01 placement correction, 2026-11-01: the owner found the isolated This computer control awkward beside the heading. Move the same selector to a separate Profile source row above the saved-profile heading/actions in both scopes, with a visible associated label. This supersedes only the beside-heading position described below; storage, source selection and action semantics stay unchanged. [Verification](../testing/PROFILE_SOURCE_REVIEW.md).
 
 The owner's later target crop supersedes the two-visible-row placement above. Keep Network profiles / Device interfaces as the single main tab row and select This computer / Project profiles with a named ComboBox beside the saved-profile heading. Underlying collections/selection/apply are unchanged. Project identity/basename/dirty marker and Open/Save use one compact bar; Save as/Manage remain in its overflow menu. List actions sit at right with primary Add, and legacy Import/Export only for the local store. [Real renders and safe verification](../testing/COMPACT_WORKSPACE_REVIEW.md). No full task/phase/native acceptance or JSON-blocker resolution is implied.

@@ -12,11 +12,9 @@ public partial class ProjectProfilesPanel : UserControl
     public static readonly DependencyProperty TargetLabelProperty = DependencyProperty.Register(
         nameof(TargetLabel), typeof(string), typeof(ProjectProfilesPanel), new PropertyMetadata("Apply"));
     public string TargetLabel { get => (string)GetValue(TargetLabelProperty); set => SetValue(TargetLabelProperty, value); }
-    public static readonly DependencyProperty TargetNameProperty = DependencyProperty.Register(
-        nameof(TargetName), typeof(string), typeof(ProjectProfilesPanel), new PropertyMetadata(""));
-    public string TargetName { get => (string)GetValue(TargetNameProperty); set => SetValue(TargetNameProperty, value); }
     public event Action<ProjectProfile>? ApplyRequested;
-    private void Add_Click(object sender, RoutedEventArgs e) => Edit(null);
+    /// <summary>Opens the project profile editor for a new profile (shared toolbar, ADR-078).</summary>
+    public void AddProfile() => Edit(null);
     private void More_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement button || button.ContextMenu == null) return;

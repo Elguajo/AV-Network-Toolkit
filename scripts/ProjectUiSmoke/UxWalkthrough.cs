@@ -33,7 +33,7 @@ internal static partial class Program
             });
             var window = new MainWindow(main, project, (_, _, _) => { }) { Width = 1200, Height = 850 };
             window.Show(); Pump();
-            var scopes = (TabControl)window.FindName("ProfileScopes"); scopes.SelectedIndex = 1; Pump();
+            ((FrameworkElement)window.FindName("ProjectProfiles")).BringIntoView(); Pump();
             Capture(window, Path.Combine(output, "main-project.png"));
             if (!before)
             {
@@ -145,9 +145,9 @@ internal static partial class Program
             }
             catch (Exception ex) { failure = ex; dialogs.Discard = true; dialog.Close(); dialogs.Discard = false; }
         }));
-        var panel = (ProjectProfilesPanel)window.FindName("ProjectProfiles");
-        var add = Descendants(panel).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Profiles.AddButton"));
-        add.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
+        // ADR-078: the shared toolbar's Add → In the project opens the project editor.
+        var addProject = (MenuItem)Descendants(window).OfType<ProfilePanel>().Single().FindName("AddProjectItem");
+        addProject.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Pump();
         if (failure != null) throw new Exception("Actual Add/Keep dialog failed.", failure);
         if (!kept || project.Profiles.Count != count + 1 || !project.HasUnsavedChanges || project.FileFeedback.Length == 0)
             throw new Exception("Actual Add/Keep did not retain a detached profile as an unsaved project change.");

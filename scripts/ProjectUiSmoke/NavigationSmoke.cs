@@ -55,7 +55,6 @@ internal static partial class Program
                 var list = Descendants(sidebar).OfType<ListBox>().Single();
                 var listScroll = Descendants(list).OfType<ScrollViewer>().First();
                 var tabs = (TabControl)window.FindName("WorkspaceTabs");
-                var scopes = (TabControl)window.FindName("ProfileScopes");
                 // Hide lives in the sidebar header; the rail's Adapters button brings the sidebar back.
                 void Hide() => ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(hide)!.GetPattern(PatternInterface.Invoke)).Invoke();
                 void Show() => location.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
@@ -106,7 +105,7 @@ internal static partial class Program
                 if (Math.Abs(sidebar.ActualWidth - preferred) > 1) throw new Exception("Escape did not cancel sidebar resize.");
                 Capture(window, Path.Combine(output, $"navigation-wide-{theme}.png"));
 
-                scopes.SelectedIndex = 1; tabs.SelectedIndex = 1;
+                tabs.SelectedIndex = 1;
                 project.DeviceEditor.Name = "Unstored device draft";
                 listScroll.ScrollToVerticalOffset(8); Pump();
                 var offset = listScroll.VerticalOffset;
@@ -123,7 +122,7 @@ internal static partial class Program
                 if (location.ToolTip as string != Loc.Get("Adapters.Header")) throw new Exception("Rail hint did not return after showing the sidebar.");
                 if (Math.Abs(sidebar.ActualWidth - before) > 1 || Math.Abs(listScroll.VerticalOffset - offset) > 0.1
                     || !ReferenceEquals(main.SelectedAdapter, selected) || selected.EditIp != "192.0.2.42" || reads != 1
-                    || tabs.SelectedIndex != 1 || scopes.SelectedIndex != 1 || project.DeviceEditor.Name != "Unstored device draft")
+                    || tabs.SelectedIndex != 1 || project.DeviceEditor.Name != "Unstored device draft")
                     throw new Exception("Hide/show lost width, scroll, target, draft or workspace context.");
 
                 // The registered shortcut and mouse toggle share the same DP/binding path.
@@ -170,7 +169,7 @@ internal static partial class Program
                 Capture(window, Path.Combine(output, $"navigation-empty-{theme}.png"));
                 location.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
                 if (main.SelectedAdapter != null || reads != 1) throw new Exception("Revealing navigation silently chose/refreshed an adapter.");
-                main.SelectedAdapter = selected; tabs.SelectedIndex = 0; scopes.SelectedIndex = 0;
+                main.SelectedAdapter = selected; tabs.SelectedIndex = 0;
 
                 // Layout scaling does not alter the desktop DPI setting. Native mixed-DPI remains manual.
                 foreach (var scale in new[] { 1.5, 2.0 })

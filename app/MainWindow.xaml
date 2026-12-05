@@ -292,17 +292,12 @@
                   </WrapPanel>
                  </StackPanel>
                  <StackPanel Style="{StaticResource SelectedAdapterSection}">
-                 <TabControl x:Name="ProfileScopes" SelectedIndex="0" AutomationProperties.Name="{DynamicResource Workspace.ProfileSource}">
-                  <TabControl.Template><ControlTemplate TargetType="TabControl">
-                   <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
-                  </ControlTemplate></TabControl.Template>
-                  <TabItem Header="{DynamicResource Workspace.AdapterProfiles}"><views:ProfilePanel/></TabItem>
-                  <TabItem Header="{DynamicResource Workspace.ProjectProfiles}">
-                   <views:ProjectProfilesPanel x:Name="ProjectProfiles" DataContext="{Binding Project, ElementName=MainRoot}"
-                     TargetName="{Binding DataContext.SelectedAdapter.Name, ElementName=MainRoot}"
-                     TargetLabel="{Binding DataContext.ApplyTargetLabel, ElementName=MainRoot}"/>
-                  </TabItem>
-                 </TabControl>
+                 <!-- ADR-078: one profile list; local profiles first, then the open project's. -->
+                 <StackPanel x:Name="ProfileList">
+                  <views:ProfilePanel/>
+                  <views:ProjectProfilesPanel x:Name="ProjectProfiles" DataContext="{Binding Project, ElementName=MainRoot}"
+                    TargetLabel="{Binding DataContext.ApplyTargetLabel, ElementName=MainRoot}"/>
+                 </StackPanel>
                  <TextBlock Text="{DynamicResource Workspace.ApplyHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,12,0,8"/>
                  <Expander Header="{DynamicResource Workspace.Manual}" Margin="0,8,0,0" Expanded="ToolExpanded">
                   <Border Style="{StaticResource Card}" Margin="0,8,0,0">

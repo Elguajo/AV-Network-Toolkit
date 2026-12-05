@@ -62,6 +62,8 @@ namespace NetworkProfileManager.ViewModels
         /// </summary>
         public Func<string, string, Task<bool>>? ConfirmHandler { get; set; }
         internal Func<string, bool, Task<bool>>? ConfirmImportHandler { get; set; }
+        /// <summary>Opens a project file chosen through the shared Import (ADR-078).</summary>
+        internal Action<string>? ImportProjectHandler { get; set; }
         internal Func<ApplyConfirmation, Task<bool>>? ApplyConfirmHandler { get; set; }
 
         public const int MaxProfilesPerAdapter = 20;
@@ -425,10 +427,27 @@ namespace NetworkProfileManager.ViewModels
                 Filter     = Helpers.Loc.Get("Profiles.JsonFilter", "JSON dosyası|*.json")
             };
             if (dlg.ShowDialog() != true) return;
+            await ImportProfilesFromFileAsync(dlg.FileName);
+        }
 
+        /// <summary>
+        /// Shared Import (ADR-078): a JSON array is a local profile list and goes through the
+        /// preview below; a JSON object is a project file, handed to the project's own validated
+        /// open path. Neither changes network settings.
+        /// </summary>
+        internal async Task ImportProfilesFromFileAsync(string path)
+        {
+            var adapter = SelectedAdapter;
+            if (adapter == null) return;
             try
             {
-                var json = System.IO.File.ReadAllText(dlg.FileName);
+                var json = System.IO.File.ReadAllText(path);
+                if (Newtonsoft.Json.Linq.JToken.Parse(json).Type == Newtonsoft.Json.Linq.JTokenType.Object)
+                {
+                    if (ImportProjectHandler == null) NotificationService.Error(Loc.Get("Uxs.ImportReadFailed"));
+                    else ImportProjectHandler(path);
+                    return;
+                }
                 var incoming = Newtonsoft.Json.JsonConvert.DeserializeObject<List<IpProfile>>(json);
                 if (incoming == null || incoming.Count == 0)
                 {
