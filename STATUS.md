@@ -1,5 +1,14 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Project tab follow-ups — UI-PROJECT-TABS-02 / ADR-080, 2026-12-05
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `9e8581a` (pushed), version bump `1a45b8c` (1.1.9, local owner build, not published). Phase 07 AWAITING_REVIEW.
+- Done: 2 s debounced session save; Ctrl+Shift+T reopens Don't-save closes; notice bar; double-click/drop/rename; narrow-tab ×; window title; "Keep device passwords in drafts" setting (on by default). [ADR-080](decisions/DECISION_LOG.md)
+- Tests last executed: Release build 0 warnings/errors; 1196 unit PASS; 14 ProjectUiSmoke modes PASS, 0 binding errors (see TASKS UI-PROJECT-TABS-02). GitHub Actions `build` run 47504986666 dispatched on `9e8581a` (push events do not start runs in this repository); result UNVERIFIED at the time of writing.
+- Installed: `C:\Program Files\AV Network Toolkit` = `1.1.9+1a45b8c` from `out/Install-1a45b8c/packages`; owner-approved UAC install exit 0, 8 payload files SHA-256-identical, installed `--package-self-test` PASS (1.1.9.0).
+- NOT RUN: manual owner check (real mouse drag/hover, double-click on empty bar, Explorer drop, 125–150 % DPI, real Windows logoff restore), Narrator.
+- Next action: confirm CI run 47504986666; owner manual check of the installed 1.1.9.
+
 ## Browser-style project tabs — UI-PROJECT-TABS-01 / ADR-079, 2026-12-05
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `0908d4a30ac90b880296e585355c4a5d5bad268a`; this documentation commit follows it. Phase 07 AWAITING_REVIEW.
