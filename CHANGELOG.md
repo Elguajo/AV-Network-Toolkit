@@ -6,6 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.9] — 2026-12-05 (local owner build, not published)
+
+### Added
+- Ctrl+Shift+T also brings back a project closed with Don't save, with its changes (this run only).
+- Restore and reopen messages in their own dismissible bar above the project.
+- Double-click the empty tab bar for a new project; drop project files from Explorer to open them in tabs.
+- Rename a project in its tab (double-click, F2 or the tab menu).
+- The window title names the active project.
+- Settings: "Keep device passwords in drafts" (on by default).
+
+### Changed
+- Open projects are remembered 2 s after a change instead of every 20 s.
+- Narrow tabs show the close button only on the active tab.
+- The darker frame around the project tabs and page is gone (1.1.8 review).
+
 ## [1.1.8] — 2026-12-05 (local owner build, not published)
 
 Owner rule from 2026-12-05: every build taken out for installation raises the version. Changes since the published 1.1.7 (`23f2d3a`):
