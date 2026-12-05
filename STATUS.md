@@ -6,7 +6,8 @@
 - Owner: "много мелького текста". Helper captions on the profiles and device pages are removed or moved into tooltips; "Ctrl+1–5" stays visible when local profiles exist; shorter empty states. No behavior change.
 - Tests last executed: Release build 0 warnings/errors; **1196 unit PASS / 0 failed/skipped**; ProjectUiSmoke `--workspace`, `--profile-switching`, `--profile-followup`, `--device-passwords`, `--navigation`, `--project-tabs`, `--apply-confirmation`, `--ux-after`, `--audit-fixes-ui`, `--visual-motion-fix` PASS, 0 binding errors (`--navigation` 200 % Light simulation NOT RUN: host window cap, as before).
 - Build tools: the cached SDK in `%LOCALAPPDATA%\Temp\av-toolkit-validation-sdk-10.0.403` was partly cleaned out. Owner approved: `D:\DEV\dotnet` (SDK 10.0.402) moved to `D:\DEV\TOOLS\dotnet`, and SDK 10.0.403 (official zip, SHA-512 matched releases.json) extracted beside it. Use `D:\DEV\TOOLS\dotnet\dotnet.exe` with `DOTNET_ROOT=D:\DEV\TOOLS\dotnet`.
-- Not installed; installed app is still `1.1.9+1a45b8c`. NOT RUN: owner visual review. Next action: owner review; build and install 1.1.10 on request (version bump first).
+- Installed at the owner's request: `c608608` bumps to **1.1.10** (CHANGELOG entry; local owner build, not published). `C:\Program Files\AV Network Toolkit` = `1.1.10+c608608` from `out/Install-c608608/packages` (PS 5.1 build runner recreated from `scripts/build_packages.ps1`, pinned Inno Setup 6.7.4, SDK `D:\DEV\TOOLS\dotnet`); payload self-test PASS; owner-approved UAC install exit 0, all 8 installed payload files SHA-256-identical, installed `--package-self-test` PASS (1.1.10.0). Replaces `1.1.9+1a45b8c`.
+- NOT RUN: owner visual review on the installed app. Next action: owner checks the shorter text in 1.1.10.
 
 ## Project tab follow-ups — UI-PROJECT-TABS-02 / ADR-080, 2026-12-05
 
@@ -2432,3 +2433,4 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Remaining tasks in active phase: as before (ELEV-SESSION-01 native check, APPLY-LATENCY-01, Phase 07 owner acceptance).
 - Next smallest safe action: on request, bump to 1.1.10 and build/install for the owner.
 - Can next session proceed without clarification? Yes for a local build on request.
+- Follow-up 2026-12-05: version 1.1.10 (`c608608`) built and installed for the owner; details in the UI-TEXT-01 section above.
