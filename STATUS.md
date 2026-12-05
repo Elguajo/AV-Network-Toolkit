@@ -1,5 +1,12 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## First tab aligned with the page — UI-TABS-ALIGN-01, 2026-12-05
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `c1d52fb` (not pushed); this documentation commit follows it. Phase 07 AWAITING_REVIEW.
+- Owner screenshot: the first project tab was offset from the page edge. Bar inset now matches the page (12); page top-left corner is square while the first tab is selected and not scrolled. Also fixed tab-width fit at fractional scaling (1 DIP per tab reserved for layout rounding).
+- Tests last executed: Release build 0 warnings/errors; **1196 unit PASS**; ProjectUiSmoke (EXE) `--project-tabs` (new alignment assertions), `--workspace`, `--navigation`, `--navigation-followup`, `--visual-motion-fix`, `--theme-palettes`, `--apply-confirmation`, `--profile-switching`, `--device-passwords`, `--ux-after`, `--audit-fixes-ui` PASS, 0 binding errors.
+- Not installed: installed app is `1.1.10+c608608` (without this fix). NOT RUN: owner check on the installed app. Next action: install 1.1.11 on request (version bump first).
+
 ## Less helper text — UI-TEXT-01, 2026-12-05
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `d4413fd` (not pushed); this documentation commit follows it. Phase 07 AWAITING_REVIEW.

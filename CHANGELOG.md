@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The first project tab now lines up with the page edge.
+- Ten tabs no longer overflow into the all-tabs list at 125–150 % display scaling.
+
 ## [1.1.10] — 2026-12-05 (local owner build, not published)
 
 ### Changed

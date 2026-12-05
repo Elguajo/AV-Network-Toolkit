@@ -1,5 +1,9 @@
 # Traceable task backlog
 
+## Tab alignment — 2026-12-05
+
+- [x] **UI-TABS-ALIGN-01** — Owner screenshot: the first project tab started 8 px right of the page edge (bar margin 20, page 12). **AC:** first tab flush with the page; page top-left corner square only while the first tab is selected and the strip is not scrolled; ten tabs still fit at normal width. **State:** VERIFIED_LOCAL at `c1d52fb`. Also fixed: tab-width fit ignored layout rounding, so at 130 % scaling ten tabs overflowed by ~4 DIP once the bar widened; 1 DIP per tab is now reserved. New `--project-tabs` assertions: tab/page left edges equal, corner 0 for the first tab and 8 for a later one. Release build 0/0; 1196 unit PASS; ProjectUiSmoke `--project-tabs`, `--workspace`, `--navigation`, `--navigation-followup`, `--visual-motion-fix`, `--theme-palettes`, `--apply-confirmation`, `--profile-switching`, `--device-passwords`, `--ux-after`, `--audit-fixes-ui` PASS, 0 binding errors. NOT RUN: owner check on the installed app (not installed).
+
 ## Less helper text — 2026-12-05
 
 - [x] **UI-TEXT-01** — Owner: "много мелького текста". Remove or move into tooltips the helper captions on the profiles and device pages (adapter link line, profile-list intro, group hints, apply hint, device Open/Edit/Copy hints, long empty states, static-fields hint). **AC:** no behavior change; full wording still available as tooltips; existing WPF modes PASS. **State:** VERIFIED_LOCAL at `d4413fd`. Release build 0 warnings/errors; 1196 unit PASS; ProjectUiSmoke `--workspace`, `--profile-switching`, `--profile-followup`, `--device-passwords`, `--navigation`, `--project-tabs`, `--apply-confirmation`, `--ux-after`, `--audit-fixes-ui`, `--visual-motion-fix` PASS, 0 binding errors. NOT RUN: owner visual review on the installed app.
