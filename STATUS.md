@@ -1,5 +1,14 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Faster local profile checks — APPLY-LATENCY-01 / ADR-075, 2026-12-05
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `c2760d0e75ca4cada70ed0d66917d55ae97e7ac5`; this outcome-only documentation commit follows it. Phase 07 AWAITING_REVIEW. APPLY-LATENCY-01 remains open.
+- Completed locally: reusable read-only IPv4 observation process (separate for the app and each one-shot elevated worker, fresh query per check); an ordinary saved-profile activation (button, Ctrl+1…5, tray) that exactly matches a fresh classified read returns without UAC, write or history entry. Force reapply and all real changes keep confirmation. Warm preparation on the disconnected Ethernet: 214.6 ms median / p95 246.5 ms (was 4334 ms median before confirmation). [Results](docs/testing/PROFILE_APPLY_LATENCY_RU.md)
+- Tests last executed (re-run independently on `c2760d0`): Release solution build 0 warnings/errors; **1153 unit PASS / 0 failed/skipped**; `validate_apply_observation.ps1` 23 fixtures PASS; ProjectUiSmoke `--apply-confirmation`, `--profile-switching`, `--workspace` PASS, 0 binding errors; `validate_plan.py` PASS (1323 links). Timing figures come from the implementation session and were not re-measured.
+- Local review build: `out/FastProfiles-c2760d0/portable/NetworkProfileManager.exe` (self-contained win-x64, needs adjacent files); `--package-self-test` PASS: 1.1.7+c2760d0, .NET 10.0.14, Preview, WPF/JSON OK, no update key. Not installed; installed app is still `1.1.7+fb6b3b2`.
+- Proposal only: [optional Ethernet profile service](docs/spec/ETHERNET_PROFILE_SERVICE_PROPOSAL.md), awaiting a separate owner decision on delegation; no service code.
+- NOT RUN: native IP change on this build, UAC, connected equipment, end-to-end click-to-ready-address timing. Next action: owner reviews the local build and decides on the service proposal; end-to-end timing needs an authorized isolated NIC.
+
 ## Profile switching latency research — APPLY-LATENCY-01, 2026-12-04
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, examined HEAD `fdf6f79e11158cb0df32f0d662b9ef2c0e7b384f`. Phase 07 AWAITING_REVIEW. APPLY-LATENCY-01 remains open.
@@ -2320,3 +2329,18 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Last checks used the embedded read-only scripts via Windows PowerShell and temporary Python timing harnesses. Five baseline pairs, 11 matching on-demand full snapshots and 100 matching native identities. Unit, WPF, UAC and live-network tests NOT RUN. Previous product regression results are recorded under 2026-11-21.
 - Documentation validation: system Python lacked jsonschema. With the repository's pinned dependencies, `uv run --no-project --with-requirements scripts/requirements-validation.txt python scripts/validate_plan.py` passed (9 phases, 49 stable tasks, 1298 links).
 - Risk: a cold reader still took 2794 ms to return its first snapshot. Timing on connected equipment, other configurations and the complete write path requires separate verification. Pending owner review of proposed changes; APPLY-LATENCY-01 and phase acceptance remain open. Next safe step is implementation and offline parity testing once requested.
+
+## Session handoff — 2026-12-05, APPLY-LATENCY-01 implementation outcome
+
+- Date and environment: 2026-12-05, owner's Windows 11 Pro 10.0.26300 laptop, private .NET SDK 10.0.403, uv-cached validation dependencies (offline).
+- Fork URL / branch / HEAD SHA: https://github.com/Elguajo/AV-Network-Toolkit / main / product `c2760d0e75ca4cada70ed0d66917d55ae97e7ac5`; this documentation commit follows it.
+- Current phase and task IDs: PHASE_07_AWAITING_REVIEW; APPLY-LATENCY-01 implemented locally, still open; APPLY-MIXED-01, PRESET-COPY-01, UX-REVIEW-02 open.
+- What was actually completed: `c2760d0` (previous session) reuses read-only observation and skips verified matching local profiles; this session finished its outcome records — ADR-075, TASKS evidence, measured results in `docs/testing/PROFILE_APPLY_LATENCY_RU.md`, service proposal `docs/spec/ETHERNET_PROFILE_SERVICE_PROPOSAL.md`, this status.
+- Files changed: STATUS.md, TASKS.md, decisions/DECISION_LOG.md, docs/testing/PROFILE_APPLY_LATENCY_RU.md, docs/spec/ETHERNET_PROFILE_SERVICE_PROPOSAL.md (new). No product code.
+- Test commands and results: `dotnet build AVNetworkToolkit.sln -c Release --no-restore` PASS 0/0; `dotnet test test/NetworkProfileManager.Tests.csproj -c Release --no-restore --no-build` 1153 PASS / 0 failed / 0 skipped; `scripts/validate_apply_observation.ps1` PASS (23 fixtures); `ProjectUiSmoke.exe --apply-confirmation` PASS 44, `--profile-switching` PASS 28, `--workspace` PASS 52, 0 binding errors; `uv run --offline --no-project --with-requirements scripts/requirements-validation.txt python -B scripts/validate_plan.py` PASS (1323 links); `git diff --check` PASS. Latency figures not re-measured this session.
+- Live-network tests: NOT RUN / not authorized for this session.
+- Known bugs, risk and workarounds: end-to-end switching time and behavior on connected equipment UNVERIFIED; first cold read still ~2.1 s; global `dotnet` on PATH has no SDK and system Python lacks jsonschema.
+- Decisions requiring user approval: owner review of ADR-075; separate decision on the optional service proposal (keep UAC vs. installer-enabled delegation).
+- Remaining tasks in active phase: APPLY-LATENCY-01 end-to-end acceptance; Phase 07 owner acceptance.
+- Next smallest safe action: owner exits the tray instance, runs `out/FastProfiles-c2760d0/portable/NetworkProfileManager.exe` and reviews the service proposal; end-to-end timing only on an authorized isolated NIC.
+- Can next session proceed without clarification? No for live timing or the service; yes for building a local review package if the owner asks.
