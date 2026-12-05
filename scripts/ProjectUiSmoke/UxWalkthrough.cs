@@ -164,7 +164,8 @@ internal static partial class Program
         InvokeUxButton(review); InvokeUxButton(confirm);
         if (fixture.Executed != 0) throw new Exception("Declined final confirmation ran a fake worker.");
         fixture.Consent = true; fixture.ElevationDenied = true; InvokeUxButton(confirm);
-        if (!vm.Status.Contains("Administrator consent was declined") || fixture.Opened != 0) throw new Exception("UAC-denied fixture misreported result.");
+        // Pre-mutation refusal wording since bd6c2f3 (ApplyOutcomeText: UacDenied → Apply.Refused.Elevation).
+        if (!vm.Status.Contains(Loc.Get("Apply.Refused.Elevation")) || fixture.Opened != 0) throw new Exception($"UAC-denied fixture misreported result: status=\"{vm.Status}\", executed={fixture.Executed}, opened={fixture.Opened}.");
         AssertWorkspaceBounds(window, (FrameworkElement)window.FindName("ApplyFeedback")); AssertWorkspaceBounds(window, confirm);
         Capture(window, Path.Combine(output, "apply-uac-denied.png"));
         fixture.ElevationDenied = false; fixture.Fail = true;
