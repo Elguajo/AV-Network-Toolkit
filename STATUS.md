@@ -1,5 +1,13 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## One elevated worker per session — ELEV-SESSION-01 / ADR-077, 2026-12-05
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `eaebba099b63aa1ef3194830b1113a769052b7e8`; this documentation commit follows it. Phase 07 AWAITING_REVIEW.
+- Owner chose a session-lived elevated worker instead of running the whole app as administrator; the optional service (ADR-076, SVC-01) is deferred. Only the first real IPv4 apply after the app starts shows UAC; later applies reuse the connected hidden worker until the app exits. Each request is still confirmed, expiring and revalidated in the worker; any transport/protocol failure discards the worker and the next apply asks UAC again. [ADR-077](decisions/DECISION_LOG.md#adr-077--one-elevated-worker-per-application-session-2026-12-05)
+- Tests last executed: Release solution build 0 warnings/errors; **1161 unit PASS / 0 failed/skipped** (8 new `ElevatedApplySessionTests` on in-process pipes: reuse, UAC refusal, idle worker replacement, invalid result, stuck worker inhibition, cancelled request, app exit/close, malformed frame); `validate_apply_observation.ps1` 23 PASS; ProjectUiSmoke `--apply-confirmation` 44, `--profile-switching` 28, `--workspace` 52 captures PASS, 0 binding errors.
+- Local review build: `out/SessionElevation-eaebba0/portable/NetworkProfileManager.exe` (needs adjacent files); `--package-self-test` PASS, 1.1.7+eaebba0, .NET 10.0.14. Not installed.
+- NOT RUN: native UAC once-per-session behavior, real IP changes, installer build. Next action: owner runs the review build, switches between two presets on the unplugged Ethernet and confirms that only the first switch shows UAC.
+
 ## Faster local profile checks — APPLY-LATENCY-01 / ADR-075, 2026-12-05
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `c2760d0e75ca4cada70ed0d66917d55ae97e7ac5`; this outcome-only documentation commit follows it. Phase 07 AWAITING_REVIEW. APPLY-LATENCY-01 remains open.
@@ -2345,3 +2353,18 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Next smallest safe action: owner exits the tray instance, runs `out/FastProfiles-c2760d0/portable/NetworkProfileManager.exe` and reviews the service proposal; end-to-end timing only on an authorized isolated NIC.
 - Can next session proceed without clarification? No for live timing or the service; yes for building a local review package if the owner asks.
 - Follow-up 2026-12-05: owner chose "service, any presets" for the service proposal; recorded ADR-076, SVC-01 in TASKS.md, updated `docs/spec/ETHERNET_PROFILE_SERVICE_PROPOSAL.md`. Documentation only; no code, tests NOT RUN beyond `validate_plan.py`.
+
+## Session handoff — 2026-12-05, ELEV-SESSION-01 implementation
+
+- Date and environment: 2026-12-05, owner's Windows 11 Pro 10.0.26300 laptop, private .NET SDK 10.0.403, uv-cached validation dependencies (offline).
+- Fork URL / branch / HEAD SHA: https://github.com/Elguajo/AV-Network-Toolkit / main / product `eaebba099b63aa1ef3194830b1113a769052b7e8`; this documentation commit follows it.
+- Current phase and task IDs: PHASE_07_AWAITING_REVIEW; ELEV-SESSION-01 implemented locally (native check pending); APPLY-LATENCY-01, APPLY-MIXED-01, SVC-01 (deferred), PRESET-COPY-01, UX-REVIEW-02 open.
+- What was actually completed: owner decisions ADR-076 (service, any presets) then ADR-077 (session-lived worker first, service deferred); `eaebba0` adds `ElevatedApplySession`, splits worker start into `ProjectApplyElevation.StartWorker`, makes the worker serve requests in a loop (`ServeAsync`) until the pipe closes or the app exits, and closes the session on app exit.
+- Files changed: app/Services/ElevatedApplySession.cs (new), app/Services/ProjectApplyElevation.cs, app/App.xaml.cs, test/ElevatedApplySessionTests.cs (new), decisions/DECISION_LOG.md, TASKS.md, STATUS.md, docs/spec/ETHERNET_PROFILE_SERVICE_PROPOSAL.md.
+- Test commands and results: `dotnet build AVNetworkToolkit.sln -c Release --no-restore` PASS 0/0; `dotnet test test/NetworkProfileManager.Tests.csproj -c Release --no-restore --no-build` 1161 PASS / 0 / 0; `scripts/validate_apply_observation.ps1` PASS; `ProjectUiSmoke.exe <out> --apply-confirmation|--profile-switching|--workspace` PASS 44/28/52, 0 binding errors; portable `--package-self-test` PASS; `validate_plan.py` via `uv run --offline` PASS; `git diff --check` PASS.
+- Live-network tests: NOT RUN / not authorized in this session.
+- Known bugs, risk and workarounds: the hidden elevated worker now lives as long as the app (accepted in ADR-077); a worker that dies mid-request still yields `WorkerTransport` and asks UAC on the next apply; installer upgrade while the worker runs relies on app exit closing the pipe (UNVERIFIED natively).
+- Decisions requiring user approval: native acceptance of ELEV-SESSION-01; whether SVC-01 is still wanted afterwards.
+- Remaining tasks in active phase: ELEV-SESSION-01 native check; APPLY-LATENCY-01 end-to-end timing; Phase 07 owner acceptance.
+- Next smallest safe action: owner exits the tray instance, runs `out/SessionElevation-eaebba0/portable/NetworkProfileManager.exe`, applies two saved presets in turn on the unplugged Ethernet and reports whether UAC appeared once.
+- Can next session proceed without clarification? Yes for building an installer package if asked; native switching needs the owner present.
