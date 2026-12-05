@@ -1,5 +1,9 @@
 # Existing interface contract
 
+## Browser-style project tabs — ADR-079, 2026-12-05
+
+The project bar is a document tab strip: one tab per open project, "+" right after the last tab, "…" at the right end holding Open/Save/Save as/Manage/Recent/Recovery. The selected tab uses `CardBackgroundFillColorDefaultBrush` with an 8-unit top radius and joins the rounded project page (same brush, 8-unit radius) that holds the whole workspace; unselected tabs have no fill and show `SubtleFillColorSecondaryBrush` on hover. Workspace section tabs keep their accent underline, so the two rows differ in role. Tabs share the width evenly (200 to 72 units, folder icon hidden below 120), then scroll with a "⌄" list; never a second row. Unsaved: a dot in place of "×", "×" on hover/focus. Drop position: 2-unit accent line. No new colors, fonts or icon pack. [Contract](docs/spec/PROJECT_TABS_CONTRACT.md)
+
 ## Stable workspace and motion feedback — ADR-072, 2026-11-08
 
 Keep project actions and workspace tabs pinned above both panes. The profiles pane scrolls its adapter facts, complete wrapped adapter name and profile tools together. The device list and details scroll in their own columns, with New device beside the list. Keep Network tests readiness and active or completed test status by Run/Stop. Reserve the scanner progress space and use a stable one-line footer status with full text available on hover and keyboard focus. Use luminance-based foregrounds for the existing Primary accent fills. High contrast uses its theme resources.

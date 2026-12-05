@@ -127,7 +127,7 @@ internal static partial class Program
 
                 // The registered shortcut and mouse toggle share the same DP/binding path.
                 var shortcut = window.InputBindings.OfType<KeyBinding>().Single(k => k.Key == Key.B && k.Modifiers == ModifierKeys.Control);
-                var save = (UIElement)window.FindName("SaveProject"); save.Focus(); Pump();
+                var save = (UIElement)window.FindName("ProjectMore"); save.Focus(); Pump();
                 shortcut.Command.Execute(null); Pump();
                 if (!save.IsKeyboardFocusWithin) throw new Exception("Sidebar shortcut stole workspace focus.");
                 location.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();

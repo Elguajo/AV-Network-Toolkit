@@ -21,24 +21,37 @@ namespace NetworkProfileManager
         private ProjectWindow? _projectWindow;
         private ProjectApplyWindow? _linkLocalWindow;
         private MdnsDiscoveryWindow? _mdnsWindow;
-        public ProjectViewModel Project { get; }
+        public static readonly DependencyProperty ProjectProperty =
+            DependencyProperty.Register(nameof(Project), typeof(ProjectViewModel), typeof(MainWindow));
+        /// <summary>The active project tab. Bindings follow it when the user switches tabs.</summary>
+        public ProjectViewModel Project
+        {
+            get => (ProjectViewModel)GetValue(ProjectProperty);
+            private set => SetValue(ProjectProperty, value);
+        }
+        /// <summary>All open project tabs (UI-PROJECT-TABS-01 / ADR-079).</summary>
+        public ProjectTabsViewModel ProjectTabs { get; }
         private readonly Action<ProjectProfile, ProjectDevice?, Guid>? _applyRequest;
 
-        private void ShowProjectApply(ProjectProfile profile, ProjectDevice? device)
+        // The apply keeps the project it was started from, even if the user switches tabs;
+        // that tab cannot be closed until the apply finishes.
+        private void ShowProjectApply(ProjectViewModel source, ProjectProfile profile, ProjectDevice? device)
         {
             if (DataContext is not MainViewModel vm || vm.SelectedAdapter == null
                 || !Guid.TryParse(vm.SelectedAdapter.Info.Id, out var target) || target == Guid.Empty)
             {
                 System.Windows.MessageBox.Show(this, Loc.Get("Workspace.TargetMissing")); return;
             }
-            if (_applyRequest != null) { _applyRequest(profile, device, target); return; }
+            source.IsApplying = true;
             try
             {
-                var window = ProjectApplyWindow.Create(profile, device, Project.ProjectName, targetAdapterId: target);
+                if (_applyRequest != null) { _applyRequest(profile, device, target); return; }
+                var window = ProjectApplyWindow.Create(profile, device, source.ProjectName, targetAdapterId: target);
                 window.Owner = this; window.ShowDialog();
                 vm.Refresh();
             }
             catch { System.Windows.MessageBox.Show(this, Loc.Get("Apply.Unsupported")); }
+            finally { source.IsApplying = false; }
         }
 
         private void Recovery_Click(object sender, RoutedEventArgs e)
@@ -51,21 +64,6 @@ namespace NetworkProfileManager
         {
             WorkspaceTabs.SelectedIndex = 0;
             ProjectProfiles.AddProfile();
-        }
-        private bool _compactProjectActions;
-        private void ProjectBar_SizeChanged(object sender, SizeChangedEventArgs e)
-        {
-            // Keep the project identity and visible New action at minimum width.
-            // Open/Save retain their icon, tooltip, accessible name and command.
-            bool compact = e.NewSize.Width < 620;
-            if (OpenProject == null || SaveProject == null || compact == _compactProjectActions) return;
-            _compactProjectActions = compact;
-            if (compact) { OpenProject.Content = null; SaveProject.Content = null; }
-            else
-            {
-                OpenProject.SetResourceReference(System.Windows.Controls.ContentControl.ContentProperty, "Workspace.OpenProject");
-                SaveProject.SetResourceReference(System.Windows.Controls.ContentControl.ContentProperty, "Workspace.SaveProject");
-            }
         }
         private void ToolExpanded(object sender, RoutedEventArgs e)
         {
@@ -106,7 +104,8 @@ namespace NetworkProfileManager
             if (OwnedWindows.OfType<ProjectDeviceDialog>().Any(w => !w.ConfirmApplicationExit())) return false;
             if (OwnedWindows.OfType<Window>().Where(w => w is IpScannerWindow or MdnsDiscoveryWindow)
                 .SelectMany(w => w.OwnedWindows.OfType<ProjectDeviceDialog>()).Any(w => !w.ConfirmApplicationExit())) return false;
-            return Project.CanDiscard();
+            // ADR-079: exit keeps every tab (including unsaved changes) for the next start.
+            return ProjectTabs.PrepareExit();
         }
 
         private void OpenMdnsClick(object sender, RoutedEventArgs e)
@@ -131,6 +130,12 @@ namespace NetworkProfileManager
 
         private void OpenProjectClick(object sender, RoutedEventArgs e)
         {
+            // Manage project always shows the active tab; a window left on another tab is replaced.
+            if (_projectWindow != null && !ReferenceEquals(_projectWindow.DataContext, Project))
+            {
+                _projectWindow.Close();
+                if (_projectWindow != null) { _projectWindow.Activate(); return; }
+            }
             if (_projectWindow == null)
             {
                 _projectWindow = new ProjectWindow(Project) { Owner = this };
@@ -150,13 +155,13 @@ namespace NetworkProfileManager
                 var item = new System.Windows.Controls.MenuItem { Header = path.Replace("_", "__"), ToolTip = path };
                 item.Click += (_, _) =>
                 {
-                    int revision = Project.DocumentRevision;
-                    Project.OpenRecentCommand.Execute(path);
-                    if (Project.DocumentRevision != revision) ProjectOpened_Click(this, new RoutedEventArgs());
+                    if (ProjectTabs.OpenPath(path)) ProjectOpened_Click(this, new RoutedEventArgs());
                 };
                 RecentProjectsMenu.Items.Add(item);
             }
             RecentProjectsMenu.IsEnabled = RecentProjectsMenu.Items.Count > 0;
+            ReopenClosedMenu.IsEnabled = ProjectTabs.HasClosedTabs;
+            DraftsFolderMenu.IsEnabled = ProjectTabs.PersistsSession;
             button.ContextMenu.PlacementTarget = button;
             button.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
             button.ContextMenu.IsOpen = true;
@@ -169,7 +174,11 @@ namespace NetworkProfileManager
             WindowLayoutStore? layoutStore = null)
         {
             _applyRequest = applyRequest;
-            Project = project ?? new ProjectViewModel(new ProjectDialogs(this));
+            var first = project ?? new ProjectViewModel(new ProjectDialogs(this));
+            // Production remembers tabs between runs; component harnesses never touch the session folder.
+            ProjectTabs = new ProjectTabsViewModel(first.CreateSibling, first.Dialogs,
+                project == null ? ProjectSessionStore.ForApplication() : null, first);
+            Project = first;
             InitializeComponent();
             DataContextChanged += OnDataContextChanged;
             DataContext = main;
@@ -178,8 +187,8 @@ namespace NetworkProfileManager
             {
                 if (!IsVisible && main.Diagnostics.CanStop) main.Diagnostics.StopCommand.Execute(null);
             };
-            ProjectProfiles.ApplyRequested += profile => ShowProjectApply(profile, null);
-            Project.ApplyAndOpenRequested += (profile, device) => ShowProjectApply(profile, device);
+            ProjectProfiles.ApplyRequested += profile => ShowProjectApply(Project, profile, null);
+            InitializeProjectTabs();
             RegisterProfileHotkeys();
             InitializeNavigation();
             InitializeLayout(layoutStore);
@@ -291,7 +300,7 @@ namespace NetworkProfileManager
             // A project file picked through Import opens through the project's validated path.
             vm.ImportProjectHandler = path =>
             {
-                if (Project.OpenRecentCommand.CanExecute(path)) Project.OpenRecentCommand.Execute(path);
+                ProjectTabs.OpenPath(path);
                 WorkspaceTabs.SelectedIndex = 0;
             };
 
@@ -395,7 +404,8 @@ namespace NetworkProfileManager
 
         private void ProjectFeedbackUpdated(object sender, DataTransferEventArgs e)
         {
-            if (Project?.FileFeedback == Loc.Get("Ux.Saved") && SaveProject?.Icon is { } icon)
+            // Save moved into the "…" menu (owner request); the cue plays on that visible button.
+            if (Project?.FileFeedback == Loc.Get("Ux.Saved") && ProjectMore?.Icon is { } icon)
                 MotionCue.Play(icon);
         }
     }

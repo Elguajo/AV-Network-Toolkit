@@ -131,6 +131,8 @@ namespace NetworkProfileManager
         protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
         {
             IsExiting = true;
+            // Windows logoff/shutdown: keep open project tabs and drafts without prompts (ADR-079).
+            _mainWindow?.SaveProjectSession();
             base.OnSessionEnding(e);
         }
 

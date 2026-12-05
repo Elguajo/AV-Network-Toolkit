@@ -62,8 +62,7 @@ internal static partial class Program
                     vm.SelectedAdapter = null;
                     ((TabControl)main.FindName("WorkspaceTabs")).SelectedIndex = 1;
                     Pump();
-                    if (!((FrameworkElement)main.FindName("NewProject")).IsVisible || !((FrameworkElement)main.FindName("OpenProject")).IsVisible
-                        || !((FrameworkElement)main.FindName("SaveProject")).IsVisible)
+                    if (!((FrameworkElement)main.FindName("NewProject")).IsVisible || !((FrameworkElement)main.FindName("ProjectMore")).IsVisible)
                         throw new Exception("Project actions are inaccessible without a network adapter.");
                     var open = Descendants(main).OfType<Button>().Single(b => b.Command == project.OpenDeviceCommand && b.IsVisible);
                     var apply = Descendants(main).OfType<Button>().Single(b => b.Command == project.ApplyAndOpenCommand && b.IsVisible);

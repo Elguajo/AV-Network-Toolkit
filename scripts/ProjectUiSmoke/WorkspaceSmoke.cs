@@ -56,27 +56,32 @@ internal static partial class Program
             var projectBar = (FrameworkElement)window.FindName("ProjectBar");
             if (projectBar.ActualHeight > 52) throw new Exception("Compact project bar expanded beyond one row.");
             var newProject = (Wpf.Ui.Controls.Button)window.FindName("NewProject");
-            var openProject = Descendants(projectBar).OfType<Wpf.Ui.Controls.Button>().Single(b => ReferenceEquals(b.Command, project.OpenCommand));
-            var saveProject = (Wpf.Ui.Controls.Button)window.FindName("SaveProject");
+            // Browser-like bar (owner request): tabs, "+" and "…"; Open/Save moved into "…" and Ctrl+O / Ctrl+S.
+            var barMore = (Wpf.Ui.Controls.Button)window.FindName("ProjectMore");
             if (!ReferenceEquals(newProject.Command, project.NewCommand) || !newProject.IsVisible || !newProject.IsEnabled
                 || AutomationProperties.GetName(newProject) != Loc.Get("Project.New"))
                 throw new Exception("Visible New project action lost its existing command or accessible name.");
-            foreach (var action in new[] { newProject, openProject, saveProject }) AssertWorkspaceBounds(window, action);
-            if (((FrameworkElement)window.FindName("ProjectIdentity")).ActualWidth < 80)
-                throw new Exception("Project actions squeezed the project identity out of the compact bar.");
+            if (Descendants(projectBar).OfType<Wpf.Ui.Controls.Button>().Any(b => b.IsVisible && (b.Command == project.OpenCommand || b.Command == project.SaveCommand)))
+                throw new Exception("Open/Save buttons are still shown in the browser-like project bar.");
+            foreach (var action in new FrameworkElement[] { newProject, barMore }) AssertWorkspaceBounds(window, action);
+            if (((FrameworkElement)window.FindName("ProjectTabStrip")).ActualWidth < 80)
+                throw new Exception("Project actions squeezed the project tabs out of the compact bar.");
+            var stripEnd = ((FrameworkElement)window.FindName("ProjectTabStrip")).TranslatePoint(new Point(((FrameworkElement)window.FindName("ProjectTabStrip")).ActualWidth, 0), projectBar).X;
             var newPosition = newProject.TranslatePoint(new Point(), projectBar);
-            var openPosition = openProject.TranslatePoint(new Point(), projectBar);
-            var savePosition = saveProject.TranslatePoint(new Point(), projectBar);
-            if (newPosition.X + newProject.ActualWidth > openPosition.X + 1 || openPosition.X + openProject.ActualWidth > savePosition.X + 1
-                || Math.Abs(newPosition.Y + newProject.ActualHeight / 2 - openPosition.Y - openProject.ActualHeight / 2) > 1
-                || Math.Abs(openPosition.Y + openProject.ActualHeight / 2 - savePosition.Y - saveProject.ActualHeight / 2) > 1)
-                throw new Exception("New/Open/Save project actions overlap or lost their single-row order.");
+            var morePosition = barMore.TranslatePoint(new Point(), projectBar);
+            if (newPosition.X - stripEnd > 8 || newPosition.X + newProject.ActualWidth > morePosition.X + 1
+                || Math.Abs(newPosition.Y + newProject.ActualHeight / 2 - morePosition.Y - barMore.ActualHeight / 2) > 1)
+                throw new Exception("\"+\" is not next to the last tab, or New/… lost their single-row order.");
+            var openItem = (MenuItem)window.FindName("OpenProject");
+            var saveItem = (MenuItem)window.FindName("SaveProject");
+            if (openItem.InputGestureText != "Ctrl+O" || saveItem.InputGestureText != "Ctrl+S"
+                || !window.InputBindings.OfType<System.Windows.Input.KeyBinding>().Any(k => k.Key == System.Windows.Input.Key.O && k.Modifiers == System.Windows.Input.ModifierKeys.Control)
+                || !window.InputBindings.OfType<System.Windows.Input.KeyBinding>().Any(k => k.Key == System.Windows.Input.Key.S && k.Modifiers == System.Windows.Input.ModifierKeys.Control))
+                throw new Exception("Open/Save lost their menu entries or shortcuts.");
             newProject.Focus(); Pump();
             if (!newProject.IsKeyboardFocusWithin) throw new Exception("New project cannot receive keyboard focus.");
             newProject.MoveFocus(new(System.Windows.Input.FocusNavigationDirection.Next)); Pump();
-            if (!openProject.IsKeyboardFocusWithin) throw new Exception("New project → Open project keyboard order was lost.");
-            openProject.MoveFocus(new(System.Windows.Input.FocusNavigationDirection.Next)); Pump();
-            if (!saveProject.IsKeyboardFocusWithin) throw new Exception("Open project → Save project keyboard order was lost.");
+            if (!barMore.IsKeyboardFocusWithin) throw new Exception("New project → More keyboard order was lost.");
             CaptureToolbar(projectBar, window, Path.Combine(output, $"project-bar-{theme}-{width}.png"));
             Capture(window, Path.Combine(output, $"workspace-adapter-{theme}-{width}.png"));
             var selectedLocal = Descendants(localPanel).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Profiles.Selected"));
@@ -164,10 +169,13 @@ internal static partial class Program
             more.Focus(); more.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
             var menu = more.ContextMenu!;
             if (!menu.IsOpen || !ReferenceEquals(menu.DataContext, project)
-                || !ReferenceEquals(((MenuItem)menu.Items[0]).Command, project.SaveAsCommand)
+                || !ReferenceEquals(((MenuItem)menu.Items[0]).Command, project.OpenCommand)
+                || !ReferenceEquals(((MenuItem)menu.Items[1]).Command, project.SaveCommand)
+                || !ReferenceEquals(((MenuItem)menu.Items[2]).Command, project.SaveAsCommand)
                 || !menu.Items.OfType<MenuItem>().Any(item => item.Header?.ToString() == Loc.Get("Apply.Recovery")))
                 throw new Exception("Compact project menu lost its commands or project context.");
-            ((MenuItem)menu.Items[1]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Pump();
+            menu.Items.OfType<MenuItem>().Single(item => item.Header?.ToString() == Loc.Get("Workspace.ManageProject"))
+                .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Pump();
             var manager = window.OwnedWindows.OfType<ProjectWindow>().Single(w => w.IsVisible);
             if (!ReferenceEquals(manager.DataContext, project)) throw new Exception("Manage project opened another document.");
             manager.Close(); menu.IsOpen = false; Pump();
@@ -252,18 +260,20 @@ internal static partial class Program
             var retainedLocalProfiles = retainedAdapter!.Profiles.ToArray();
             var invokeNew = (System.Windows.Automation.Provider.IInvokeProvider)new System.Windows.Automation.Peers.ButtonAutomationPeer(newProject)
                 .GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke);
+            // UI-PROJECT-TABS-01: New project opens a new tab; the current document is kept as it is, without a prompt.
             dialogs.Discard = false; prompts = dialogs.DiscardPrompts;
             invokeNew.Invoke(); Pump();
-            if (dialogs.DiscardPrompts != prompts + 1 || project.ProjectName != retainedName
-                || !project.Profiles.SequenceEqual(retainedProfiles) || !project.Devices.SequenceEqual(retainedDevices))
-                throw new Exception("Declined toolbar New project discarded the current document.");
-            dialogs.Discard = true;
-            invokeNew.Invoke(); Pump();
-            if (project.Profiles.Count != 0 || project.Devices.Count != 0 || !project.HasUnsavedChanges
-                || project.ProjectName != Loc.Get("Project.NewName") || project.FileName != Loc.Get("Project.Unsaved")
+            var created = window.Project;
+            if (dialogs.DiscardPrompts != prompts || ReferenceEquals(created, project) || window.ProjectTabs.Tabs.Count != 2
+                || !ReferenceEquals(window.ProjectTabs.Tabs[0], project) || project.ProjectName != retainedName
+                || !project.Profiles.SequenceEqual(retainedProfiles) || !project.Devices.SequenceEqual(retainedDevices) || !project.HasUnsavedChanges
+                || created.Profiles.Count != 0 || created.Devices.Count != 0 || created.HasUnsavedChanges || !created.IsPristine
+                || created.ProjectName != Loc.Get("Project.NewName") || created.FileName != Loc.Get("Project.Unsaved")
+                || !ReferenceEquals(projectSource.DataContext, created)
                 || !ReferenceEquals(main.SelectedAdapter, retainedAdapter) || !retainedAdapter.Profiles.SequenceEqual(retainedLocalProfiles)
                 || requested != retainedRequests || browser.Opened != retainedBrowserOpens)
-                throw new Exception($"Toolbar New project mismatch: profiles={project.Profiles.Count}, devices={project.Devices.Count}, dirty={project.HasUnsavedChanges}, name={project.ProjectName}, file={project.FileName}, adapter={ReferenceEquals(main.SelectedAdapter, retainedAdapter)}, local={retainedAdapter.Profiles.SequenceEqual(retainedLocalProfiles)}, requests={requested}/{retainedRequests}, browser={browser.Opened}.");
+                throw new Exception($"Toolbar New project tab mismatch: tabs={window.ProjectTabs.Tabs.Count}, prompts={dialogs.DiscardPrompts - prompts}, kept={project.ProjectName}/{project.Profiles.Count}, new={created.ProjectName}/{created.Profiles.Count}/{created.HasUnsavedChanges}, adapter={ReferenceEquals(main.SelectedAdapter, retainedAdapter)}, requests={requested}/{retainedRequests}, browser={browser.Opened}.");
+            dialogs.Discard = true;
             CaptureToolbar(projectBar, window, Path.Combine(output, $"project-bar-new-{theme}-{width}.png"));
             window.Close(); Pump();
         }

@@ -785,4 +785,32 @@
   <sys:String x:Key="Uxs.LinkLocalScope">{0} · /16 · no default gateway · availability unverified</sys:String>
   <sys:String x:Key="Uxs.RecentProjects">Recent projects</sys:String>
   <sys:String x:Key="Uxs.ClearRecent">Clear recent projects</sys:String>
+  <!-- Project tabs (UI-PROJECT-TABS-01 / ADR-079) -->
+  <sys:String x:Key="Tabs.Strip">Open projects</sys:String>
+  <sys:String x:Key="Tabs.NewTooltip">New project (Ctrl+T)</sys:String>
+  <sys:String x:Key="Tabs.AllTabs">All open projects</sys:String>
+  <sys:String x:Key="Tabs.CloseTooltip">Close project (Ctrl+W)</sys:String>
+  <sys:String x:Key="Tabs.CloseName">Close {0}</sys:String>
+  <sys:String x:Key="Tabs.UnsavedName">{0}, unsaved changes</sys:String>
+  <sys:String x:Key="Tabs.Close">Close</sys:String>
+  <sys:String x:Key="Tabs.CloseOthers">Close other projects</sys:String>
+  <sys:String x:Key="Tabs.CloseRight">Close projects to the right</sys:String>
+  <sys:String x:Key="Tabs.CopyPath">Copy file path</sys:String>
+  <sys:String x:Key="Tabs.ShowInFolder">Show in folder</sys:String>
+  <sys:String x:Key="Tabs.ReopenClosed">Reopen closed project</sys:String>
+  <sys:String x:Key="Tabs.ShowDrafts">Show drafts folder</sys:String>
+  <sys:String x:Key="Tabs.ShowFailed">Cannot open the folder.</sys:String>
+  <sys:String x:Key="Tabs.Limit">Up to {0} projects can be open. Close a project first.</sys:String>
+  <sys:String x:Key="Tabs.AlreadyOpen">This project is already open.</sys:String>
+  <sys:String x:Key="Tabs.CloseBlocked">Settings are being applied. Close the project after it finishes.</sys:String>
+  <sys:String x:Key="Tabs.CloseSkipped">Projects with settings being applied were left open.</sys:String>
+  <sys:String x:Key="Tabs.CloseUnsaved">Save changes to "{0}"?</sys:String>
+  <sys:String x:Key="Tabs.CloseUnsavedHint">If you don't save, the changes in this project will be lost.</sys:String>
+  <sys:String x:Key="Tabs.SaveAndClose">Save</sys:String>
+  <sys:String x:Key="Tabs.DontSave">Don't save</sys:String>
+  <sys:String x:Key="Tabs.SessionDamaged">The list of open projects from the last session could not be read and was set aside. Your project files are unchanged.</sys:String>
+  <sys:String x:Key="Tabs.SessionSkipped">Could not reopen from the last session: {0}</sys:String>
+  <sys:String x:Key="Tabs.FileMissing">The project file was not found: {0}. Unsaved changes were restored; save to a new file.</sys:String>
+  <sys:String x:Key="Tabs.FileChanged">The file changed on disk since your unsaved changes: {0}. Saving will not overwrite it; use Save as to keep both.</sys:String>
+  <sys:String x:Key="Tabs.DraftLost">Unsaved changes from the last session could not be read. The saved file was opened.</sys:String>
 </ResourceDictionary>

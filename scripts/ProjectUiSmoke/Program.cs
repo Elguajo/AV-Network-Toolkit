@@ -141,6 +141,18 @@ internal static partial class Program
                 Console.WriteLine("PASS: layout persistence, diagnostic/mDNS activity and available-monitor native DPI checks; 0 binding errors.");
                 return 0;
             }
+            if (args.Contains("--project-tabs"))
+            {
+                foreach (var theme in new[] { "Dark", "Light" })
+                {
+                    ApplyRenderTheme(theme);
+                    RenderProjectTabs(output, theme, 1200, 850);
+                    RenderProjectTabs(output, theme, 760, 520);
+                }
+                if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
+                Console.WriteLine("PASS: project tabs Light/Dark normal/minimum: new tab, per-tab state, unsaved dot, trimmed names, Ctrl+Tab, apply source/close guard, tab menu, 10-tab limit/overflow, reorder, close others, last tab; 0 binding errors.");
+                return 0;
+            }
             if (args.Contains("--workspace"))
             {
                 foreach (var theme in new[] { "Dark", "Light" })

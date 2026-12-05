@@ -108,6 +108,12 @@ internal sealed class ProjectDialogs(Window owner) : IProjectDialogs
             if (candidate == owner) { dialogOwner = active!; break; }
         return new ProjectDiscardDialog { Owner = dialogOwner }.ShowDialog() == true;
     }
+    public ProjectCloseChoice ConfirmCloseProject(string projectName)
+    {
+        var dialog = new ProjectDiscardDialog(projectName) { Owner = owner };
+        dialog.ShowDialog();
+        return dialog.Choice;
+    }
     public bool ConfirmDelete() => System.Windows.MessageBox.Show(owner,
         Loc.Get("Project.DeleteConfirm", "Delete the selected profile?"), Loc.Get("Project.Title", "Project"),
         MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;

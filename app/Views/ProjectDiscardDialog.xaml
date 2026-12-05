@@ -10,12 +10,14 @@
   <ui:TitleBar Title="{DynamicResource Project.Title}" ShowMinimize="False" ShowMaximize="False"/>
   <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="20,12,20,16">
    <StackPanel>
-    <TextBlock Text="{DynamicResource Project.Discard}" Style="{StaticResource SectionHeaderText}" TextWrapping="Wrap"/>
-    <TextBlock Text="{DynamicResource Project.DiscardHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+    <TextBlock x:Name="Heading" Text="{DynamicResource Project.Discard}" Style="{StaticResource SectionHeaderText}" TextWrapping="Wrap"/>
+    <TextBlock x:Name="Hint" Text="{DynamicResource Project.DiscardHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,12,0,0"/>
    </StackPanel>
   </ScrollViewer>
   <Border Grid.Row="2" Style="{StaticResource FooterBar}">
    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+    <ui:Button x:Name="SaveButton" Content="{DynamicResource Tabs.SaveAndClose}" AutomationProperties.Name="{DynamicResource Tabs.SaveAndClose}"
+     MinWidth="96" Margin="0,0,8,0" Click="Save_Click" Visibility="Collapsed"/>
     <ui:Button x:Name="DiscardButton" Content="{DynamicResource Project.DiscardAction}" AutomationProperties.Name="{DynamicResource Project.DiscardAction}"
      MinWidth="96" Margin="0,0,8,0" Click="Discard_Click"/>
     <ui:Button x:Name="CancelButton" Content="{DynamicResource Common.Cancel}" AutomationProperties.Name="{DynamicResource Common.Cancel}"

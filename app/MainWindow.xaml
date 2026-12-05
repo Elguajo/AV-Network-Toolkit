@@ -29,6 +29,102 @@
      </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
    </Style>
+   <!-- UI-PROJECT-TABS-01: document tabs, one per open project. Filled card-style selection
+        (not the accent underline of the workspace section tabs) so the two rows read differently. -->
+   <ContextMenu x:Key="ProjectTabMenu" x:Shared="False">
+    <MenuItem Header="{DynamicResource Workspace.SaveProject}" Click="TabMenuSave_Click"/>
+    <MenuItem Header="{DynamicResource Project.SaveAs}" Click="TabMenuSaveAs_Click"/>
+    <Separator/>
+    <MenuItem Header="{DynamicResource Tabs.Close}" InputGestureText="Ctrl+W" Click="TabMenuClose_Click"/>
+    <MenuItem Header="{DynamicResource Tabs.CloseOthers}" Click="TabMenuCloseOthers_Click"/>
+    <MenuItem Header="{DynamicResource Tabs.CloseRight}" Click="TabMenuCloseRight_Click"/>
+    <Separator/>
+    <MenuItem Header="{DynamicResource Tabs.CopyPath}" IsEnabled="{Binding IsSaved}" Click="TabMenuCopyPath_Click"/>
+    <MenuItem Header="{DynamicResource Tabs.ShowInFolder}" IsEnabled="{Binding IsSaved}" Click="TabMenuShowInFolder_Click"/>
+   </ContextMenu>
+   <Style x:Key="ProjectTabItem" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+    <Setter Property="Padding" Value="10,0,4,0"/>
+    <Setter Property="Height" Value="36"/>
+    <Setter Property="Width" Value="{Binding ProjectTabWidth, ElementName=MainRoot}"/>
+    <Setter Property="Margin" Value="0,0,2,0"/>
+    <Setter Property="AllowDrop" Value="True"/>
+    <Setter Property="ToolTip" Value="{Binding FilePath}"/>
+    <Setter Property="AutomationProperties.Name" Value="{Binding TabAccessibleName}"/>
+    <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}"/>
+    <Setter Property="ContextMenu" Value="{StaticResource ProjectTabMenu}"/>
+    <EventSetter Event="PreviewMouseDown" Handler="ProjectTab_PreviewMouseDown"/>
+    <EventSetter Event="PreviewMouseMove" Handler="ProjectTab_PreviewMouseMove"/>
+    <EventSetter Event="DragOver" Handler="ProjectTab_DragOver"/>
+    <EventSetter Event="DragLeave" Handler="ProjectTab_DragLeave"/>
+    <EventSetter Event="Drop" Handler="ProjectTab_Drop"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
+     <Grid>
+      <Border x:Name="Fill" Background="Transparent" CornerRadius="8,8,0,0" Margin="0,4,0,0"/>
+      <ContentPresenter x:Name="HeaderPresenter" ContentSource="Header" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
+      <Border x:Name="InsertBefore" Width="2" HorizontalAlignment="Left" Margin="-2,4,0,4" Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+      <Border x:Name="InsertAfter" Width="2" HorizontalAlignment="Right" Margin="0,4,-2,4" Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+     </Grid>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+       <Setter TargetName="Fill" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+       <Setter TargetName="Fill" Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
+       <Setter TargetName="Fill" Property="Margin" Value="0,4,0,4"/>
+      </Trigger>
+      <Trigger Property="IsSelected" Value="True">
+       <Setter TargetName="Fill" Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+       <Setter TargetName="Fill" Property="CornerRadius" Value="8,8,0,0"/>
+       <Setter TargetName="Fill" Property="Margin" Value="0"/>
+       <Setter TargetName="HeaderPresenter" Property="TextElement.FontWeight" Value="SemiBold"/>
+      </Trigger>
+      <Trigger Property="Tag" Value="before"><Setter TargetName="InsertBefore" Property="Visibility" Value="Visible"/></Trigger>
+      <Trigger Property="Tag" Value="after"><Setter TargetName="InsertAfter" Property="Visibility" Value="Visible"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+   </Style>
+   <DataTemplate x:Key="ProjectTabHeader" DataType="{x:Type vm:ProjectViewModel}">
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <ui:SymbolIcon x:Name="TabIcon" Symbol="Folder16" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center"/>
+     <TextBlock Grid.Column="1" Text="{Binding ProjectName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,6,0"/>
+     <Grid Grid.Column="2" Width="22" Height="22">
+      <Ellipse x:Name="UnsavedDot" Width="8" Height="8" Fill="{DynamicResource TextFillColorSecondaryBrush}" Visibility="Collapsed"
+               IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      <ui:Button x:Name="CloseTab" Style="{StaticResource SubtleButton}" Padding="3" Width="22" Height="22" MinWidth="0" MinHeight="0"
+                 Icon="{ui:SymbolIcon Dismiss12}" Click="CloseTab_Click" Focusable="False"
+                 ToolTip="{DynamicResource Tabs.CloseTooltip}" AutomationProperties.Name="{Binding TabCloseName}"/>
+     </Grid>
+    </Grid>
+    <DataTemplate.Triggers>
+     <DataTrigger Binding="{Binding ProjectTabsCompact, ElementName=MainRoot}" Value="True">
+      <Setter TargetName="TabIcon" Property="Visibility" Value="Collapsed"/>
+     </DataTrigger>
+     <DataTrigger Binding="{Binding HasUnsavedChanges}" Value="True">
+      <Setter TargetName="UnsavedDot" Property="Visibility" Value="Visible"/>
+      <Setter TargetName="CloseTab" Property="Visibility" Value="Hidden"/>
+     </DataTrigger>
+     <MultiDataTrigger>
+      <MultiDataTrigger.Conditions>
+       <Condition Binding="{Binding HasUnsavedChanges}" Value="True"/>
+       <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True"/>
+      </MultiDataTrigger.Conditions>
+      <Setter TargetName="UnsavedDot" Property="Visibility" Value="Collapsed"/>
+      <Setter TargetName="CloseTab" Property="Visibility" Value="Visible"/>
+     </MultiDataTrigger>
+     <MultiDataTrigger>
+      <MultiDataTrigger.Conditions>
+       <Condition Binding="{Binding HasUnsavedChanges}" Value="True"/>
+       <Condition Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True"/>
+      </MultiDataTrigger.Conditions>
+      <Setter TargetName="UnsavedDot" Property="Visibility" Value="Collapsed"/>
+      <Setter TargetName="CloseTab" Property="Visibility" Value="Visible"/>
+     </MultiDataTrigger>
+     <DataTrigger Binding="{Binding IsApplying}" Value="True">
+      <Setter TargetName="CloseTab" Property="IsEnabled" Value="False"/>
+      <Setter TargetName="CloseTab" Property="ToolTip" Value="{DynamicResource Tabs.CloseBlocked}"/>
+      <Setter TargetName="CloseTab" Property="ToolTipService.ShowOnDisabled" Value="True"/>
+     </DataTrigger>
+    </DataTemplate.Triggers>
+   </DataTemplate>
   </ui:FluentWindow.Resources>
 
   <Grid>
@@ -172,30 +268,49 @@
             <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
 
-              <Border x:Name="ProjectBar" Style="{StaticResource Card}" Padding="12,4" Margin="24,16,24,8" Grid.Row="0" DataContext="{Binding Project, ElementName=MainRoot}" SizeChanged="ProjectBar_SizeChanged">
+              <!-- Browser model (owner request): the selected tab joins the page below it, which holds that project's whole workspace. -->
+              <Border x:Name="ProjectPage" Grid.Row="1" Grid.RowSpan="2" Margin="12,0,12,12" CornerRadius="8"
+                      Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" IsHitTestVisible="False"/>
+              <Border x:Name="ProjectBar" Padding="0" Margin="20,8,20,0" Grid.Row="0" Background="Transparent" DataContext="{Binding Project, ElementName=MainRoot}" SizeChanged="ProjectTabHost_SizeChanged">
                <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <Grid Margin="0,0,12,0" VerticalAlignment="Center">
-                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                 <ui:SymbolIcon Symbol="Folder20" Margin="0,0,12,0" FontSize="20"/>
-                 <TextBlock x:Name="ProjectIdentity" Grid.Column="1" TextTrimming="CharacterEllipsis" ToolTip="{Binding FilePath}" VerticalAlignment="Center">
-                  <Run Text="{Binding ProjectName, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  ·  "/><Run Text="{Binding FileName, Mode=OneWay}"/>
-                  <InlineUIContainer><TextBlock Text=" *" ToolTip="{DynamicResource Project.UnsavedChanges}" AutomationProperties.Name="{DynamicResource Project.UnsavedChanges}"
-                    Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVis}}"/></InlineUIContainer>
-                 </TextBlock>
+                <Grid x:Name="ProjectTabHost" Margin="0,0,12,0" VerticalAlignment="Bottom">
+                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                 <!-- Project tabs (UI-PROJECT-TABS-01 / ADR-079). Switching tabs never changes network settings. -->
+                 <TabControl x:Name="ProjectTabStrip" Grid.Column="1" ItemsSource="{Binding ProjectTabs.Tabs, ElementName=MainRoot}"
+                             SelectedItem="{Binding ProjectTabs.Active, ElementName=MainRoot, Mode=TwoWay}"
+                             ItemContainerStyle="{StaticResource ProjectTabItem}" ItemTemplate="{StaticResource ProjectTabHeader}"
+                             AutomationProperties.Name="{DynamicResource Tabs.Strip}" MinWidth="80" Background="Transparent" BorderThickness="0" Padding="0">
+                  <TabControl.Template>
+                   <ControlTemplate TargetType="TabControl">
+                    <ScrollViewer x:Name="TabScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" CanContentScroll="False"
+                                  Focusable="False" ScrollChanged="ProjectTabScroller_ScrollChanged" PreviewMouseWheel="ProjectTabScroller_PreviewMouseWheel">
+                     <StackPanel IsItemsHost="True" Orientation="Horizontal" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                    </ScrollViewer>
+                   </ControlTemplate>
+                  </TabControl.Template>
+                 </TabControl>
+                 <ui:Button x:Name="ProjectTabList" Grid.Column="2" Icon="{ui:SymbolIcon ChevronDown20}" Style="{StaticResource SubtleButton}" Padding="6" Margin="2,0,0,0"
+                   Visibility="Collapsed" Click="ProjectTabList_Click" ToolTip="{DynamicResource Tabs.AllTabs}" AutomationProperties.Name="{DynamicResource Tabs.AllTabs}">
+                  <ui:Button.ContextMenu><ContextMenu/></ui:Button.ContextMenu>
+                 </ui:Button>
+                 <ui:Button x:Name="NewProject" Grid.Column="3" Icon="{ui:SymbolIcon Add20}" Command="{Binding NewCommand}" Style="{StaticResource SubtleButton}" Padding="6" Margin="2,0,0,0"
+                   ToolTip="{DynamicResource Tabs.NewTooltip}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Project.New}"/>
                 </Grid>
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                 <ui:Button x:Name="NewProject" Content="{DynamicResource Project.New}" Icon="{ui:SymbolIcon Add20}" Command="{Binding NewCommand}"
-                   AutomationProperties.Name="{DynamicResource Project.New}" Padding="10,6" Margin="0,0,8,0"/>
-                 <ui:Button x:Name="OpenProject" Content="{DynamicResource Workspace.OpenProject}" Icon="{ui:SymbolIcon FolderOpen20}" Command="{Binding OpenCommand}" Click="ProjectOpened_Click" Style="{StaticResource SubtleButton}" Padding="10,6"
-                   ToolTip="{DynamicResource Workspace.OpenProject}" AutomationProperties.Name="{DynamicResource Workspace.OpenProject}"/>
-                 <ui:Button x:Name="SaveProject" Content="{DynamicResource Workspace.SaveProject}" Icon="{ui:SymbolIcon Save20}" Command="{Binding SaveCommand}" Style="{StaticResource SubtleButton}" Padding="10,6"
-                   ToolTip="{DynamicResource Workspace.SaveProject}" AutomationProperties.Name="{DynamicResource Workspace.SaveProject}"/>
+                <StackPanel x:Name="ProjectBarActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                  <ui:Button x:Name="ProjectMore" Icon="{ui:SymbolIcon MoreHorizontal20}" Style="{StaticResource SubtleButton}" Padding="6" Click="ProjectMore_Click"
                    ToolTip="{DynamicResource Workspace.MoreProject}" AutomationProperties.Name="{DynamicResource Workspace.MoreProject}">
                   <ui:Button.ContextMenu><ContextMenu>
+                   <!-- Owner request: browser-like bar with tabs and "+" only; Open/Save live here and on Ctrl+O / Ctrl+S. -->
+                   <MenuItem x:Name="OpenProject" Header="{DynamicResource Workspace.OpenProject}" Icon="{ui:SymbolIcon FolderOpen20}" InputGestureText="Ctrl+O"
+                     Command="{Binding OpenCommand}" Click="ProjectOpened_Click"/>
+                   <MenuItem x:Name="SaveProject" Header="{DynamicResource Workspace.SaveProject}" Icon="{ui:SymbolIcon Save20}" InputGestureText="Ctrl+S"
+                     Command="{Binding SaveCommand}"/>
                    <MenuItem Header="{DynamicResource Project.SaveAs}" Command="{Binding SaveAsCommand}"/>
+                   <Separator/>
                    <MenuItem Header="{DynamicResource Workspace.ManageProject}" Click="OpenProjectClick"/>
+                   <MenuItem x:Name="ReopenClosedMenu" Header="{DynamicResource Tabs.ReopenClosed}" InputGestureText="Ctrl+Shift+T" Click="ReopenClosed_Click"/>
+                   <MenuItem x:Name="DraftsFolderMenu" Header="{DynamicResource Tabs.ShowDrafts}" Click="ShowDrafts_Click"/>
                    <MenuItem x:Name="RecentProjectsMenu" Header="{DynamicResource Uxs.RecentProjects}"/>
                    <MenuItem Header="{DynamicResource Uxs.ClearRecent}" Command="{Binding ClearRecentCommand}"/>
                    <MenuItem Header="{DynamicResource Apply.Recovery}" Click="Recovery_Click"/>
@@ -210,7 +325,7 @@
             <ControlTemplate TargetType="TabControl">
              <Grid>
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-              <TabPanel IsItemsHost="True" Margin="24,0,24,0" KeyboardNavigation.TabIndex="1"/>
+              <TabPanel IsItemsHost="True" Margin="24,6,24,0" KeyboardNavigation.TabIndex="1"/>
               <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent"
                                 KeyboardNavigation.TabIndex="2" ClipToBounds="True"/>
              </Grid>
@@ -429,7 +544,7 @@
             </Grid>
            </TabItem>
           </TabControl>
-          <Border x:Name="WorkspaceFeedback" Grid.Row="2" Style="{StaticResource FooterBar}"
+          <Border x:Name="WorkspaceFeedback" Grid.Row="2" Style="{StaticResource FooterBar}" Margin="12,0,12,12" CornerRadius="0,0,8,8"
                   DataContext="{Binding Project, ElementName=MainRoot}" Visibility="{Binding HasFeedback, Converter={StaticResource BoolToVis}}">
            <Border.Resources>
             <Style x:Key="FeedbackText" TargetType="TextBlock">

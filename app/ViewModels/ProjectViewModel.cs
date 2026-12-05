@@ -29,6 +29,18 @@ public interface IProjectDialogs
     IReadOnlyList<string> ReadRecentProjects() => Array.Empty<string>();
     void RememberProject(string path) { }
     void ClearRecentProjects() { }
+    // Closing a project tab with unsaved changes (UI-PROJECT-TABS-01). Older dialog
+    // implementations only know discard/cancel, so they never save implicitly.
+    ProjectCloseChoice ConfirmCloseProject(string projectName) => ConfirmDiscard() ? ProjectCloseChoice.DontSave : ProjectCloseChoice.Cancel;
+}
+
+public enum ProjectCloseChoice { Cancel, Save, DontSave }
+
+/// <summary>Owner of open project tabs. New/Open from any project surface go through it.</summary>
+internal interface IProjectTabHost
+{
+    void NewTab();
+    bool OpenPath(string? path);
 }
 
 public sealed partial class ProjectViewModel : INotifyPropertyChanged
@@ -45,18 +57,40 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
     private string _error = "";
     private string _fileFeedback = "";
     private string? _folder;
+    private bool _isApplying;
+    private readonly IBrowserLauncher? _browserArgument;
+    private readonly Func<string, bool>? _copyPasswordArgument;
+    /// <summary>A new, empty project with the same dialogs, store and browser (a new tab).</summary>
+    internal IProjectDialogs Dialogs => _dialogs;
+    internal ProjectViewModel CreateSibling() => new(_dialogs, _store, _browserArgument, _copyPasswordArgument);
     internal int DocumentRevision { get; private set; }
+    internal IProjectTabHost? TabHost { get; set; }
+    /// <summary>Stable id of this tab's session draft (UI-PROJECT-TABS-01).</summary>
+    internal string DraftId { get; set; } = Guid.NewGuid().ToString("N");
 
     public ProjectViewModel(IProjectDialogs dialogs) : this(dialogs, new ProjectStore(), new DefaultBrowserLauncher()) { }
     public ProjectViewModel(IProjectDialogs dialogs, IBrowserLauncher browser) : this(dialogs, new ProjectStore(), browser) { }
     internal ProjectViewModel(IProjectDialogs dialogs, ProjectStore store, IBrowserLauncher? browser = null, Func<string, bool>? copyPassword = null)
     {
         (_dialogs, _store) = (dialogs, store);
+        (_browserArgument, _copyPasswordArgument) = (browser, copyPassword);
         _copyPassword = copyPassword ?? (value => DevicePasswordClipboard.Shared.Copy(value));
         AttachEditor();
-        NewCommand = new RelayCommand(_ => Run(() => { if (CanDiscard()) Load(Empty(), null); }));
-        OpenCommand = new RelayCommand(_ => Run(() => Open(_dialogs.OpenPath())));
-        OpenRecentCommand = new RelayCommand(path => Run(() => Open(path as string)), path => path is string);
+        NewCommand = new RelayCommand(_ =>
+        {
+            if (TabHost != null) { TabHost.NewTab(); return; }
+            Run(() => { if (CanDiscard()) Load(Empty(), null); });
+        }, _ => TabHost is not ProjectTabsViewModel { CanAddTab: false });
+        OpenCommand = new RelayCommand(_ =>
+        {
+            if (TabHost != null) { TabHost.OpenPath(_dialogs.OpenPath()); return; }
+            Run(() => Open(_dialogs.OpenPath()));
+        });
+        OpenRecentCommand = new RelayCommand(path =>
+        {
+            if (TabHost != null) { TabHost.OpenPath(path as string); return; }
+            Run(() => Open(path as string));
+        }, path => path is string);
         ClearRecentCommand = new RelayCommand(_ => { _dialogs.ClearRecentProjects(); Changed(nameof(RecentProjects)); });
         ChooseFolderCommand = new RelayCommand(_ => Run(ChooseFolder));
         SaveAsCommand = new RelayCommand(_ => Run(() => Save(true)));
@@ -110,6 +144,17 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
     public string FileFeedback { get => _fileFeedback; private set { _fileFeedback = value; Changed(); Changed(nameof(HasFeedback)); } }
     public bool HasFeedback => Error.Length != 0 || FileFeedback.Length != 0 || DeviceNotice.Length != 0;
     public bool HasUnsavedChanges => _documentDirty || _editorDirty || _deviceEditorDirty;
+    /// <summary>Saved file path, or null for a project that was never saved.</summary>
+    public string? SavedPath => _snapshot?.Path;
+    public bool IsSaved => _snapshot != null;
+    /// <summary>An untouched new project: a tab that may be reused by Open.</summary>
+    public bool IsPristine => _snapshot == null && !HasUnsavedChanges && Profiles.Count == 0 && Devices.Count == 0;
+    /// <summary>True while an apply started from this project is running; the tab cannot be closed.</summary>
+    public bool IsApplying { get => _isApplying; internal set { if (_isApplying == value) return; _isApplying = value; Changed(); } }
+    internal bool HasInlineEdits => _editorDirty || _deviceEditorDirty;
+    public string TabAccessibleName => HasUnsavedChanges ? Loc.Format("Tabs.UnsavedName", ProjectName) : ProjectName;
+    public string TabCloseName => Loc.Format("Tabs.CloseName", ProjectName);
+    internal string? Revision => _snapshot?.Revision;
     public ICommand NewCommand { get; }
     public ICommand OpenCommand { get; }
     public ICommand OpenRecentCommand { get; }
@@ -174,6 +219,39 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
             FileFeedback = Loc.Get("Ux.Opened");
         }
     }
+    /// <summary>Loads a validated file into this tab. Errors are reported on this project.</summary>
+    internal bool TryOpen(string path)
+    {
+        var loaded = false;
+        Run(() =>
+        {
+            var snapshot = _store.Open(path);
+            Load(snapshot.Data, snapshot);
+            _dialogs.RememberProject(snapshot.Path);
+            Changed(nameof(RecentProjects));
+            FileFeedback = Loc.Get("Ux.Opened");
+            loaded = true;
+        });
+        return loaded;
+    }
+    /// <summary>Saves for a closing tab. True only when nothing unsaved remains.</summary>
+    internal bool TrySave()
+    {
+        Run(() => Save(false));
+        return Error.Length == 0 && !HasUnsavedChanges;
+    }
+    internal NetworkProject DraftData() => Current();
+    internal void ReportError(string message) { Error = message; }
+    internal void ReportFeedback(string message) { FileFeedback = message; }
+    /// <summary>Restores a session tab. <paramref name="snapshot"/> carries the revision the draft was based on,
+    /// so a later Save still refuses to overwrite a file changed on disk.</summary>
+    internal void Restore(NetworkProject data, ProjectSnapshot? snapshot, string? folder, bool dirty)
+    {
+        Load(data, snapshot);
+        if (snapshot == null && folder != null) { _folder = folder; Changed(nameof(Folder)); }
+        _documentDirty = dirty;
+        Changed(nameof(HasUnsavedChanges));
+    }
     private void ChooseFolder()
     {
         var folder = _dialogs.ChooseFolder();
@@ -212,6 +290,8 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
         Changed(nameof(RecentProjects));
         _folder = Path.GetDirectoryName(saved.Path);
         Changed(nameof(FilePath)); Changed(nameof(FileName)); Changed(nameof(Folder)); Changed(nameof(BackupPath)); Changed(nameof(HasUnsavedChanges));
+        Changed(nameof(SavedPath)); Changed(nameof(IsSaved));
+        Saved?.Invoke(this);
         if (_deviceNoticeKey == "Device.Kept") SetDeviceNotice("");
         FileFeedback = Loc.Get("Ux.Saved");
     }
@@ -302,10 +382,17 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
             Error = Loc.Get("Project.ErrorIo", "Cannot access project file. Original/backup files have been retained.");
         }
     }
+    internal event Action<ProjectViewModel>? Saved;
     public event PropertyChangedEventHandler? PropertyChanged;
     private void Changed([CallerMemberName] string? property = null)
     {
         PropertyChanged?.Invoke(this, new(property));
+        if (property == nameof(HasUnsavedChanges)) PropertyChanged?.Invoke(this, new(nameof(IsPristine)));
+        if (property is nameof(HasUnsavedChanges) or nameof(ProjectName))
+        {
+            PropertyChanged?.Invoke(this, new(nameof(TabAccessibleName)));
+            PropertyChanged?.Invoke(this, new(nameof(TabCloseName)));
+        }
         if (string.IsNullOrEmpty(property) || property == nameof(SelectedProfile) || property == nameof(SelectedDevice) || property == nameof(HasUnsavedChanges))
             CommandManager.InvalidateRequerySuggested();
     }

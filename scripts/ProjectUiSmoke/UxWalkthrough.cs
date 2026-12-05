@@ -37,13 +37,15 @@ internal static partial class Program
             Capture(window, Path.Combine(output, "main-project.png"));
             if (!before)
             {
-                var save = Descendants(window).OfType<Wpf.Ui.Controls.Button>().Single(x => ReferenceEquals(x.Command, project.SaveCommand));
-                InvokeUxButton(save);
+                // Save lives in "…" and on Ctrl+S (browser-like project bar).
+                var saveKey = window.InputBindings.OfType<System.Windows.Input.KeyBinding>().Single(k => k.Key == System.Windows.Input.Key.S && k.Modifiers == System.Windows.Input.ModifierKeys.Control);
+                void save() { saveKey.Command.Execute(null); Pump(); }
+                save();
                 if (dialogs.SavePickers != 1 || project.HasUnsavedChanges || !File.Exists(dialogs.Save)) throw new Exception("First Save project did not create the explicit fixture file.");
                 var manager = new ProjectWindow(project) { Owner = window }; manager.Show(); Pump();
                 var name = Descendants(manager).OfType<Wpf.Ui.Controls.TextBox>().Single(x => System.Windows.Automation.AutomationProperties.GetName(x) == Loc.Get("Project.Name"));
                 name.Text = "Demo Hall — updated"; name.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource(); Pump();
-                manager.Close(); Pump(); InvokeUxButton(save);
+                manager.Close(); Pump(); save();
                 if (dialogs.SavePickers != 1 || project.HasUnsavedChanges || project.FileFeedback.Length == 0) throw new Exception("Repeat Save asked for a path or omitted success feedback.");
                 Capture(window, Path.Combine(output, "main-project-saved.png"));
             }
