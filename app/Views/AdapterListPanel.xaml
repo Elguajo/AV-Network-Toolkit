@@ -23,6 +23,12 @@
                  Command="{Binding RefreshCommand}"
                  ToolTip="{DynamicResource Common.Refresh}"
                  AutomationProperties.Name="{DynamicResource Common.Refresh}"/>
+      <!-- Hides the whole sidebar; the rail's Adapters button and Ctrl+B bring it back. -->
+      <ui:Button x:Name="HideSidebarButton" DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Padding="6"
+                 Icon="{ui:SymbolIcon PanelLeft20}" Click="HideSidebar_Click"
+                 ToolTip="{DynamicResource Navigation.HideSidebar}"
+                 AutomationProperties.Name="{DynamicResource Navigation.HideSidebar}"
+                 AutomationProperties.AcceleratorKey="Ctrl+B"/>
       <TextBlock Text="{DynamicResource Adapters.Header}" Style="{StaticResource SectionHeaderText}"
                  TextTrimming="CharacterEllipsis" ToolTip="{DynamicResource Adapters.Header}"/>
     </DockPanel>

@@ -48,7 +48,7 @@ internal static partial class Program
                 var layout = (Grid)window.FindName("NavigationLayout");
                 var sidebar = (AdapterListPanel)window.FindName("AdapterSidebar");
                 var splitter = (GridSplitter)window.FindName("AdapterSplitter");
-                var toggle = (ToggleButton)window.FindName("SidebarToggle");
+                var hide = (ButtonBase)sidebar.FindName("HideSidebarButton");
                 var location = (RadioButton)window.FindName("RailAdapters");
                 var rail = (FrameworkElement)window.FindName("NavigationRail");
                 var settings = (FrameworkElement)window.FindName("RailSettings");
@@ -56,12 +56,16 @@ internal static partial class Program
                 var listScroll = Descendants(list).OfType<ScrollViewer>().First();
                 var tabs = (TabControl)window.FindName("WorkspaceTabs");
                 var scopes = (TabControl)window.FindName("ProfileScopes");
-                var togglePeer = UIElementAutomationPeer.CreatePeerForElement(toggle)!;
-                var toggleProvider = (IToggleProvider)togglePeer.GetPattern(PatternInterface.Toggle);
+                // Hide lives in the sidebar header; the rail's Adapters button brings the sidebar back.
+                void Hide() => ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(hide)!.GetPattern(PatternInterface.Invoke)).Invoke();
+                void Show() => location.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                if (window.FindName("SidebarToggle") != null || !sidebar.IsAncestorOf(hide)
+                    || AutomationProperties.GetName(hide) != Loc.Get("Navigation.HideSidebar") || AutomationProperties.GetAcceleratorKey(hide) != "Ctrl+B")
+                    throw new Exception("Sidebar hide action is not in the adapter header with its name and shortcut.");
                 var locationProvider = (ISelectionItemProvider)UIElementAutomationPeer.CreatePeerForElement(location)!.GetPattern(PatternInterface.SelectionItem);
-                if (toggleProvider.ToggleState != ToggleState.On || !locationProvider.IsSelected || Math.Abs(sidebar.ActualWidth - 240) > 1)
+                if (!window.IsSidebarExpanded || !locationProvider.IsSelected || Math.Abs(sidebar.ActualWidth - 240) > 1)
                     throw new Exception("Navigation initial state/automation/default width is incorrect.");
-                foreach (var item in Descendants(rail).OfType<ButtonBase>().Append(toggle))
+                foreach (var item in Descendants(rail).OfType<ButtonBase>().Append(hide))
                 {
                     if (string.IsNullOrWhiteSpace(AutomationProperties.GetName(item)) || item.ToolTip == null)
                         throw new Exception("An icon action has no accessible name or tooltip.");
@@ -74,12 +78,12 @@ internal static partial class Program
                     if (!((UIElement)window.FindName(name)).IsKeyboardFocusWithin)
                         throw new Exception("Rail keyboard order differs from visual order at " + name + "; focused " + Keyboard.FocusedElement);
                 }
-                CheckNavigationTitleBar(window, toggle);
-                CheckNavigationHover(window, splitter, toggle, list, output, theme);
+                CheckNavigationTitleBar(window);
+                CheckNavigationHover(window, splitter, location, list, output, theme);
                 Capture(window, Path.Combine(output, $"navigation-default-{theme}.png"));
-                toggleProvider.Toggle(); Pump();
+                Hide(); Pump();
                 Capture(window, Path.Combine(output, $"navigation-compact-{theme}.png"));
-                toggleProvider.Toggle(); Pump();
+                Show(); Pump();
 
                 // Exercise the actual GridSplitter event handlers, not an assignment to column width.
                 splitter.Focus(); Pump();
@@ -108,13 +112,15 @@ internal static partial class Program
                 var offset = listScroll.VerticalOffset;
                 var before = sidebar.ActualWidth;
                 list.Focus(); Pump();
-                toggleProvider.Toggle(); Pump();
+                Hide(); Pump();
                 if (window.IsSidebarExpanded || sidebar.IsVisible || splitter.IsVisible || layout.ColumnDefinitions[1].ActualWidth > 0
-                    || layout.ColumnDefinitions[2].ActualWidth > 0 || !rail.IsVisible || !toggle.IsKeyboardFocused
-                    || toggleProvider.ToggleState != ToggleState.Off || togglePeer.GetName() != Loc.Get("Navigation.ShowSidebar"))
+                    || layout.ColumnDefinitions[2].ActualWidth > 0 || !rail.IsVisible || !location.IsKeyboardFocused
+                    || location.ToolTip as string != Loc.Get("Navigation.ShowSidebar")
+                    || AutomationProperties.GetHelpText(location) != Loc.Get("Navigation.ShowSidebar"))
                     throw new Exception("Collapse did not release both columns or recover keyboard focus/state.");
                 Capture(window, Path.Combine(output, $"navigation-hidden-{theme}.png"));
-                toggleProvider.Toggle(); Pump();
+                Show(); Pump();
+                if (location.ToolTip as string != Loc.Get("Adapters.Header")) throw new Exception("Rail hint did not return after showing the sidebar.");
                 if (Math.Abs(sidebar.ActualWidth - before) > 1 || Math.Abs(listScroll.VerticalOffset - offset) > 0.1
                     || !ReferenceEquals(main.SelectedAdapter, selected) || selected.EditIp != "192.0.2.42" || reads != 1
                     || tabs.SelectedIndex != 1 || scopes.SelectedIndex != 1 || project.DeviceEditor.Name != "Unstored device draft")
@@ -239,15 +245,13 @@ internal static partial class Program
             throw new Exception("Settings is not anchored at the rail footer.");
     }
 
-    private static void CheckNavigationTitleBar(MainWindow window, FrameworkElement toggle)
+    private static void CheckNavigationTitleBar(MainWindow window)
     {
         var handle = new WindowInteropHelper(window).Handle;
         var caption = window.PointToScreen(new Point(window.ActualWidth / 2, 20));
-        var togglePoint = toggle.PointToScreen(new Point(toggle.ActualWidth / 2, toggle.ActualHeight / 2));
         static IntPtr Coordinates(Point point) => new(unchecked(((int)point.Y << 16) | ((int)point.X & 0xffff)));
-        if (NavigationSendMessage(handle, 0x0084, IntPtr.Zero, Coordinates(caption)).ToInt32() != 2
-            || NavigationSendMessage(handle, 0x0084, IntPtr.Zero, Coordinates(togglePoint)).ToInt32() != 1)
-            throw new Exception("Title bar lost native caption hit testing or swallowed the toggle.");
+        if (NavigationSendMessage(handle, 0x0084, IntPtr.Zero, Coordinates(caption)).ToInt32() != 2)
+            throw new Exception("Title bar lost native caption hit testing.");
         NavigationSendMessage(handle, 0x00A3, new IntPtr(2), Coordinates(caption)); Pump();
         if (window.WindowState != WindowState.Maximized) throw new Exception("Native caption double-click did not maximize.");
         NavigationSendMessage(handle, 0x00A3, new IntPtr(2), Coordinates(caption)); Pump();

@@ -43,7 +43,8 @@ namespace NetworkProfileManager
             if (!IsSidebarExpanded)
             {
                 if (AdapterSplitter.IsDragging) AdapterSplitter.CancelDrag();
-                if (AdapterSidebar.IsKeyboardFocusWithin || AdapterSplitter.IsKeyboardFocusWithin) SidebarToggle.Focus();
+                // The hide button lives in the sidebar; the rail's Adapters button reopens it.
+                if (AdapterSidebar.IsKeyboardFocusWithin || AdapterSplitter.IsKeyboardFocusWithin) RailAdapters.Focus();
                 AdapterSidebar.Visibility = Visibility.Collapsed;
                 AdapterSplitter.Visibility = Visibility.Collapsed;
                 SidebarColumn.MinWidth = 0;

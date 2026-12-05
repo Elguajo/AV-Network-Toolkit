@@ -28,6 +28,11 @@ namespace NetworkProfileManager.Views
                 await vm.WarmUpApplyForAdapterAsync(adapter);
         }
 
+        private void HideSidebar_Click(object sender, RoutedEventArgs e)
+        {
+            if (Window.GetWindow(this) is MainWindow window) window.IsSidebarExpanded = false;
+        }
+
         private void Options_Click(object sender, RoutedEventArgs e)
         {
             if (sender is not FrameworkElement button || button.ContextMenu == null) return;

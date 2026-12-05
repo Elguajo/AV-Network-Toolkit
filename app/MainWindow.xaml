@@ -41,14 +41,6 @@
       <ui:TitleBar.Icon>
         <ui:ImageIcon Source="pack://application:,,,/NetworkProfileManager;component/Assets/icon.ico" Width="16" Height="16"/>
       </ui:TitleBar.Icon>
-      <ui:TitleBar.TrailingContent>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
-          <ToggleButton x:Name="SidebarToggle" Style="{StaticResource SidebarToggle}"
-                        IsChecked="{Binding IsSidebarExpanded, ElementName=MainRoot, Mode=TwoWay}">
-            <ui:SymbolIcon Symbol="PanelLeft20" FontSize="20"/>
-          </ToggleButton>
-        </StackPanel>
-      </ui:TitleBar.TrailingContent>
     </ui:TitleBar>
 
     <Grid x:Name="NavigationLayout" Grid.Row="1" SizeChanged="NavigationSizeChanged" UseLayoutRounding="True">
@@ -68,8 +60,21 @@
           <ScrollViewer x:Name="RailScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                         Focusable="False">
             <StackPanel>
-              <RadioButton x:Name="RailAdapters" IsChecked="True" GroupName="MainLocation" Style="{StaticResource RailToggle}" Margin="0,0,0,8"
-                           ToolTip="{DynamicResource Adapters.Header}" AutomationProperties.Name="{DynamicResource Adapters.Header}" Click="RevealAdaptersClick">
+              <RadioButton x:Name="RailAdapters" IsChecked="True" GroupName="MainLocation" Margin="0,0,0,8"
+                           AutomationProperties.Name="{DynamicResource Adapters.Header}" Click="RevealAdaptersClick">
+                <RadioButton.Style>
+                  <!-- With the sidebar hidden this button is the way back, so say so. -->
+                  <Style TargetType="RadioButton" BasedOn="{StaticResource RailToggle}">
+                    <Setter Property="ToolTip" Value="{DynamicResource Adapters.Header}"/>
+                    <Setter Property="AutomationProperties.HelpText" Value=""/>
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsSidebarExpanded, ElementName=MainRoot}" Value="False">
+                        <Setter Property="ToolTip" Value="{DynamicResource Navigation.ShowSidebar}"/>
+                        <Setter Property="AutomationProperties.HelpText" Value="{DynamicResource Navigation.ShowSidebar}"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </RadioButton.Style>
                 <ui:SymbolIcon Symbol="PlugConnected24" FontSize="20"/>
               </RadioButton>
               <ui:Button x:Name="RailProjects" Style="{StaticResource RailButton}"
