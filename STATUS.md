@@ -2,11 +2,12 @@
 
 ## Folder-style section tabs — UI-SECTION-TABS-01 / ADR-082, 2026-12-06
 
-- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `262a27d` (not pushed); this documentation commit follows it. Phase 07 AWAITING_REVIEW.
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `262a27d`, version bump `6fdc757` (not pushed); this documentation commit follows it. Phase 07 AWAITING_REVIEW.
 - Owner review of 1.1.11: section tabs looked detached. Owner sketch implemented: the selected tab joins a section panel (Card fill/stroke), counts as badges, no underline. Labels unchanged ("Device interfaces" stays).
 - Tests last executed: Release solution build 0 warnings/errors; **1180 unit PASS**; ProjectUiSmoke (EXE, rebuilt) all 20 modes PASS, 0 binding errors. In the 20-mode batch `--visual-motion-fix` (motion clock check) and `--adapter-visibility` (options menu open) failed once each; both PASS 2/2 when rerun alone — logged as timing flakiness under load, not a product failure. `--navigation` 200 % simulation NOT RUN (host caps window size). Light/Dark 1200/760 captures inspected (joined tab edges, narrow layout, notice bar, empty list card).
 - Note: `scripts/ProjectUiSmoke` is not part of `AVNetworkToolkit.sln`; build it separately before running smoke modes or it runs against a stale app copy.
-- Not installed: installed app is `1.1.11+1b75a31`. NOT RUN: owner check. Next action: owner reviews screenshots; install 1.1.12 on request (version bump first).
+- Installed at the owner's request: `6fdc757` bumps to **1.1.12** (CHANGELOG entry; local owner build, not published). `C:\Program Files\AV Network Toolkit` = `1.1.12+6fdc757` from `out/Install-6fdc757/packages` (PS 5.1 runner, pinned Inno Setup 6.7.4, SDK `D:\DEV\TOOLS\dotnet`); payload self-test PASS; owner-approved UAC install exit 0 (log: installation process succeeded), all 8 installed payload files SHA-256-identical, installed `--package-self-test` PASS (1.1.12.0, .NET 10.0.14). Replaces `1.1.11+1b75a31`.
+- NOT RUN: owner check on the installed 1.1.12. Next action: owner reviews the folder tabs.
 
 ## One kind of network profile — UI-PROFILES-02 / ADR-081, 2026-12-05
 
@@ -2488,3 +2489,4 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Decisions requiring user approval: owner visual review of the folder tabs.
 - Next smallest safe action: on request, bump to 1.1.12 and build/install for the owner.
 - Can next session proceed without clarification? Yes for a local build on request.
+- Follow-up 2026-12-06: version 1.1.12 (`6fdc757`) built and installed for the owner; details in the UI-SECTION-TABS-01 section above.
