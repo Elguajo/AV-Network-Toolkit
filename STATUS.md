@@ -1,5 +1,13 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## One kind of network profile — UI-PROFILES-02 / ADR-081, 2026-12-05
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `954cc87` (not pushed); this documentation commit follows it. Phase 07 AWAITING_REVIEW.
+- Owner: "two entities of the same thing". Profiles now belong to projects: one list per project tab; the per-adapter "On this computer" store is retired (old `profiles_*.json` untouched, importable). Row Apply, Apply again, Ctrl+1–5 and the tray use the active tab and the compact confirmation; device Apply & Open keeps the detailed window. Contract: `docs/spec/PROFILES_CONTRACT.md`.
+- Tests last executed: Release solution build 0 warnings/errors (Debug app build also 0/0); **1180 unit PASS**; ProjectUiSmoke (EXE) `--workspace`, `--profile-switching`, `--profile-followup`, `--apply-confirmation`, `--apply-result-feedback`, `--project-tabs`, `--project-discard`, `--ux-after`, `--audit-fixes-ui`, `--audit-fixes`, `--device-passwords`, `--navigation` (200 % simulation NOT RUN: host caps window size), `--navigation-followup`, `--tray-placement`, `--visual-motion-fix`, `--theme-palettes`, `--themes`, `--diagnostic-hide`, `--adapter-visibility`, `--user-storage` PASS, 0 binding errors. Light/Dark 1200/760 captures inspected.
+- Risks: behavior change by design (hotkeys/tray follow the active tab); the project profile editor still accepts /31, /32 and link-local DNS that Apply refuses — Apply now stops them up front with "not supported" (editor rule unchanged, pre-existing); `--project-tabs` cannot be re-run into the same output folder (pre-existing). NOT RUN: native apply on an installed build; empty-list card not captured.
+- Not installed: installed app is `1.1.10+c608608`. Next action: owner review; install 1.1.11 on request (version bump first).
+
 ## First tab aligned with the page — UI-TABS-ALIGN-01, 2026-12-05
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `c1d52fb` (not pushed); this documentation commit follows it. Phase 07 AWAITING_REVIEW.
@@ -2441,3 +2449,18 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Next smallest safe action: on request, bump to 1.1.10 and build/install for the owner.
 - Can next session proceed without clarification? Yes for a local build on request.
 - Follow-up 2026-12-05: version 1.1.10 (`c608608`) built and installed for the owner; details in the UI-TEXT-01 section above.
+
+## Session handoff — 2026-12-05, UI-PROFILES-02 one kind of profile
+
+- Date and environment: 2026-12-05, owner's Windows 11 Pro 10.0.26300 laptop, .NET SDK 10.0.403 at `D:\DEV\TOOLS\dotnet`.
+- Fork URL / branch / HEAD SHA: https://github.com/Elguajo/AV-Network-Toolkit / main / product `954cc87`; this documentation commit follows it.
+- Current phase and task IDs: PHASE_07_AWAITING_REVIEW; UI-PROFILES-02 VERIFIED_LOCAL; UI-TABS-ALIGN-01 and UI-TEXT-01 not installed yet.
+- What was actually completed: owner chose a full merge (profiles belong to projects, active-tab hotkeys/tray, short confirmation for all). ADR-081 and contract; `LocalProfileApplyService` intent overload; `MainViewModel.ApplyProjectProfileAsync`; single `ProjectProfilesPanel` list with Ctrl+N captions; toolbar Add/Export/Import retargeted; tray rewritten; `ProfileRepository`, `ProfileViewModel`, `AddProfileDialog` removed; DemoMode seeds a project draft; unused strings removed.
+- Files changed: see `git show --stat 954cc87` (app, test, scripts/ProjectUiSmoke, decisions/DECISION_LOG.md, docs/spec/PROFILES_CONTRACT.md, DESIGN.md, README.md, docs/USER_GUIDE.md, CHANGELOG.md); TASKS.md, STATUS.md.
+- Test commands and results: `dotnet build AVNetworkToolkit.sln -c Release` PASS 0/0; `dotnet test test/NetworkProfileManager.Tests.csproj -c Release --no-build` 1180 PASS; ProjectUiSmoke.exe 20 modes PASS (list above), 0 binding errors.
+- Live-network tests: NOT RUN / not authorized.
+- Known bugs, risk and workarounds: see the UI-PROFILES-02 section above (editor accepts prefixes Apply refuses; smoke re-run folder).
+- Decisions requiring user approval: owner review of the merged list; whether the project editor should reject /31, /32 and link-local DNS.
+- Remaining tasks in active phase: as before (ELEV-SESSION-01 native check, APPLY-LATENCY-01, Phase 07 owner acceptance).
+- Next smallest safe action: on request, bump to 1.1.11 and build/install for the owner.
+- Can next session proceed without clarification? Yes for a local build on request.
