@@ -1,5 +1,13 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Folder-style section tabs — UI-SECTION-TABS-01 / ADR-082, 2026-12-06
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `262a27d` (not pushed); this documentation commit follows it. Phase 07 AWAITING_REVIEW.
+- Owner review of 1.1.11: section tabs looked detached. Owner sketch implemented: the selected tab joins a section panel (Card fill/stroke), counts as badges, no underline. Labels unchanged ("Device interfaces" stays).
+- Tests last executed: Release solution build 0 warnings/errors; **1180 unit PASS**; ProjectUiSmoke (EXE, rebuilt) all 20 modes PASS, 0 binding errors. In the 20-mode batch `--visual-motion-fix` (motion clock check) and `--adapter-visibility` (options menu open) failed once each; both PASS 2/2 when rerun alone — logged as timing flakiness under load, not a product failure. `--navigation` 200 % simulation NOT RUN (host caps window size). Light/Dark 1200/760 captures inspected (joined tab edges, narrow layout, notice bar, empty list card).
+- Note: `scripts/ProjectUiSmoke` is not part of `AVNetworkToolkit.sln`; build it separately before running smoke modes or it runs against a stale app copy.
+- Not installed: installed app is `1.1.11+1b75a31`. NOT RUN: owner check. Next action: owner reviews screenshots; install 1.1.12 on request (version bump first).
+
 ## One kind of network profile — UI-PROFILES-02 / ADR-081, 2026-12-05
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `954cc87`, version bump `1b75a31` (not pushed); this documentation commit follows it. Phase 07 AWAITING_REVIEW.
@@ -2466,3 +2474,17 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Next smallest safe action: on request, bump to 1.1.11 and build/install for the owner.
 - Can next session proceed without clarification? Yes for a local build on request.
 - Follow-up 2026-12-06: version 1.1.11 (`1b75a31`) built and installed for the owner; details in the UI-PROFILES-02 section above.
+
+## Session handoff — 2026-12-06, UI-SECTION-TABS-01 folder-style section tabs
+
+- Date and environment: 2026-12-06, owner's Windows 11 Pro 10.0.26300 laptop, .NET SDK at `D:\DEV\TOOLS\dotnet`.
+- Fork URL / branch / HEAD SHA: https://github.com/Elguajo/AV-Network-Toolkit / main / product `262a27d`; this documentation commit follows it.
+- Current phase and task IDs: PHASE_07_AWAITING_REVIEW; UI-SECTION-TABS-01 VERIFIED_LOCAL; 1.1.11 (`1b75a31`) installed earlier this session.
+- What was actually completed: owner chose a folder-tab design from sketches; section TabControl template gets a fill and a stroke panel, `MainWindow.SectionTabs.cs` clips the stroke under the selected tab and squares the corner; `TabCountBadge` style; ADR-082; DESIGN/CHANGELOG updated.
+- Files changed: app/MainWindow.xaml, app/MainWindow.SectionTabs.cs (new), app/Strings/En.xaml, app/Themes/Styles.xaml, scripts/ProjectUiSmoke/VisualMotionFixSmoke.cs, DESIGN.md, decisions/DECISION_LOG.md, CHANGELOG.md; TASKS.md, STATUS.md.
+- Test commands and results: `dotnet build AVNetworkToolkit.sln -c Release` PASS 0/0; `dotnet build scripts/ProjectUiSmoke/ProjectUiSmoke.csproj -c Release` PASS; `dotnet test test/NetworkProfileManager.Tests.csproj -c Release --no-build` 1180 PASS; ProjectUiSmoke.exe 20 modes PASS (two timing flakes, see section above).
+- Live-network tests: NOT RUN / not needed (visual only).
+- Known bugs, risk and workarounds: smoke timing flakiness under a long batch (`--visual-motion-fix`, `--adapter-visibility`); project editor /31 /32 link-local DNS rule (UI-PROFILES-02) still open.
+- Decisions requiring user approval: owner visual review of the folder tabs.
+- Next smallest safe action: on request, bump to 1.1.12 and build/install for the owner.
+- Can next session proceed without clarification? Yes for a local build on request.
