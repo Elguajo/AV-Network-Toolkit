@@ -6,8 +6,8 @@
 - Completed locally: reusable read-only IPv4 observation process (separate for the app and each one-shot elevated worker, fresh query per check); an ordinary saved-profile activation (button, Ctrl+1…5, tray) that exactly matches a fresh classified read returns without UAC, write or history entry. Force reapply and all real changes keep confirmation. Warm preparation on the disconnected Ethernet: 214.6 ms median / p95 246.5 ms (was 4334 ms median before confirmation). [Results](docs/testing/PROFILE_APPLY_LATENCY_RU.md)
 - Tests last executed (re-run independently on `c2760d0`): Release solution build 0 warnings/errors; **1153 unit PASS / 0 failed/skipped**; `validate_apply_observation.ps1` 23 fixtures PASS; ProjectUiSmoke `--apply-confirmation`, `--profile-switching`, `--workspace` PASS, 0 binding errors; `validate_plan.py` PASS (1323 links). Timing figures come from the implementation session and were not re-measured.
 - Local review build: `out/FastProfiles-c2760d0/portable/NetworkProfileManager.exe` (self-contained win-x64, needs adjacent files); `--package-self-test` PASS: 1.1.7+c2760d0, .NET 10.0.14, Preview, WPF/JSON OK, no update key. Not installed; installed app is still `1.1.7+fb6b3b2`.
-- Proposal only: [optional Ethernet profile service](docs/spec/ETHERNET_PROFILE_SERVICE_PROPOSAL.md), awaiting a separate owner decision on delegation; no service code.
-- NOT RUN: native IP change on this build, UAC, connected equipment, end-to-end click-to-ready-address timing. Next action: owner reviews the local build and decides on the service proposal; end-to-end timing needs an authorized isolated NIC.
+- Owner decision 2026-12-05 ([ADR-076](decisions/DECISION_LOG.md#adr-076--optional-service-for-any-saved-ethernet-preset-2026-12-05)): optional, off-by-default service for **any** saved preset of the registered user on the registered Ethernet; portable keeps UAC. [Updated proposal](docs/spec/ETHERNET_PROFILE_SERVICE_PROPOSAL.md); implementation SVC-01 OPEN / not started, no service code.
+- NOT RUN: native IP change on this build, UAC, connected equipment, end-to-end click-to-ready-address timing. Next action: owner reviews the local build; SVC-01 design review/implementation when the owner starts it; end-to-end timing needs an authorized isolated NIC.
 
 ## Profile switching latency research — APPLY-LATENCY-01, 2026-12-04
 
@@ -2344,3 +2344,4 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Remaining tasks in active phase: APPLY-LATENCY-01 end-to-end acceptance; Phase 07 owner acceptance.
 - Next smallest safe action: owner exits the tray instance, runs `out/FastProfiles-c2760d0/portable/NetworkProfileManager.exe` and reviews the service proposal; end-to-end timing only on an authorized isolated NIC.
 - Can next session proceed without clarification? No for live timing or the service; yes for building a local review package if the owner asks.
+- Follow-up 2026-12-05: owner chose "service, any presets" for the service proposal; recorded ADR-076, SVC-01 in TASKS.md, updated `docs/spec/ETHERNET_PROFILE_SERVICE_PROPOSAL.md`. Documentation only; no code, tests NOT RUN beyond `validate_plan.py`.
