@@ -49,6 +49,13 @@ internal static partial class Program
                 throw new Exception("Project tab strip did not start with the injected project.");
             if (bar.ActualHeight > 52) throw new Exception($"Project bar with tabs grew beyond one row: {bar.ActualHeight}.");
             if (list.IsVisible) throw new Exception("All-tabs list shown without overflow.");
+            // Owner review: the first tab starts flush with the page and joins it without a rounded notch.
+            var page = (Border)window.FindName("ProjectPage");
+            var firstTab = (TabItem)strip.ItemContainerGenerator.ContainerFromItem(hall);
+            var tabLeft = firstTab.TranslatePoint(new Point(0, 0), window).X;
+            var pageLeft = page.TranslatePoint(new Point(0, 0), window).X;
+            if (Math.Abs(tabLeft - pageLeft) > 0.5 || page.CornerRadius.TopLeft != 0)
+                throw new Exception($"First tab is not aligned with the page: tab {tabLeft}, page {pageLeft}, corner {page.CornerRadius.TopLeft}.");
             var notice = (FrameworkElement)window.FindName("SessionNotice");
             if (notice.IsVisible) throw new Exception("Session notice shown without a message.");
             if (window.Title != Loc.Format("Tabs.TitleFormat", hall.ProjectName, Loc.Get("App.Title")))
@@ -60,6 +67,7 @@ internal static partial class Program
             if (tabs.Tabs.Count != 2 || ReferenceEquals(second, hall) || !ReferenceEquals(strip.SelectedItem, second)
                 || !ReferenceEquals(panel.DataContext, second) || main.SelectedAdapter!.Profiles.Count != 1)
                 throw new Exception("New project tab did not become the active workspace project.");
+            if (page.CornerRadius.TopLeft != 8) throw new Exception("Page corner stayed square while a later tab is selected.");
             second.ProjectName = "Hotel — Main Auditorium and Lobby Extended Name";
             Pump();
             var secondItem = (TabItem)strip.ItemContainerGenerator.ContainerFromItem(second);
@@ -115,7 +123,7 @@ internal static partial class Program
             Pump(); Pump();
             var scroller = Descendants(strip).OfType<ScrollViewer>().First();
             bool overflow = scroller.ExtentWidth > scroller.ViewportWidth + 0.5;
-            if (width >= 1000 && overflow) throw new Exception("Ten tabs did not fit by shrinking at normal width.");
+            if (width >= 1000 && overflow) throw new Exception($"Ten tabs did not fit by shrinking at normal width: extent {scroller.ExtentWidth}, viewport {scroller.ViewportWidth}, tab {window.ProjectTabWidth}, strip max {strip.MaxWidth}, bar {bar.ActualWidth}.");
             if (!window.ProjectTabsCompact) throw new Exception("Narrow tabs kept the folder icon.");
             if (tabs.Tabs.Count != ProjectTabsViewModel.MaxTabs || newProject.IsEnabled || list.IsVisible != overflow || width < 1000 && !overflow)
             {

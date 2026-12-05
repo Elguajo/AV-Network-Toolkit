@@ -298,7 +298,8 @@
               <!-- Browser model (owner request): the selected tab joins the page below it, which holds that project's whole workspace. -->
               <Border x:Name="ProjectPage" Grid.Row="1" Grid.RowSpan="3" Margin="12,0,12,12" CornerRadius="8"
                       Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" IsHitTestVisible="False"/>
-              <Border x:Name="ProjectBar" Padding="0" Margin="20,8,20,0" Grid.Row="0" Background="Transparent" DataContext="{Binding Project, ElementName=MainRoot}" SizeChanged="ProjectTabHost_SizeChanged"
+              <!-- Left edge matches the page (12) so the first tab starts flush with it (owner review). -->
+              <Border x:Name="ProjectBar" Padding="0" Margin="12,8,20,0" Grid.Row="0" Background="Transparent" DataContext="{Binding Project, ElementName=MainRoot}" SizeChanged="ProjectTabHost_SizeChanged"
                       AllowDrop="True" DragOver="ProjectBar_DragOver" Drop="ProjectBar_Drop" MouseLeftButtonDown="ProjectBar_MouseLeftButtonDown">
                <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

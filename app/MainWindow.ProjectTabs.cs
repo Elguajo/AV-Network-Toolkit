@@ -29,7 +29,7 @@ namespace NetworkProfileManager
         private void InitializeProjectTabs()
         {
             foreach (var tab in ProjectTabs.Tabs) AttachTab(tab);
-            ProjectTabs.Tabs.CollectionChanged += (_, _) => FitProjectTabStrip();
+            ProjectTabs.Tabs.CollectionChanged += (_, _) => { FitProjectTabStrip(); UpdateProjectPageCorner(); };
             ProjectTabs.TabAdded += AttachTab;
             ProjectTabs.TabRemoved += DetachTab;
             ProjectTabs.PropertyChanged += (_, e) =>
@@ -37,11 +37,13 @@ namespace NetworkProfileManager
                 if (e.PropertyName != nameof(ProjectTabsViewModel.Active)) return;
                 Project = ProjectTabs.Active;
                 UpdateWindowTitle();
+                UpdateProjectPageCorner();
                 Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(BringActiveTabIntoView));
             };
             ProjectTabs.RestoreSession();
             Project = ProjectTabs.Active;
             UpdateWindowTitle();
+            UpdateProjectPageCorner();
             RegisterProjectTabKeys();
             if (ProjectTabs.PersistsSession)
             {
@@ -334,8 +336,10 @@ namespace NetworkProfileManager
             available = Math.Max(ProjectTabStrip.MinWidth, Math.Floor(available));
             if (Math.Abs(ProjectTabStrip.MaxWidth - available) > 0.5) ProjectTabStrip.MaxWidth = available;
             const double gap = 2; // TabItem right margin
+            // Layout rounding at fractional scaling (e.g. 125–150 %) can widen each tab by up to one device pixel.
+            const double roundingSlack = 1;
             var count = Math.Max(1, ProjectTabs.Tabs.Count);
-            var width = Math.Floor(Math.Clamp(available / count - gap, ProjectTabMinWidth, ProjectTabMaxWidth));
+            var width = Math.Floor(Math.Clamp(available / count - gap - roundingSlack, ProjectTabMinWidth, ProjectTabMaxWidth));
             if (Math.Abs(ProjectTabWidth - width) > 0.5) ProjectTabWidth = width;
             ProjectTabsCompact = width < ProjectTabIconWidth;
         }
@@ -346,6 +350,20 @@ namespace NetworkProfileManager
             var overflow = scroller.ExtentWidth > scroller.ViewportWidth + 0.5;
             var visibility = overflow ? Visibility.Visible : Visibility.Collapsed;
             if (ProjectTabList.Visibility != visibility) ProjectTabList.Visibility = visibility;
+            _tabStripOffset = scroller.HorizontalOffset;
+            UpdateProjectPageCorner();
+        }
+
+        private double _tabStripOffset;
+
+        // The first tab starts at the page's left edge; while it is selected and not scrolled away,
+        // the page's top-left corner is square so the tab joins the page without a notch.
+        private void UpdateProjectPageCorner()
+        {
+            if (ProjectPage == null) return;
+            var joined = ProjectTabs.Tabs.Count > 0 && ReferenceEquals(ProjectTabs.Tabs[0], ProjectTabs.Active) && _tabStripOffset < 0.5;
+            var corner = joined ? new CornerRadius(0, 8, 8, 8) : new CornerRadius(8);
+            if (ProjectPage.CornerRadius != corner) ProjectPage.CornerRadius = corner;
         }
 
         private void ProjectTabScroller_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
