@@ -560,3 +560,11 @@ Owner review of 1.1.11: the Network profiles / Device interfaces tabs "just stan
 - No behavior, data, keyboard or automation change; Ctrl+Tab stays with project tabs.
 
 Task UI-SECTION-TABS-01. Phase 07 stays AWAITING_REVIEW.
+
+## ADR-083 — Full-width tool pages with optional separate windows, 2026-12-06
+
+The owner asked to finish the interrupted tool navigation work. The rail selects full-width pages for Link-Local, IP Scanner, mDNS Discovery and Network tests. Adapters returns to the selected project and reveals the sidebar at its preferred width. Manage project is available from the project menu. Reuse each tool's existing body, footer and commands in the page and window hosts.
+
+IP Scanner and Network tests can open another independent window. A Network tests window receives the current test draft and requires explicit source selection before probing. Link-Local and mDNS each have one selectable page in the main window. Returning to Adapters leaves active scans, tests and listeners running. Closing the app stops owned diagnostics and discovery and retains the busy Link-Local cancellation and exit guard. A pending scanner draft review is cancelled when its page becomes hidden. Accepted device drafts open the project's Device interfaces section.
+
+Opening a tool can read local adapter facts. Scanning, listening, running diagnostics and changing settings each keep their explicit start or confirmation. Project JSON, network policy, history and recovery formats have no changes. Task UI-TOOL-PAGES-01. Phase 07 stays AWAITING_REVIEW.

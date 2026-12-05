@@ -27,12 +27,19 @@ namespace NetworkProfileManager
 
         private void InitializeNavigation()
         {
-            InputBindings.Add(new KeyBinding(new RelayCommand(_ => IsSidebarExpanded = !IsSidebarExpanded),
+            InputBindings.Add(new KeyBinding(new RelayCommand(_ =>
+            {
+                if (_toolPage == ToolPageKind.None) IsSidebarExpanded = !IsSidebarExpanded;
+                else
+                {
+                    IsSidebarExpanded = true;
+                    ShowToolPage(ToolPageKind.None);
+                    RailAdapters.Focus();
+                }
+            }),
                 Key.B, ModifierKeys.Control));
             Loaded += (_, _) => UpdateSidebarLayout();
         }
-
-        private void RevealAdaptersClick(object sender, RoutedEventArgs e) => IsSidebarExpanded = true;
 
         private void NavigationSizeChanged(object sender, SizeChangedEventArgs e) => UpdateSidebarLayout();
 
@@ -40,7 +47,7 @@ namespace NetworkProfileManager
         {
             // SizeChanged can be raised while InitializeComponent is still constructing the tree.
             if (AdapterSidebar == null || AdapterSplitter == null || NavigationLayout.ActualWidth <= 0) return;
-            if (!IsSidebarExpanded)
+            if (!IsSidebarExpanded || _toolPage != ToolPageKind.None)
             {
                 if (AdapterSplitter.IsDragging) AdapterSplitter.CancelDrag();
                 // The hide button lives in the sidebar; the rail's Adapters button reopens it.

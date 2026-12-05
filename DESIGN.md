@@ -1,5 +1,9 @@
 # Existing interface contract
 
+## Full-width tool pages — ADR-083, 2026-12-06
+
+The navigation rail selects Adapters, Link-Local, IP Scanner, mDNS Discovery or Network tests. A tool fills the area to the right of the rail and uses the existing card fill, stroke, page title and fixed footer. Adapters returns to the project workspace and reveals the sidebar at its preferred width. Use the existing selected rail marker and accessible activity indicators. IP Scanner and Network tests offer a named **Open in separate window** action in the page header using the subtle button style. The separate windows use the shared tool view and their existing window chrome.
+
 ## Browser-style project tabs — ADR-079, 2026-12-05
 
 The project bar is a document tab strip: one tab per open project, "+" right after the last tab, "…" at the right end holding Open/Save/Save as/Manage/Recent/Recovery. The selected tab uses `CardBackgroundFillColorDefaultBrush` with an 8-unit top radius and joins the rounded project page (same brush, 8-unit radius) that holds the whole workspace. The page and the tab strip sit directly on the window background: the main workspace column has no `LayerFillColorDefaultBrush` layer or top stroke (owner review 2026-12-05); unselected tabs have no fill and show `SubtleFillColorSecondaryBrush` on hover. Workspace section tabs are folder tabs (UI-SECTION-TABS-01, ADR-082): smaller, one level inside the project page, see below. Tabs share the width evenly (200 to 72 units, folder icon hidden below 120), then scroll with a "⌄" list; never a second row. Unsaved: a dot in place of "×", "×" on hover/focus. Drop position: 2-unit accent line. No new colors, fonts or icon pack. [Contract](docs/spec/PROJECT_TABS_CONTRACT.md)

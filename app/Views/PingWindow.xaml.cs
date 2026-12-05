@@ -10,9 +10,9 @@ public partial class PingWindow : Wpf.Ui.Controls.FluentWindow
     public PingWindow(AdapterDiagnosticsViewModel viewModel)
     {
         InitializeComponent();
-        viewModel.ShowPresetCards = true;
+        NetworkTestsView.Prepare(viewModel);
         DataContext = _viewModel = viewModel;
-        _viewModel.ProbeCount = 4;
+        View.CloseAction = Close;
         Loaded += async (_, _) => await _viewModel.RefreshAsync();
         IsVisibleChanged += (_, _) =>
         {
@@ -22,5 +22,4 @@ public partial class PingWindow : Wpf.Ui.Controls.FluentWindow
     }
     // Retained destination constructor; opening only reads facts, never sends traffic.
     public PingWindow(string host) : this(AdapterDiagnosticsViewModel.Create()) => _viewModel.Target = host;
-    private void CloseClick(object sender, RoutedEventArgs e) => Close();
 }

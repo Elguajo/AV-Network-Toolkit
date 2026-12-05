@@ -89,7 +89,7 @@ internal static partial class Program
         var window = new PingWindow(vm) { Width = minimum ? 480 : 700, Height = minimum ? 440 : 860 };
         window.Show(); Pump();
         if (fake.Reads != 1 || vm.SelectedAdapter != null || fake.Sends != 0) throw new Exception("Ping window sent or guessed adapter on open.");
-        var readiness = (TextBlock)window.FindName("RunReadiness");
+        var readiness = (TextBlock)window.View.FindName("RunReadiness");
         if (!readiness.IsVisible || readiness.Text != Loc.Get("Diagnostics.Select"))
             throw new Exception("Run footer does not explain the missing adapter.");
         AssertDialogActionVisible(window, readiness);

@@ -91,6 +91,8 @@ Recovery is **best effort, non-atomic and can fail**. Restoring DHCP restores po
 
 ## Diagnostics and discovery
 
+Choose **IP Scanner**, **mDNS Discovery**, **Network tests** or **Link-Local** on the navigation rail to open its page. **Adapters** returns to your project and adapter list. Running scans, tests and listeners continue when you change pages. The scanner and Network tests can also open an independent copy with **Open in separate window**. For Network tests, select a source in the new window before running a test.
+
 Opening or expanding a diagnostic tool does not start a test. Choose the interface/source and destination, then use its explicit start action.
 
 | Tool | Purpose and boundary |

@@ -72,14 +72,18 @@ public partial class MainWindow
     internal void TrackMdnsWindow(MdnsDiscoveryWindow window)
     {
         var vm = (MdnsDiscoveryViewModel)window.DataContext;
-        _listeningView = vm;
-        vm.PropertyChanged += MdnsActivityChanged;
-        IsMdnsListening = vm.IsListening;
+        TrackMdns(vm);
         window.Closed += (_, _) =>
         {
             vm.PropertyChanged -= MdnsActivityChanged;
             if (ReferenceEquals(_listeningView, vm)) { _listeningView = null; IsMdnsListening = false; }
         };
+    }
+    private void TrackMdns(MdnsDiscoveryViewModel vm)
+    {
+        _listeningView = vm;
+        vm.PropertyChanged += MdnsActivityChanged;
+        IsMdnsListening = vm.IsListening;
     }
     private void MdnsActivityChanged(object? sender, PropertyChangedEventArgs e)
     {

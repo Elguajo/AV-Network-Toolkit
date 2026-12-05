@@ -49,9 +49,13 @@ internal static partial class Program
                 main.Show(); Pump();
                 try
                 {
-                    var rail = (Button)main.FindName("RailScanner");
-                    DeviceClick(rail);
+                    var rail = (RadioButton)main.FindName("RailScanner");
+                    rail.IsChecked = true; Pump();
+                    if (main.OwnedWindows.OfType<IpScannerWindow>().Any()) throw new Exception("The rail opened a scanner window.");
+                    var scannerPage = Descendants(main).OfType<IpScannerView>().Single(view => view.IsVisible);
+                    DeviceClick((Button)main.FindName("ToolPopOut")); Pump();
                     var scanner = main.OwnedWindows.OfType<IpScannerWindow>().Single();
+                    if (ReferenceEquals(scanner.DataContext, scannerPage.DataContext)) throw new Exception("Scanner surfaces share operation state.");
                     scanner.Width = minimum ? 720 : 980;
                     scanner.Height = minimum ? 460 : 640;
                     Pump();
@@ -59,6 +63,7 @@ internal static partial class Program
                     if (Directory.GetFiles(root, "*.bak").Length != 1 || !File.ReadAllText(settings).Contains("FutureKey"))
                         throw new Exception("Scanner did not save one coalesced preference snapshot while preserving unknown fields.");
 
+                    ((RadioButton)main.FindName("RailAdapters")).IsChecked = true; Pump();
                     vm.SelectedAdapter = null;
                     ((TabControl)main.FindName("WorkspaceTabs")).SelectedIndex = 1;
                     Pump();
@@ -71,13 +76,15 @@ internal static partial class Program
                     if (browser.Opened != 1) throw new Exception("Open-only failed without an adapter.");
                     Capture(main, Path.Combine(output, $"project-no-adapter-{suffix}.png"));
 
-                    var railTests = (Button)main.FindName("RailTests");
+                    var railTests = (RadioButton)main.FindName("RailTests");
                     if (!railTests.IsEnabled) throw new Exception("Network tests depend on the main adapter selection.");
-                    DeviceClick(railTests); Pump();
+                    railTests.IsChecked = true; Pump();
+                    DeviceClick((Button)main.FindName("ToolPopOut")); Pump();
                     var independent = main.OwnedWindows.OfType<PingWindow>().Single();
                     if (((AdapterDiagnosticsViewModel)independent.DataContext).Source != null || fake.Sends != 0 || fake.Connects != 0)
                         throw new Exception("Opening independent tests selected a source or sent traffic.");
                     independent.Close(); Pump();
+                    ((RadioButton)main.FindName("RailAdapters")).IsChecked = true; Pump();
 
                     var test = Descendants(main).OfType<Button>().Single(b => b.Content?.ToString() == Loc.Get("Uxs.TestDevice") && b.IsVisible);
                     DeviceClick(test); Pump();

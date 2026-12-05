@@ -19,8 +19,6 @@ namespace NetworkProfileManager
         private readonly SnackbarService        _snackbarService = new();
         private readonly ContentDialogService   _dialogService   = new();
         private ProjectWindow? _projectWindow;
-        private ProjectApplyWindow? _linkLocalWindow;
-        private MdnsDiscoveryWindow? _mdnsWindow;
         public static readonly DependencyProperty ProjectProperty =
             DependencyProperty.Register(nameof(Project), typeof(ProjectViewModel), typeof(MainWindow));
         /// <summary>The active project tab. Bindings follow it when the user switches tabs.</summary>
@@ -59,10 +57,15 @@ namespace NetworkProfileManager
         {
             var window = ProjectApplyWindow.Create(null, null); window.Owner = this; window.ShowDialog();
         }
-        private void ProjectOpened_Click(object sender, RoutedEventArgs e) => WorkspaceTabs.SelectedIndex = 0;
+        private void ProjectOpened_Click(object sender, RoutedEventArgs e)
+        {
+            ShowToolPage(ToolPageKind.None);
+            WorkspaceTabs.SelectedIndex = 0;
+        }
         // Shared profile toolbar (ADR-078): "Add → In the project" opens the project profile editor.
         internal void AddProjectProfile()
         {
+            ShowToolPage(ToolPageKind.None);
             WorkspaceTabs.SelectedIndex = 0;
             ProjectProfiles.AddProfile();
         }
@@ -101,32 +104,13 @@ namespace NetworkProfileManager
         {
             if (DataContext is MainViewModel vm && !vm.ConfirmApplicationExit()) return false;
             if (OwnedWindows.OfType<ProjectApplyWindow>().Any(w => !w.ConfirmApplicationExit())) return false;
+            if (!ConfirmToolPagesExit()) return false;
             if (OwnedWindows.OfType<ProjectProfileDialog>().Any(w => !w.ConfirmApplicationExit())) return false;
             if (OwnedWindows.OfType<ProjectDeviceDialog>().Any(w => !w.ConfirmApplicationExit())) return false;
             if (OwnedWindows.OfType<Window>().Where(w => w is IpScannerWindow or MdnsDiscoveryWindow)
                 .SelectMany(w => w.OwnedWindows.OfType<ProjectDeviceDialog>()).Any(w => !w.ConfirmApplicationExit())) return false;
             // ADR-079: exit keeps every tab (including unsaved changes) for the next start.
             return ProjectTabs.PrepareExit();
-        }
-
-        private void OpenMdnsClick(object sender, RoutedEventArgs e)
-        {
-            if (_mdnsWindow != null) { _mdnsWindow.Activate(); return; }
-            _mdnsWindow = MdnsDiscoveryWindow.Create();
-            _mdnsWindow.Owner = this;
-            _mdnsWindow.AddDeviceDraft = ShowDeviceDraft;
-            TrackMdnsWindow(_mdnsWindow);
-            _mdnsWindow.Closed += (_, _) => _mdnsWindow = null;
-            _mdnsWindow.Show();
-        }
-
-        private void OpenLinkLocalClick(object sender, RoutedEventArgs e)
-        {
-            if (_linkLocalWindow != null) { _linkLocalWindow.Activate(); return; }
-            _linkLocalWindow = ProjectApplyWindow.Create(null, null, linkLocalTool: true);
-            _linkLocalWindow.Owner = this;
-            _linkLocalWindow.Closed += (_, _) => _linkLocalWindow = null;
-            _linkLocalWindow.Show();
         }
 
         private void OpenProjectClick(object sender, RoutedEventArgs e)
@@ -172,9 +156,12 @@ namespace NetworkProfileManager
 
         // Component harness supplies fake NIC enumeration and isolated project IO.
         internal MainWindow(MainViewModel main, ProjectViewModel? project, Action<ProjectProfile, ProjectDevice?, Guid>? applyRequest = null,
-            WindowLayoutStore? layoutStore = null)
+            WindowLayoutStore? layoutStore = null, Func<ProjectApplyViewModel>? linkLocalPageModel = null,
+            Func<MdnsDiscoveryViewModel>? mdnsPageModel = null)
         {
             _applyRequest = applyRequest;
+            _createLinkLocalPageModel = linkLocalPageModel ?? (() => ProjectApplyView.CreateViewModel(() => this, null, null, linkLocalTool: true));
+            _createMdnsPageModel = mdnsPageModel ?? (() => MdnsDiscoveryView.CreateViewModel(() => this));
             var first = project ?? new ProjectViewModel(new ProjectDialogs(this));
             // Production remembers tabs between runs; component harnesses never touch the session folder.
             ProjectTabs = new ProjectTabsViewModel(first.CreateSibling, first.Dialogs,
@@ -198,6 +185,7 @@ namespace NetworkProfileManager
             InitializeNavigation();
             InitializeLayout(layoutStore);
             InitializeToolActivity(main.Diagnostics);
+            InitializeToolPages();
 
             // Fix maximized window overlapping the taskbar
             StateChanged += (s, e) =>
@@ -272,24 +260,26 @@ namespace NetworkProfileManager
             }
             else if (string.IsNullOrWhiteSpace(diagnostics.Target))
                 diagnostics.Target = vm.SelectedAdapter?.PingTarget.Trim() ?? "";
+            ShowNetworkTestsWindow(owner, diagnostics);
+        }
+
+        private void ShowNetworkTestsWindow(Window owner, AdapterDiagnosticsViewModel diagnostics)
+        {
             var window = new PingWindow(diagnostics) { Owner = owner };
             TrackDiagnosticWindow(window, diagnostics);
             window.Show();
         }
 
-        // ── IP Scanner window ────────────────────────────────────────
-        private void OpenScannerClick(object sender, RoutedEventArgs e)
-        {
-            var vm = (MainViewModel)DataContext;
-            new IpScannerWindow(vm.SelectedAdapter, () => vm.IsLoading ? null : vm.SelectedAdapter)
-                { Owner = this, AddDeviceDraft = ShowDeviceDraft }.Show();
-        }
-
         private void ShowDeviceDraft(Window owner, ProjectDevice seed)
         {
-            var dialog = new ProjectDeviceDialog(Project, device: null, seed) { Owner = owner };
+            var project = Project;
+            var dialog = new ProjectDeviceDialog(project, device: null, seed) { Owner = owner };
             dialog.ShowDialog();
-            if (Project.Devices.Any(device => device.Id == seed.Id)) WorkspaceTabs.SelectedIndex = 1;
+            if (ReferenceEquals(Project, project) && project.Devices.Any(device => device.Id == seed.Id))
+            {
+                ShowToolPage(ToolPageKind.None);
+                WorkspaceTabs.SelectedIndex = 1;
+            }
         }
 
         // Return the profile viewport to the adapter facts on selection change.

@@ -107,7 +107,7 @@ internal static partial class Program
             if (!before)
             {
                 if (!apply.Status.Contains("Review settings") || !apply.Status.Contains(fixture.Snapshot.Identity.Alias)) throw new Exception("Fixed target guidance omitted the next action.");
-                AssertWorkspaceBounds(applyWindow, (FrameworkElement)applyWindow.FindName("ApplyFeedback"));
+                AssertWorkspaceBounds(applyWindow, (FrameworkElement)applyWindow.View.FindName("ApplyFeedback"));
             }
             File.WriteAllText(Path.Combine(output, "observations.txt"),
                 $"Phase: {(before ? "before" : "after")}\nEditor error: {message}\nClose discard prompts: {dialogs.DiscardPrompts - prompts}\nFixed-target initial status: {apply.Status}\n");
@@ -168,14 +168,14 @@ internal static partial class Program
         fixture.Consent = true; fixture.ElevationDenied = true; InvokeUxButton(confirm);
         // Pre-mutation refusal wording since bd6c2f3 (ApplyOutcomeText: UacDenied → Apply.Refused.Elevation).
         if (!vm.Status.Contains(Loc.Get("Apply.Refused.Elevation")) || fixture.Opened != 0) throw new Exception($"UAC-denied fixture misreported result: status=\"{vm.Status}\", executed={fixture.Executed}, opened={fixture.Opened}.");
-        AssertWorkspaceBounds(window, (FrameworkElement)window.FindName("ApplyFeedback")); AssertWorkspaceBounds(window, confirm);
+        AssertWorkspaceBounds(window, (FrameworkElement)window.View.FindName("ApplyFeedback")); AssertWorkspaceBounds(window, confirm);
         Capture(window, Path.Combine(output, "apply-uac-denied.png"));
         fixture.ElevationDenied = false; fixture.Fail = true;
         InvokeUxButton(review); InvokeUxButton(confirm);
         if (!vm.Status.Contains("Changes may be partial") || !vm.Status.Contains("Secondary DNS") || fixture.Opened != 0 || vm.Observed.Length == 0)
             throw new Exception("Partial fake failure omitted stage/recovery/actual state.");
-        AssertWorkspaceBounds(window, (FrameworkElement)window.FindName("ApplyFeedback")); AssertWorkspaceBounds(window, confirm);
-        var recovery = (Wpf.Ui.Controls.Button)window.FindName("RecoveryReviewFooter"); AssertWorkspaceBounds(window, recovery);
+        AssertWorkspaceBounds(window, (FrameworkElement)window.View.FindName("ApplyFeedback")); AssertWorkspaceBounds(window, confirm);
+        var recovery = (Wpf.Ui.Controls.Button)window.View.FindName("RecoveryReviewFooter"); AssertWorkspaceBounds(window, recovery);
         if (!recovery.IsEnabled) throw new Exception("Partial failure hid the next recovery action.");
         Capture(window, Path.Combine(output, "apply-partial-failure.png"));
 

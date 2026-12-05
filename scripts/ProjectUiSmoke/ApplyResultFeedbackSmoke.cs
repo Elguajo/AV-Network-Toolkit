@@ -45,7 +45,7 @@ internal static partial class Program
                     throw new Exception("Journal warning was hidden or invented.");
                 if (kind.StartsWith("browser", StringComparison.Ordinal) ? f.Opened != 1 : f.Opened != 0)
                     throw new Exception("Unverified operation handed off the browser or verified failure lost its result.");
-                var feedback = (TextBlock)window.FindName("ApplyFeedback");
+                var feedback = (TextBlock)window.View.FindName("ApplyFeedback");
                 var bounds = feedback.TransformToAncestor(window).TransformBounds(new Rect(feedback.RenderSize));
                 if (bounds.Top < 0 || bounds.Bottom > window.ActualHeight) throw new Exception("Outcome guidance is clipped.");
                 Capture(window, Path.Combine(output, $"result-{kind}-{theme}-{(minimum ? "minimum" : "normal")}.png"));

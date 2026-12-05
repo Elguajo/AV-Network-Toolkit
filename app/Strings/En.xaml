@@ -594,7 +594,7 @@
   <sys:String x:Key="NetworkTests.PingFour">Ping — 4 requests</sys:String>
   <sys:String x:Key="NetworkTests.PingFour.Description">Send four ICMP requests. Show response time and missing replies.</sys:String>
   <sys:String x:Key="NetworkTests.ContinuousPing">Continuous Ping</sys:String>
-  <sys:String x:Key="NetworkTests.ContinuousPing.Description">Monitor replies about once a second until you press Stop or close this tool.</sys:String>
+  <sys:String x:Key="NetworkTests.ContinuousPing.Description">Monitor replies about once a second. Press Stop to end the test.</sys:String>
   <sys:String x:Key="NetworkTests.TcpPort">TCP port check</sys:String>
   <sys:String x:Key="NetworkTests.TcpPort.Description">Check whether one device port accepts a connection, even when the device does not reply to Ping.</sys:String>
   <sys:String x:Key="NetworkTests.PingOnce">Ping — single request</sys:String>
@@ -655,6 +655,8 @@
   <sys:String x:Key="Navigation.TestsUnavailable">Select an adapter to open Network tests.</sys:String>
   <sys:String x:Key="Navigation.TestsRunning">Network tests — running</sys:String>
   <sys:String x:Key="Navigation.MdnsListening">mDNS Discovery — listening</sys:String>
+  <sys:String x:Key="Navigation.OpenInWindow">Open in separate window</sys:String>
+  <sys:String x:Key="Navigation.OpenInWindowTooltip">Open another copy of this tool in its own window, for example to run two at once.</sys:String>
   <sys:String x:Key="Updates.Title">Application updates</sys:String>
   <sys:String x:Key="Updates.NotConfigured">Automatic installation is unavailable in this build: a trusted release public key has not been configured. Use GitHub Releases for manual updates.</sys:String>
   <sys:String x:Key="Updates.Ready">Check for a newer signed version.</sys:String>

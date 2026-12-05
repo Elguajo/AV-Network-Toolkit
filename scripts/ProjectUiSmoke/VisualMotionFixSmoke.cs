@@ -137,7 +137,7 @@ internal static partial class Program
         vm.IsScanning = false;
         vm.StatusText = Loc.Format("Scanner.DraftStaged", new string('A', 200));
         Pump();
-        var status = (TextBlock)window.FindName("ScannerStatus");
+        var status = (TextBlock)window.View.FindName("ScannerStatus");
         var tooltip = (ToolTip)status.ToolTip;
         tooltip.PlacementTarget = status;
         tooltip.IsOpen = true; Pump();
@@ -165,7 +165,7 @@ internal static partial class Program
             vm.Target = "192.0.2.229";
             var run = vm.PingAsync(4);
             Until(() => fake.Sends == 1);
-            var status = (TextBlock)window.FindName("RunStatus");
+            var status = (TextBlock)window.View.FindName("RunStatus");
             Pump();
             if (status.Text != Loc.Get("Diagnostics.Pinging")) throw new Exception("The running status was not pinned.");
             AssertWorkspaceBounds(window, status);

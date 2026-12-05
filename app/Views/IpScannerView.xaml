@@ -1,0 +1,228 @@
+<UserControl x:Class="NetworkProfileManager.Views.IpScannerView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:NetworkProfileManager.Helpers"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  <!-- IP scanner body and footer, shown in the main window's tool page and in IpScannerWindow (UI-TOOL-PAGES-01). -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <!-- Scan settings: labelled fields, then the options that change how it probes -->
+    <Border Grid.Row="0" Style="{StaticResource Card}" Margin="20,8,20,0" Padding="16">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,12">
+          <ui:Button DockPanel.Dock="Right" Content="{DynamicResource Scanner.UseSubnet}" Command="{Binding UseSubnetCommand}"
+                     Visibility="{Binding HasSuggestedRange, Converter={StaticResource BoolToVis}}"
+                     Style="{StaticResource SubtleButton}" VerticalAlignment="Top" Margin="8,0,0,0"/>
+          <StackPanel>
+            <TextBlock Text="{Binding SubnetContext}" Style="{StaticResource SectionHeaderText}" TextWrapping="Wrap"/>
+            <TextBlock Text="{DynamicResource Scanner.RouteNotice}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>
+          </StackPanel>
+        </DockPanel>
+
+        <WrapPanel Grid.Row="1" Grid.Column="0" IsEnabled="{Binding IsNotScanning}">
+          <StackPanel Width="122" Margin="0,0,12,0">
+            <TextBlock Text="{DynamicResource Scanner.StartIp}" Style="{StaticResource FieldLabel}"/>
+            <ui:TextBox Text="{Binding StartIp, UpdateSourceTrigger=PropertyChanged}"
+                        AutomationProperties.Name="{DynamicResource Scanner.StartIp}"/>
+          </StackPanel>
+          <StackPanel Width="122" Margin="0,0,12,0">
+            <TextBlock Text="{DynamicResource Scanner.EndIp}" Style="{StaticResource FieldLabel}"/>
+            <ui:TextBox Text="{Binding EndIp, UpdateSourceTrigger=PropertyChanged}"
+                        AutomationProperties.Name="{DynamicResource Scanner.EndIp}"/>
+          </StackPanel>
+          <StackPanel Width="116" Margin="0,0,12,0">
+            <TextBlock Text="{DynamicResource Scanner.TimeoutMs}" Style="{StaticResource FieldLabel}"/>
+            <ui:NumberBox Value="{Binding TimeoutMs, Mode=TwoWay}"
+                          Minimum="100" Maximum="10000" SmallChange="100"
+                          SpinButtonPlacementMode="Inline"
+                          AutomationProperties.Name="{DynamicResource Scanner.TimeoutMs}"/>
+          </StackPanel>
+          <StackPanel Width="100">
+            <TextBlock Text="{DynamicResource Scanner.MaxParallel}" Style="{StaticResource FieldLabel}"/>
+            <ui:NumberBox Value="{Binding MaxParallel, Mode=TwoWay}"
+                          Minimum="1" Maximum="128" SmallChange="16"
+                          SpinButtonPlacementMode="Inline"
+                          AutomationProperties.Name="{DynamicResource Scanner.MaxParallel}"/>
+          </StackPanel>
+        </WrapPanel>
+
+        <!-- Start and Stop share one slot: only the one that applies is shown -->
+        <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Bottom">
+          <TextBlock Text="{Binding RangeSummary}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                     MaxWidth="140" Margin="0,0,0,4" AutomationProperties.LiveSetting="Polite"/>
+          <Grid>
+          <ui:Button Appearance="Primary" MinWidth="110"
+                     Icon="{ui:SymbolIcon Play20}"
+                     Content="{DynamicResource Scanner.StartButton}"
+                     Command="{Binding StartCommand}"
+                     Visibility="{Binding IsNotScanning, Converter={StaticResource BoolToVis}}"/>
+          <ui:Button MinWidth="110"
+                     Icon="{ui:SymbolIcon Stop20}"
+                     Content="{DynamicResource Scanner.StopButton}"
+                     Command="{Binding StopCommand}"
+                     Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}"/>
+          </Grid>
+        </StackPanel>
+
+        <WrapPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,14,0,0">
+          <CheckBox Content="{DynamicResource Scanner.UseArp}"
+                    ToolTip="{DynamicResource Scanner.UseArpTooltip}"
+                    IsChecked="{Binding UseArp, Mode=TwoWay}"
+                    IsEnabled="{Binding IsNotScanning}"
+                    VerticalAlignment="Center" Margin="0,0,20,0"/>
+          <CheckBox Content="{DynamicResource Scanner.UseTcpProbe}"
+                    ToolTip="{DynamicResource Scanner.UseTcpProbeTooltip}"
+                    IsChecked="{Binding UseTcpProbe, Mode=TwoWay}"
+                    IsEnabled="{Binding IsNotScanning}"
+                    VerticalAlignment="Center" Margin="0,0,20,0"/>
+          <CheckBox Content="{DynamicResource Monitor.Enable}"
+                    ToolTip="{DynamicResource Monitor.EnableTooltip}"
+                    IsChecked="{Binding IsMonitoring, Mode=TwoWay}"
+                    VerticalAlignment="Center" Margin="0,0,12,0"/>
+          <TextBlock Text="{DynamicResource Monitor.Interval}" Style="{StaticResource CaptionText}"
+                     VerticalAlignment="Center" Margin="0,0,8,0"/>
+          <ui:NumberBox Width="110"
+                        Value="{Binding MonitorIntervalMinutes, Mode=TwoWay}"
+                        Minimum="1" Maximum="180" SmallChange="1"
+                        SpinButtonPlacementMode="Inline"
+                        AutomationProperties.Name="{DynamicResource Monitor.Interval}"/>
+        </WrapPanel>
+      </Grid>
+    </Border>
+
+    <ProgressBar Grid.Row="1" Margin="20,4,20,0" Height="4"
+                 Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100"
+                 helpers:MotionCue.IsActive="{Binding IsScanning}">
+      <ProgressBar.Style>
+        <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+          <Setter Property="Visibility" Value="Hidden"/>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding IsScanning}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </ProgressBar.Style>
+    </ProgressBar>
+
+    <Border Grid.Row="2" Style="{StaticResource Card}" Margin="20,4,20,10" Padding="0">
+      <DataGrid ItemsSource="{Binding Results}"
+                SelectedItem="{Binding SelectedResult}"
+                AutoGenerateColumns="False"
+                IsReadOnly="True"
+                CanUserAddRows="False"
+                CanUserDeleteRows="False"
+                SelectionMode="Single"
+                FrozenColumnCount="1"
+                ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                HeadersVisibility="Column"
+                GridLinesVisibility="Horizontal"
+                HorizontalGridLinesBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0">
+
+        <DataGrid.RowStyle>
+          <Style TargetType="DataGridRow" BasedOn="{StaticResource DefaultDataGridRowStyle}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsOnline}" Value="False">
+                <Setter Property="Opacity" Value="0.5"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </DataGrid.RowStyle>
+
+        <DataGrid.Columns>
+          <DataGridTemplateColumn Header="{DynamicResource Scanner.ColumnIp}" Width="170" MinWidth="142" SortMemberPath="IpAddress">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding IpAddress}" VerticalAlignment="Center"/>
+                  <ui:Button Style="{StaticResource SubtleButton}" Padding="4" Margin="4,0,0,0"
+                             VerticalAlignment="Center"
+                             Icon="{ui:SymbolIcon Copy16}"
+                             ToolTip="{DynamicResource Adapters.CopyIpTooltip}"
+                             AutomationProperties.Name="{DynamicResource Adapters.CopyIpTooltip}"
+                             Tag="{Binding IpAddress}"
+                             Click="CopyIp_Click"/>
+                </StackPanel>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTemplateColumn Header="{DynamicResource Scanner.ColumnStatus}" Width="110" MinWidth="86" SortMemberPath="IsOnline">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate>
+                <TextBlock VerticalAlignment="Center">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="Text" Value="{DynamicResource Scanner.StatusOffline}"/>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsOnline}" Value="True">
+                          <Setter Property="Text" Value="{DynamicResource Scanner.StatusOnline}"/>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnFoundBy}"      Binding="{Binding FoundByLabel}"      Width="100" MinWidth="96"/>
+          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnResponseTime}" Binding="{Binding ResponseTimeLabel}" Width="SizeToHeader" MinWidth="100"/>
+          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnHostname}"     Binding="{Binding HostName}"          Width="*" MinWidth="160"/>
+          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnDeviceType}"   Binding="{Binding DeviceType}"        Width="160" MinWidth="132"/>
+          <DataGridTextColumn Header="{DynamicResource Scanner.ColumnMac}"          Binding="{Binding MacAddress}"        Width="160" MinWidth="152"/>
+        </DataGrid.Columns>
+      </DataGrid>
+    </Border>
+
+    <Border Grid.Row="3" Style="{StaticResource FooterBar}" Padding="20,8">
+      <StackPanel>
+        <WrapPanel HorizontalAlignment="Right">
+          <ui:Button Margin="0,0,8,0"
+                     Icon="{ui:SymbolIcon Copy20}"
+                     Content="{DynamicResource Scanner.CopyDetails}"
+                     IsEnabled="{Binding HasSelection}"
+                     Click="CopySelected_Click"/>
+          <ui:Button Margin="0,0,8,0"
+                     Icon="{ui:SymbolIcon ArrowExportLtr20}"
+                     Content="CSV"
+                     Command="{Binding ExportCommand}"/>
+          <ui:Button Margin="0,0,8,0"
+                     Icon="{ui:SymbolIcon ArrowRight20}"
+                     Content="{DynamicResource Scanner.StageIp}"
+                     Command="{Binding StageIpCommand}"
+                     Visibility="{Binding HasDraftTarget, Converter={StaticResource BoolToVis}}"
+                     CommandParameter="{Binding SelectedResult}"/>
+          <ui:Button Margin="0,0,8,0" Icon="{ui:SymbolIcon Copy20}" Content="{DynamicResource Scanner.CopyIp}"
+                     IsEnabled="{Binding HasSelection}" Click="CopySelectedIp_Click"/>
+          <ui:Button Appearance="Primary" Content="{DynamicResource Uxs.AddDiscoveredDevice}"
+                     IsEnabled="{Binding HasSelection}" Click="AddDevice_Click"/>
+        </WrapPanel>
+        <TextBlock x:Name="ScannerStatus" Text="{Binding StatusText}" Style="{StaticResource CaptionText}" Margin="0,4,0,0"
+                   Focusable="True" FocusVisualStyle="{DynamicResource DefaultControlFocusVisualStyle}"
+                   ToolTipService.ShowsToolTipOnKeyboardFocus="True"
+                   AutomationProperties.LiveSetting="Polite" AutomationProperties.HelpText="{Binding StatusText}">
+          <TextBlock.ToolTip>
+            <ToolTip>
+              <TextBlock Text="{Binding PlacementTarget.Text, RelativeSource={RelativeSource AncestorType=ToolTip}}"
+                         TextWrapping="Wrap" MaxWidth="440"/>
+            </ToolTip>
+          </TextBlock.ToolTip>
+        </TextBlock>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

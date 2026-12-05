@@ -7,31 +7,8 @@
  WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
  ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica">
  <Grid>
-  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
   <ui:TitleBar Title="{DynamicResource NetworkTests.Title}" ShowMinimize="False"/>
-  <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" ClipToBounds="True">
-   <views:AdapterDiagnosticsPanel Margin="20,12,20,16"/>
-  </ScrollViewer>
-  <Border Grid.Row="2" Style="{StaticResource FooterBar}">
-   <StackPanel>
-    <TextBlock x:Name="RunReadiness" Text="{Binding RunReadiness}" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite">
-     <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
-      <Style.Triggers><DataTrigger Binding="{Binding RunReadiness}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
-     </Style></TextBlock.Style>
-    </TextBlock>
-    <TextBlock x:Name="RunStatus" Text="{Binding RunStatus}" TextWrapping="Wrap" TextTrimming="None"
-               Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite">
-     <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
-      <Style.Triggers><DataTrigger Binding="{Binding RunStatus}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
-     </Style></TextBlock.Style>
-    </TextBlock>
-    <DockPanel LastChildFill="False">
-     <ui:Button Content="{DynamicResource NetworkTests.Run}" Command="{Binding RunTestCommand}" Appearance="Primary" MinWidth="96" Margin="0,0,8,0"
-                AutomationProperties.HelpText="{Binding RunReadiness}"/>
-     <ui:Button Content="{DynamicResource Diagnostics.Stop}" Command="{Binding StopCommand}" MinWidth="96"/>
-     <ui:Button DockPanel.Dock="Right" Content="{DynamicResource Common.Close}" MinWidth="96" Click="CloseClick" IsCancel="True"/>
-    </DockPanel>
-   </StackPanel>
-  </Border>
+  <views:NetworkTestsView x:Name="View" Grid.Row="1"/>
  </Grid>
 </ui:FluentWindow>

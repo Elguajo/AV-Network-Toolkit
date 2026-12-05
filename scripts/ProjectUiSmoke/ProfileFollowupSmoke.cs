@@ -125,7 +125,7 @@ internal static partial class Program
                 recovery.Show(); Pump(); vmRecovery.RefreshAsync().GetAwaiter().GetResult(); vmRecovery.SelectedAdapter = vmRecovery.Adapters.Single();
                 vmRecovery.ReviewAsync(false).GetAwaiter().GetResult(); vmRecovery.ApplyAsync().GetAwaiter().GetResult();
                 vmRecovery.ReviewAsync(true).GetAwaiter().GetResult(); vmRecovery.ApplyAsync().GetAwaiter().GetResult(); Pump();
-                var feedback = (TextBlock)recovery.FindName("ApplyFeedback");
+                var feedback = (TextBlock)recovery.View.FindName("ApplyFeedback");
                 if (!feedback.Text.Contains(Loc.Get("Apply.Recovered")) || !feedback.Text.Contains(Loc.Get("Apply.JournalWarning")) || f.Opened != 0)
                     throw new Exception("Verified recovery lost final journal warning or opened a browser.");
                 AssertDialogActionVisible(recovery, feedback);

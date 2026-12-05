@@ -41,6 +41,13 @@ internal static partial class Program
         ApplyRenderTheme("Dark");
         try
         {
+            if (args.Contains("--tool-pages"))
+            {
+                CheckToolPages(output);
+                if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
+                Console.WriteLine("PASS: 16 Light/Dark normal/minimum tool-page captures; rail selection, independent windows, draft safety, continued activity, exit cleanup and zero binding errors.");
+                return 0;
+            }
             if (args.Contains("--visual-motion-fix"))
             {
                 CheckVisualMotionFix(output);

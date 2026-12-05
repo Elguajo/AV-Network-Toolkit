@@ -57,7 +57,11 @@ internal static partial class Program
                 var tabs = (TabControl)window.FindName("WorkspaceTabs");
                 // Hide lives in the sidebar header; the rail's Adapters button brings the sidebar back.
                 void Hide() => ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(hide)!.GetPattern(PatternInterface.Invoke)).Invoke();
-                void Show() => location.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                void Show()
+                {
+                    location.IsChecked = true;
+                    location.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                }
                 if (window.FindName("SidebarToggle") != null || !sidebar.IsAncestorOf(hide)
                     || AutomationProperties.GetName(hide) != Loc.Get("Navigation.HideSidebar") || AutomationProperties.GetAcceleratorKey(hide) != "Ctrl+B")
                     throw new Exception("Sidebar hide action is not in the adapter header with its name and shortcut.");
@@ -71,7 +75,7 @@ internal static partial class Program
                     AssertWorkspaceBounds(window, item);
                 }
                 location.Focus(); Pump();
-                foreach (var name in new[] { "RailProjects", "RailLinkLocal", "RailScanner", "RailMdns", "RailTests", "RailSettings" })
+                foreach (var name in new[] { "RailLinkLocal", "RailScanner", "RailMdns", "RailTests", "RailSettings" })
                 {
                     ((UIElement)Keyboard.FocusedElement).MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)); Pump();
                     if (!((UIElement)window.FindName(name)).IsKeyboardFocusWithin)
@@ -146,25 +150,26 @@ internal static partial class Program
                 if (Math.Abs(sidebar.ActualWidth - preferred) > 1) throw new Exception("Resize while hidden lost preferred width.");
 
                 // Open the existing project manager using injected project IO, then a fake diagnostics peer.
-                ((ButtonBase)window.FindName("RailProjects")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
+                var projectMore = (ButtonBase)window.FindName("ProjectMore");
+                projectMore.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
+                var manage = projectMore.ContextMenu.Items.OfType<MenuItem>()
+                    .Single(item => Equals(item.Header, Loc.Get("Workspace.ManageProject")));
+                projectMore.ContextMenu.IsOpen = false;
+                manage.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Pump();
                 var manager = window.OwnedWindows.OfType<ProjectWindow>().Single();
-                ((ButtonBase)window.FindName("RailProjects")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
+                manage.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Pump();
                 if (window.OwnedWindows.OfType<ProjectWindow>().Count() != 1 || !locationProvider.IsSelected)
                     throw new Exception("Tool action duplicated the project window or changed main location.");
                 manager.Close(); Pump();
-                ((ButtonBase)window.FindName("RailTests")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
-                var testWindow = window.OwnedWindows.OfType<PingWindow>().Single();
-                if (fake.Sends != 0 || fake.Connects != 0 || !locationProvider.IsSelected) throw new Exception("Opening tests started a probe or changed main location.");
-                testWindow.Close(); Pump();
-
                 main.SelectedAdapter = null; Pump();
-                var tests = (ButtonBase)window.FindName("RailTests");
+                var tests = (RadioButton)window.FindName("RailTests");
                 if (!tests.IsEnabled) throw new Exception("Network tests depend on the main adapter selection.");
-                tests.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
-                var independentTests = window.OwnedWindows.OfType<PingWindow>().Single();
-                if (((AdapterDiagnosticsViewModel)independentTests.DataContext).Source != null || fake.Sends != 0 || fake.Connects != 0)
-                    throw new Exception("Opening independent tests selected a source or sent traffic.");
-                independentTests.Close(); Pump();
+                tests.IsChecked = true; Pump();
+                var testPage = Descendants(window).OfType<NetworkTestsView>().Single();
+                if (((AdapterDiagnosticsViewModel)testPage.DataContext).Source != null || fake.Sends != 0 || fake.Connects != 0
+                    || !testPage.IsVisible || locationProvider.IsSelected || window.OwnedWindows.OfType<PingWindow>().Any())
+                    throw new Exception("Opening tests did not select the in-window page, selected a source, or sent traffic.");
+                Show(); Pump();
                 window.IsSidebarExpanded = false; Pump();
                 Capture(window, Path.Combine(output, $"navigation-empty-{theme}.png"));
                 location.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();

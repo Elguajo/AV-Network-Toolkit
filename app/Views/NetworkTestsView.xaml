@@ -1,0 +1,35 @@
+<UserControl x:Class="NetworkProfileManager.Views.NetworkTestsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+ xmlns:views="clr-namespace:NetworkProfileManager.Views">
+ <!-- Network tests body and footer, shown in the main window's tool page and in PingWindow (UI-TOOL-PAGES-01). -->
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" ClipToBounds="True">
+   <views:AdapterDiagnosticsPanel Margin="20,12,20,16"/>
+  </ScrollViewer>
+  <Border Grid.Row="1" Style="{StaticResource FooterBar}">
+   <StackPanel>
+    <TextBlock x:Name="RunReadiness" Text="{Binding RunReadiness}" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite">
+     <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+      <Style.Triggers><DataTrigger Binding="{Binding RunReadiness}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+     </Style></TextBlock.Style>
+    </TextBlock>
+    <TextBlock x:Name="RunStatus" Text="{Binding RunStatus}" TextWrapping="Wrap" TextTrimming="None"
+               Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite">
+     <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+      <Style.Triggers><DataTrigger Binding="{Binding RunStatus}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+     </Style></TextBlock.Style>
+    </TextBlock>
+    <DockPanel LastChildFill="False">
+     <ui:Button Content="{DynamicResource NetworkTests.Run}" Command="{Binding RunTestCommand}" Appearance="Primary" MinWidth="96" Margin="0,0,8,0"
+                AutomationProperties.HelpText="{Binding RunReadiness}"/>
+     <ui:Button Content="{DynamicResource Diagnostics.Stop}" Command="{Binding StopCommand}" MinWidth="96"/>
+     <ui:Button x:Name="CloseButton" DockPanel.Dock="Right" Content="{DynamicResource Common.Close}" MinWidth="96" Click="CloseClick"
+                Visibility="Collapsed"/>
+    </DockPanel>
+   </StackPanel>
+  </Border>
+ </Grid>
+</UserControl>
