@@ -3,6 +3,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Shapes;
 using NetworkProfileManager.Helpers;
+using NetworkProfileManager.Services;
 using NetworkProfileManager.ViewModels;
 using Wpf.Ui.Controls;
 using SWC = System.Windows.Controls;
@@ -50,28 +51,18 @@ namespace NetworkProfileManager.Views
 
             AddAction(Helpers.Loc.Get("Tray.OpenMain", "Pencereyi aç"), SymbolRegular.WindowNew20, openMain);
 
-            if (vm != null)
+            // ADR-081: the tray lists the active project's profiles; each applies to the adapter selected in the main window.
+            var project = vm?.ActiveProjectProvider?.Invoke();
+            var target = vm?.SelectedAdapter;
+            if (vm != null && project != null && target != null && project.Profiles.Count > 0)
             {
-                bool anyProfiles = false;
-                foreach (var adapter in vm.VisibleAdapters.Cast<AdapterViewModel>())
+                AddSeparator();
+                AddAdapterLabel(Helpers.Loc.Format("Tray.ProjectTarget", project.ProjectName, target.Name));
+                foreach (var profile in project.Profiles.ToList())
                 {
-                    if (adapter.Profiles.Count == 0) continue;
-                    if (!anyProfiles)
-                    {
-                        AddSeparator();
-                        anyProfiles = true;
-                    }
-
-                    AddAdapterLabel(adapter.Name);
-
-                    foreach (var profile in adapter.Profiles)
-                    {
-                        var adp = adapter;
-                        var pvm = profile;
-
-                        AddProfileItem(pvm.Name, pvm.IpDisplay, pvm.IsActive,
-                            async () => await vm.ApplyTrayProfileAsync(adp, pvm));
-                    }
+                    var id = profile.Id;
+                    AddProfileItem(profile.Name, TrayAddress(profile), ProfileCurrentState.Matches(profile, target.Info),
+                        async () => await vm.ApplyProjectProfileAsync(project, id));
                 }
             }
 
@@ -80,6 +71,11 @@ namespace NetworkProfileManager.Views
             AddSeparator();
             AddAction(Helpers.Loc.Get("Tray.Exit", "Çıkış"), SymbolRegular.Dismiss20, exit);
         }
+
+        private static string TrayAddress(Models.ProjectProfile profile) =>
+            profile.Mode == "dhcp" || profile.Ipv4 == null
+                ? Helpers.Loc.Get("Workspace.AutomaticSummary")
+                : $"{profile.Ipv4.Address}/{profile.Ipv4.PrefixLength}";
 
         // ── Item helpers ─────────────────────────────────────────────
         private void AddAction(string text, SymbolRegular symbol, Action onClick)

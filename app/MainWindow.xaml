@@ -457,7 +457,7 @@
                   </WrapPanel>
                  </StackPanel>
                  <StackPanel Style="{StaticResource SelectedAdapterSection}">
-                 <!-- ADR-078: one profile list; local profiles first, then the open project's. -->
+                 <!-- ADR-081: one profile list; every profile belongs to the open project. -->
                  <StackPanel x:Name="ProfileList">
                   <views:ProfilePanel/>
                   <views:ProjectProfilesPanel x:Name="ProjectProfiles" DataContext="{Binding Project, ElementName=MainRoot}"

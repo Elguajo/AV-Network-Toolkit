@@ -20,50 +20,31 @@ public sealed class AuditStorageRegressionTests : IDisposable
     public void CorruptionWithUnavailableBackupNeverDeletesOriginal(string kind)
     {
         var path = PathFor(kind); File.WriteAllText(path, "{broken fixture"); Directory.CreateDirectory(path + ".bak");
-        Assert.Throws<InvalidDataException>(() => { if (kind == "profiles") new ProfileRepository().Load("fixture"); else new HistoryRepository().Load("fixture"); });
+        Assert.Throws<InvalidDataException>(() => { if (kind == "profiles") new LegacyJsonFile().Read<IpProfile>(path); else new HistoryRepository().Load("fixture"); });
         Assert.Equal("{broken fixture", File.ReadAllText(path)); Assert.True(Directory.Exists(path + ".bak"));
     }
+    // ADR-081: the app no longer writes profiles_*.json, but the same LegacyJsonFile keeps history and layout files.
     [Fact]
     public void FailedReplacePreservesOriginalAndExistingBackup()
     {
-        var repo = new ProfileRepository(); repo.Save("fixture", new() { new() { Name = "Original" } });
-        var original = File.ReadAllBytes(PathFor("profiles")); File.WriteAllText(PathFor("profiles") + ".bak", "preserve");
-        var fail = new ProfileRepository(() => throw new IOException("fixture")); fail.Load("fixture");
-        Assert.Throws<IOException>(() => fail.Save("fixture", new() { new() { Name = "Changed" } }));
-        Assert.Equal(original, File.ReadAllBytes(PathFor("profiles"))); Assert.Equal("preserve", File.ReadAllText(PathFor("profiles") + ".bak"));
+        var path = PathFor("history");
+        new LegacyJsonFile().Save(path, new List<HistoryEntry> { new() { ProfileName = "Original" } });
+        var original = File.ReadAllBytes(path); File.WriteAllText(path + ".bak", "preserve");
+        var fail = new LegacyJsonFile(() => throw new IOException("fixture")); fail.Read<HistoryEntry>(path);
+        Assert.Throws<IOException>(() => fail.Save(path, new List<HistoryEntry> { new() { ProfileName = "Changed" } }));
+        Assert.Equal(original, File.ReadAllBytes(path)); Assert.Equal("preserve", File.ReadAllText(path + ".bak"));
         Assert.Empty(Directory.GetFiles(_dir.Root, "*.tmp"));
     }
     [Fact]
-    public void StaleWriterCannotOverwriteNewerProfilesAndBackupsRemainUsable()
+    public void StaleWriterCannotOverwriteNewerFileAndBackupsRemainUsable()
     {
-        var first = new ProfileRepository(); first.Save("fixture", new() { new() { Name = "One" } });
-        var stale = new ProfileRepository(); stale.Load("fixture");
-        first.Save("fixture", new() { new() { Name = "Two" } });
-        Assert.Throws<IOException>(() => stale.Save("fixture", new() { new() { Name = "Stale" } }));
-        Assert.Equal("Two", Assert.Single(first.Load("fixture")).Name);
-        var backup = Assert.Single(Directory.GetFiles(_dir.Root, "profiles_*.bak")); Assert.Contains("One", File.ReadAllText(backup));
-    }
-    [Fact]
-    public void FailedAddAndEditLeaveCollectionUnchangedAndExposeRetryFeedback()
-    {
-        var vm = new MainViewModel(() => new() { new() { Id = "fixture", Name = "Fixture" } });
-        Directory.CreateDirectory(PathFor("profiles"));
-        Assert.Null(Record.Exception(() => vm.AddProfile(new() { Name = "Draft" })));
-        Assert.Empty(vm.SelectedAdapter!.Profiles); Assert.NotEmpty(vm.StorageError);
-        // A valid existing row remains intact when its storage path is unavailable.
-        var row = new ProfileViewModel(new() { Name = "Original" }); vm.SelectedAdapter.Profiles.Add(row);
-        vm.UpdateProfile(row, new() { Name = "Edited" }); Assert.Same(row, Assert.Single(vm.SelectedAdapter.Profiles));
-        vm.Diagnostics.Dispose();
-    }
-    [Fact]
-    public void RefreshReloadsExternalChangesBeforeRetryingSave()
-    {
-        var vm = new MainViewModel(() => new() { new() { Id = "fixture", Name = "Fixture" } });
-        new ProfileRepository().Save("fixture", new() { new() { Name = "External" } });
-        Assert.False(vm.TryAddProfile(new() { Name = "Draft" })); Assert.Empty(vm.SelectedAdapter!.Profiles);
-        vm.Refresh(); Assert.Equal("External", Assert.Single(vm.SelectedAdapter.Profiles).Name);
-        Assert.True(vm.TryAddProfile(new() { Name = "Draft" })); Assert.Equal(2, new ProfileRepository().Load("fixture").Count);
-        vm.Diagnostics.Dispose();
+        var path = PathFor("history");
+        var first = new LegacyJsonFile(); first.Save(path, new List<HistoryEntry> { new() { ProfileName = "One" } });
+        var stale = new LegacyJsonFile(); stale.Read<HistoryEntry>(path);
+        first.Save(path, new List<HistoryEntry> { new() { ProfileName = "Two" } });
+        Assert.Throws<IOException>(() => stale.Save(path, new List<HistoryEntry> { new() { ProfileName = "Stale" } }));
+        Assert.Equal("Two", Assert.Single(first.Read<HistoryEntry>(path)).ProfileName);
+        var backup = Assert.Single(Directory.GetFiles(_dir.Root, "history_*.bak")); Assert.Contains("One", File.ReadAllText(backup));
     }
     [Fact]
     public void TransientMigrationFailureRetriesWithoutOverwritingOrDeletingSources()
@@ -103,11 +84,12 @@ public sealed class AuditStorageRegressionTests : IDisposable
     [Fact]
     public void TrayAndMainAgreeOnSecondaryDnsAndMissingEvidence()
     {
-        var profile = new IpProfile { IpAddress = "192.0.2.10", SubnetMask = "255.255.255.0", PrimaryDns = "192.0.2.53", SecondaryDns = "192.0.2.54" };
-        var adapter = new AdapterInfo { CurrentIp = profile.IpAddress, CurrentSubnet = profile.SubnetMask, CurrentPrimaryDns = profile.PrimaryDns, CurrentSecondaryDns = "192.0.2.55" };
-        var vm = new ProfileViewModel(profile); vm.UpdateFromAdapter(adapter);
-        Assert.False(vm.IsActive); Assert.False((bool)new ProfileCurrentConverter().Convert(new object[] { profile, adapter }, typeof(bool), "", CultureInfo.InvariantCulture));
-        adapter.CurrentSecondaryDns = profile.SecondaryDns; Assert.True(vm.IsActive);
-        adapter.CurrentPrimaryDns = ""; Assert.False(vm.IsActive);
+        var legacy = new IpProfile { Name = "Fixture", IpAddress = "192.0.2.10", SubnetMask = "255.255.255.0", PrimaryDns = "192.0.2.53", SecondaryDns = "192.0.2.54" };
+        var profile = ProjectProfileConversion.TryFromIpProfile(legacy)!;
+        var adapter = new AdapterInfo { CurrentIp = legacy.IpAddress, CurrentSubnet = legacy.SubnetMask, CurrentPrimaryDns = legacy.PrimaryDns, CurrentSecondaryDns = "192.0.2.55" };
+        bool Row() => (bool)new ProfileCurrentConverter().Convert(new object[] { profile, adapter }, typeof(bool), "", CultureInfo.InvariantCulture);
+        Assert.False(ProfileCurrentState.Matches(profile, adapter)); Assert.False(Row());
+        adapter.CurrentSecondaryDns = legacy.SecondaryDns; Assert.True(ProfileCurrentState.Matches(profile, adapter)); Assert.True(Row());
+        adapter.CurrentPrimaryDns = ""; Assert.False(ProfileCurrentState.Matches(profile, adapter)); Assert.False(Row());
     }
 }

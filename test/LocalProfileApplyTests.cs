@@ -37,27 +37,42 @@ public sealed class LocalProfileApplyTests : IDisposable
     }
     private static IpProfile Profile() => new() { Name = "Fixture", IpAddress = "192.0.2.20", SubnetMask = "255.255.255.0", PrimaryDns = "192.0.2.55", SecondaryDns = "192.0.2.56" };
 
+    // ADR-081: every saved profile is a project profile applied to the adapter selected on the left.
+    private sealed class Dialogs : IProjectDialogs
+    {
+        public string? OpenPath() => null;
+        public string? SavePath(string? folder) => null;
+        public string? ChooseFolder() => null;
+        public bool ConfirmDiscard() => false;
+        public bool ConfirmDelete() => true;
+        public bool ConfirmDeleteDevice() => true;
+        public bool ConfirmOpenDevice(string destination, bool isHttp, bool hostMismatch, bool unlinked) => false;
+        public bool ConfirmOverwrite(string path) => false;
+    }
+    private static ProjectViewModel ProjectWith(MainViewModel vm, params IpProfile[] profiles)
+    {
+        var project = new ProjectViewModel(new Dialogs());
+        Assert.True(project.TryAddProfiles(profiles.Select(p => ProjectProfileConversion.TryFromIpProfile(p)!).ToList()));
+        vm.ActiveProjectProvider = () => project;
+        return project;
+    }
+
     [Theory]
-    [InlineData("button")][InlineData("hotkey")][InlineData("tray")]
+    [InlineData("button")][InlineData("hotkey")]
     public async Task SavedProfileEntryPointsSkipAnExactMatchWithoutHistoryOrConsent(string entry)
     {
         var s = new Surface();
         s.Current = ProjectApplyTests.Applied(s.Current, ProjectApplyTests.Intent()) with { Dad = new(3, true) };
         var id = s.Current.Identity.Id.ToString();
         var vm = new MainViewModel(() => new() { new() { Id = id, Name = "Ethernet fixture" } }, apply: s.Service());
-        var adapter = vm.Adapters.Single();
-        Assert.True(vm.TryAddProfile(Profile()));
-        var saved = Assert.Single(adapter.Profiles);
+        var project = ProjectWith(vm, Profile());
+        var saved = Assert.Single(project.Profiles);
         int confirmations = 0;
         vm.ConfirmHandler = (_, _) => { confirmations++; return Task.FromResult(true); };
 
-        if (entry == "button")
-        {
-            Assert.True(vm.ApplyProfileCommand.CanExecute(saved));
-            vm.ApplyProfileCommand.Execute(saved);
-        }
-        else if (entry == "hotkey") await vm.ApplyProfileByIndexAsync(0);
-        else await vm.ApplyTrayProfileAsync(adapter, saved);
+        // Row Apply and the tray both call ApplyProjectProfileAsync; Ctrl+N goes through the index.
+        if (entry == "button") await vm.ApplyProjectProfileAsync(project, saved.Id);
+        else await vm.ApplyProfileByIndexAsync(0);
 
         Assert.Equal(new ProjectApplyOutcome(ProjectApplyState.Complete, false, s.Current, "AlreadyMatchedAddressReady"), vm.LastApplyOutcome);
         Assert.Equal(1, s.Reads);
@@ -67,6 +82,7 @@ public sealed class LocalProfileApplyTests : IDisposable
         Assert.Equal(0, s.Finishes);
         Assert.Empty(new HistoryRepository().Load(id));
         Assert.False(vm.IsLoading);
+        Assert.False(project.IsApplying);
         vm.Diagnostics.Dispose();
     }
 
@@ -122,19 +138,18 @@ public sealed class LocalProfileApplyTests : IDisposable
     }
 
     [Fact]
-    public async Task ReapplyAndEditedLocalProfileStillRequireConsentAndJournalChanges()
+    public async Task ReapplyAndEditedProjectProfileStillRequireConsentAndJournalChanges()
     {
         var s = new Surface();
         s.Current = ProjectApplyTests.Applied(s.Current, ProjectApplyTests.Intent()) with { Dad = new(3, true) };
         var id = s.Current.Identity.Id.ToString();
         var vm = new MainViewModel(() => new() { new() { Id = id, Name = "Ethernet fixture" } }, apply: s.Service());
-        var adapter = vm.Adapters.Single();
-        Assert.True(vm.TryAddProfile(Profile()));
-        var saved = Assert.Single(adapter.Profiles);
+        var project = ProjectWith(vm, Profile());
+        var saved = Assert.Single(project.Profiles);
         int confirmations = 0;
         vm.ConfirmHandler = (_, _) => { confirmations++; return Task.FromResult(true); };
 
-        await vm.ReapplyProfileAsync(saved);
+        await vm.ApplyProjectProfileAsync(project, saved.Id, forceReapply: true);
         Assert.Equal("NetworkVerified", vm.LastApplyOutcome!.Stage);
         Assert.True(vm.LastApplyOutcome.MayHaveChanged);
         Assert.Equal(1, confirmations);
@@ -142,14 +157,12 @@ public sealed class LocalProfileApplyTests : IDisposable
         Assert.Equal(1, s.Executes);
         Assert.Single(new HistoryRepository().Load(id));
 
-        var updated = Profile();
-        updated.Id = saved.Model.Id;
-        updated.IpAddress = "192.0.2.21";
-        Assert.True(vm.TryUpdateProfile(saved, updated));
-        await vm.ApplyTrayProfileAsync(adapter, saved);
-        Assert.Equal(1, confirmations);
-        await vm.ApplyProfileByIndexAsync(0);
+        var editor = new ProjectProfileEditor(saved) { Address = "192.0.2.21" };
+        Assert.True(project.TryStoreProfile(editor));
+        await vm.ApplyProjectProfileAsync(project, saved.Id);
         Assert.Equal(2, confirmations);
+        await vm.ApplyProfileByIndexAsync(0);
+        Assert.Equal(2, confirmations);   // already matched now: no prompt, no journal
         Assert.Equal(2, s.Begins);
         Assert.Equal(2, s.Executes);
         Assert.Equal("192.0.2.21", s.Executed!.Desired.Address);
@@ -158,25 +171,42 @@ public sealed class LocalProfileApplyTests : IDisposable
     }
 
     [Fact]
-    public async Task StaleOrCrossAdapterProfileCannotBeRetargeted()
+    public async Task MissingProfileUntargetableAdapterOrBusyProjectNeverReadsTheAdapter()
     {
         var s = new Surface(); var id = s.Current.Identity.Id.ToString();
-        var vm = new MainViewModel(() => new() { new() { Id = id, Name = "Ethernet fixture" },
-            new() { Id = Guid.NewGuid().ToString(), Name = "Other adapter" } }, apply: s.Service());
-        var target = vm.Adapters[0]; var other = vm.Adapters[1];
-        var saved = new ProfileViewModel(Profile());
-        target.Profiles.Add(saved);
-        vm.SelectedAdapter = other;
+        var vm = new MainViewModel(() => new() { new() { Id = id, Name = "Ethernet fixture" } }, apply: s.Service());
+        var project = ProjectWith(vm, Profile());
+        var saved = Assert.Single(project.Profiles);
 
-        Assert.False(vm.ApplyProfileCommand.CanExecute(saved));
-        vm.ApplyProfileCommand.Execute(saved);
-        await vm.ReapplyProfileAsync(saved);
-        await vm.ApplyTrayProfileAsync(other, saved);
-        target.Profiles.Remove(saved);
-        await vm.ApplyTrayProfileAsync(target, saved);
+        await vm.ApplyProjectProfileAsync(project, Guid.NewGuid().ToString());
+        await vm.ApplyProfileByIndexAsync(1);
+        project.IsApplying = true;
+        await vm.ApplyProjectProfileAsync(project, saved.Id);
+        await vm.ApplyProfileByIndexAsync(0);
+        project.IsApplying = false;
+        vm.ActiveProjectProvider = () => null;
+        await vm.ApplyProfileByIndexAsync(0);
+        vm.SelectedAdapter = null;
+        await vm.ApplyProjectProfileAsync(project, saved.Id);
 
-        Assert.Same(other, vm.SelectedAdapter);
         Assert.Equal(0, s.Reads + s.Begins + s.Executes + s.Finishes);
+        Assert.Empty(new HistoryRepository().Load(id));
+        vm.Diagnostics.Dispose();
+    }
+
+    [Theory]
+    [InlineData("31", "")][InlineData("32", "")][InlineData("24", "169.254.42.10")]
+    public async Task ProjectProfileApplyWouldRefuseIsStoppedBeforeReadingTheAdapter(string prefix, string dns)
+    {
+        var s = new Surface(); var id = s.Current.Identity.Id.ToString();
+        var vm = new MainViewModel(() => new() { new() { Id = id, Name = "Ethernet fixture" } }, apply: s.Service());
+        var project = ProjectWith(vm);
+        var editor = new ProjectProfileEditor { Name = "Point to point", Mode = "static", Address = "192.0.2.20", Prefix = prefix };
+        if (dns.Length > 0) { editor.DnsMode = "static"; editor.Dns1 = "192.0.2.53"; editor.Dns2 = dns; }
+        Assert.True(project.TryStoreProfile(editor));
+        await vm.ApplyProjectProfileAsync(project, Assert.Single(project.Profiles).Id);
+        Assert.Equal(0, s.Reads + s.Begins + s.Executes + s.Finishes);
+        Assert.False(project.IsApplying);
         vm.Diagnostics.Dispose();
     }
 
@@ -229,7 +259,7 @@ public sealed class LocalProfileApplyTests : IDisposable
 
         vm.SelectedAdapter = target;
         var second = vm.WarmUpApplyForAdapterAsync(target);
-        target.Profiles.Add(new ProfileViewModel(Profile()));
+        ProjectWith(vm, Profile());
         await vm.ApplyProfileByIndexAsync(0);
         await second;
         Assert.Equal(2, warming.Count);

@@ -96,16 +96,27 @@ namespace NetworkProfileManager.Helpers
 
         private static void Seed()
         {
-            new ProfileRepository().Save(EthernetId, new List<IpProfile>
+            // ADR-081: profiles belong to projects; the demo opens one unsaved project tab.
+            static ProjectProfile Static(string name, string address, string? gateway = null) => new()
             {
-                new() { Name = "Line 1 — S7-1500",        IpAddress = "192.168.0.100", Gateway = "192.168.0.1" },
-                new() { Name = "Packaging — CompactLogix", IpAddress = "192.168.1.100" },
-                new() { Name = "Robot cell — Mitsubishi",  IpAddress = "192.168.3.100" },
-                new() { Name = "Office",                   IsDhcp = true, IpAddress = "", SubnetMask = "" },
-            });
-            new ProfileRepository().Save(WifiId, new List<IpProfile>
+                Name = name, Mode = "static",
+                Ipv4 = new ProjectIpv4 { Address = address, PrefixLength = 24, Gateway = gateway },
+            };
+            var project = new NetworkProject
             {
-                new() { Name = "Office", IsDhcp = true, IpAddress = "", SubnetMask = "" },
+                Project = new ProjectIdentity { Name = "Plant commissioning" },
+                Profiles =
+                {
+                    Static("Line 1 — S7-1500", "192.168.0.100", "192.168.0.1"),
+                    Static("Packaging — CompactLogix", "192.168.1.100"),
+                    Static("Robot cell — Mitsubishi", "192.168.3.100"),
+                    new ProjectProfile { Name = "Office", Mode = "dhcp" },
+                },
+            };
+            var draftId = Guid.NewGuid().ToString("N");
+            ProjectSessionStore.ForApplication()?.Write(0, new[]
+            {
+                (new ProjectSessionTab(draftId, null, null, true, null, project.Project.Name, null), (NetworkProject?)project),
             });
 
             // Oldest first: Append puts each entry at the top.

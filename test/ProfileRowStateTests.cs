@@ -1,14 +1,18 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
+using NetworkProfileManager.Converters;
 using NetworkProfileManager.Models;
+using NetworkProfileManager.Services;
 using NetworkProfileManager.ViewModels;
 
 namespace NetworkProfileManager.Tests;
 
 /// <summary>
-/// "Active" decides what the profile row shows, and Ctrl+N applies a profile by
-/// position, so both must describe the adapter and the list exactly.
+/// ADR-081: every profile row is a project profile. "Selected" must describe the adapter exactly,
+/// and Ctrl+N applies a profile by its position in the project, so the label must follow the list.
+/// Profiles are built through ProjectProfileConversion so the old local semantics stay covered.
 /// </summary>
-public class ProfileViewModelTests
+public class ProfileRowStateTests
 {
     private static AdapterInfo StaticAdapter(string dns = "") => new()
     {
@@ -17,18 +21,13 @@ public class ProfileViewModelTests
         CurrentGateway = "192.168.0.1", CurrentPrimaryDns = dns
     };
 
-    private static IpProfile Plant(string gateway = "192.168.0.1", string mask = "255.255.255.0", string dns = "") => new()
-    {
-        Name = "Plant", IpAddress = "192.168.0.100", SubnetMask = mask,
-        Gateway = gateway, PrimaryDns = dns
-    };
+    private static ProjectProfile Plant(string gateway = "192.168.0.1", string mask = "255.255.255.0", string dns = "") =>
+        ProjectProfileConversion.TryFromIpProfile(new IpProfile
+        {
+            Name = "Plant", IpAddress = "192.168.0.100", SubnetMask = mask, Gateway = gateway, PrimaryDns = dns
+        })!;
 
-    private static bool IsActiveOn(IpProfile profile, AdapterInfo adapter)
-    {
-        var vm = new ProfileViewModel(profile);
-        vm.UpdateFromAdapter(adapter);
-        return vm.IsActive;
-    }
+    private static bool IsActiveOn(ProjectProfile profile, AdapterInfo adapter) => ProfileCurrentState.Matches(profile, adapter);
 
     [Fact]
     public void Active_WhenAddressMaskAndGatewayMatch()
@@ -65,58 +64,49 @@ public class ProfileViewModelTests
     [Fact]
     public void DhcpProfile_DoesNotClaimCurrentPolicyWithoutDnsSourceEvidence()
     {
-        var dhcp = new IpProfile { Name = "Office", IsDhcp = true };
+        var dhcp = new ProjectProfile { Name = "Office", Mode = "dhcp" };
         var adapter = StaticAdapter();
         Assert.False(IsActiveOn(dhcp, adapter));
         adapter.IsDhcp = true;
         Assert.False(IsActiveOn(dhcp, adapter));
     }
 
-    [Fact]
-    public void NotActive_BeforeAnyAdapterState()
-        => Assert.False(new ProfileViewModel(Plant()).IsActive);
-
     // ── Ctrl+N labels ────────────────────────────────────────────
 
-    private static AdapterViewModel AdapterWith(int profileCount, out ObservableCollection<ProfileViewModel> profiles)
+    private static ObservableCollection<ProjectProfile> Profiles(int count)
     {
-        profiles = new ObservableCollection<ProfileViewModel>();
-        for (int i = 0; i < profileCount; i++)
-            profiles.Add(new ProfileViewModel(new IpProfile { Name = $"P{i}", IpAddress = $"10.0.0.{i + 1}" }));
-        return new AdapterViewModel(StaticAdapter(), profiles, new ObservableCollection<HistoryEntry>());
+        var list = new ObservableCollection<ProjectProfile>();
+        for (int i = 0; i < count; i++) list.Add(new ProjectProfile { Name = $"P{i}", Mode = "dhcp" });
+        return list;
     }
+
+    private static string Label(ProjectProfile profile, ObservableCollection<ProjectProfile> list) =>
+        (string)new ProfileShortcutConverter().Convert(new object[] { profile, list, list.Count }, typeof(string), null!, CultureInfo.InvariantCulture);
 
     [Fact]
     public void ShortcutLabels_FollowListPosition()
     {
-        AdapterWith(3, out var profiles);
-        Assert.Equal(new[] { "Ctrl+1", "Ctrl+2", "Ctrl+3" }, profiles.Select(p => p.ShortcutLabel));
+        var profiles = Profiles(3);
+        Assert.Equal(new[] { "Ctrl+1", "Ctrl+2", "Ctrl+3" }, profiles.Select(p => Label(p, profiles)));
     }
 
     [Fact]
     public void ShortcutLabels_EmptyPastTheLastHotkey()
     {
-        // A hand-edited or older profiles file can hold more than the UI allows.
-        AdapterWith(MainViewModel.HotkeyProfileCount + 1, out var profiles);
-        Assert.Equal("Ctrl+5", profiles[MainViewModel.HotkeyProfileCount - 1].ShortcutLabel);
-        Assert.Equal("", profiles[MainViewModel.HotkeyProfileCount].ShortcutLabel);
+        var profiles = Profiles(MainViewModel.HotkeyProfileCount + 1);
+        Assert.Equal("Ctrl+5", Label(profiles[MainViewModel.HotkeyProfileCount - 1], profiles));
+        Assert.Equal("", Label(profiles[MainViewModel.HotkeyProfileCount], profiles));
     }
 
     [Fact]
     public void ShortcutLabels_RenumberAfterDelete()
     {
-        AdapterWith(3, out var profiles);
+        var profiles = Profiles(3);
         profiles.RemoveAt(0);
-        Assert.Equal(new[] { "Ctrl+1", "Ctrl+2" }, profiles.Select(p => p.ShortcutLabel));
+        Assert.Equal(new[] { "Ctrl+1", "Ctrl+2" }, profiles.Select(p => Label(p, profiles)));
     }
 
     [Fact]
-    public void AddedProfile_GetsSlotAndActiveStateImmediately()
-    {
-        AdapterWith(1, out var profiles);
-        var added = new ProfileViewModel(Plant());
-        profiles.Add(added);
-        Assert.Equal("Ctrl+2", added.ShortcutLabel);
-        Assert.True(added.IsActive);
-    }
+    public void ShortcutLabel_EmptyForAProfileOutsideTheList()
+        => Assert.Equal("", Label(new ProjectProfile { Name = "Other" }, Profiles(2)));
 }

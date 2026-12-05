@@ -46,9 +46,20 @@ internal sealed class LocalProfileApplyService(IProjectApplyBoundary boundary, I
         ProjectApplyPolicy.ValidateIntent(intent);
         return intent;
     }
-    internal async Task<LocalApplyResult> RunAsync(string adapterId, IpProfile profile, HistoryEntry? recovery,
+    internal Task<LocalApplyResult> RunAsync(string adapterId, IpProfile profile, HistoryEntry? recovery,
         Func<string, Task<bool>> confirm, CancellationToken cancellation,
         Func<ApplyConfirmation, Task<bool>>? confirmSummary = null, bool skipMatchingSavedProfile = false)
+        => RunCoreAsync(adapterId, () => Intent(profile), recovery, confirm, cancellation, confirmSummary, skipMatchingSavedProfile);
+
+    // ADR-081: project profiles take the same short path; the intent comes from ProjectApplyPolicy.FromProfile.
+    internal Task<LocalApplyResult> RunAsync(string adapterId, ApplyIntent intent,
+        Func<string, Task<bool>> confirm, CancellationToken cancellation,
+        Func<ApplyConfirmation, Task<bool>>? confirmSummary = null, bool skipMatchingSavedProfile = false)
+        => RunCoreAsync(adapterId, () => intent, null, confirm, cancellation, confirmSummary, skipMatchingSavedProfile);
+
+    private async Task<LocalApplyResult> RunCoreAsync(string adapterId, Func<ApplyIntent> desired, HistoryEntry? recovery,
+        Func<string, Task<bool>> confirm, CancellationToken cancellation,
+        Func<ApplyConfirmation, Task<bool>>? confirmSummary, bool skipMatchingSavedProfile)
     {
         if (!Guid.TryParse(adapterId, out var id) || id == Guid.Empty) throw new LocalApplyBlockedException("LocalApply.AdapterChanged");
         var coordinator = new ProjectApplyCoordinator(new ExplainedBoundary(boundary), journal, new NoBrowser(), timeProvider, verificationAttempts);
@@ -86,7 +97,7 @@ internal sealed class LocalProfileApplyService(IProjectApplyBoundary boundary, I
                     var identity = resolve == null
                         ? (await enumerate(cancellation)).Single(a => a.Id == id)
                         : await resolve(id, cancellation);
-                    var intent = recovery == null ? Intent(profile) : Intent(new IpProfile
+                    var intent = recovery == null ? desired() : Intent(new IpProfile
                     { IsDhcp = recovery.WasDhcp, IpAddress = recovery.OldIp, SubnetMask = recovery.OldSubnet, Gateway = recovery.OldGateway });
                     plan = await coordinator.PrepareProfileAsync(identity, intent, cancellation);
                     if (comparisonLease != null && coordinator.CompleteIfAlreadyMatched(plan, cancellation) is { } matched)

@@ -147,9 +147,9 @@ internal static partial class Program
             }
             catch (Exception ex) { failure = ex; dialogs.Discard = true; dialog.Close(); dialogs.Discard = false; }
         }));
-        // ADR-078: the shared toolbar's Add → In the project opens the project editor.
-        var addProject = (MenuItem)Descendants(window).OfType<ProfilePanel>().Single().FindName("AddProjectItem");
-        addProject.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Pump();
+        // ADR-081: the toolbar's Add Profile opens the project editor directly.
+        var addProject = (Wpf.Ui.Controls.Button)Descendants(window).OfType<ProfilePanel>().Single().FindName("AddButton");
+        addProject.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
         if (failure != null) throw new Exception("Actual Add/Keep dialog failed.", failure);
         if (!kept || project.Profiles.Count != count + 1 || !project.HasUnsavedChanges || project.FileFeedback.Length == 0)
             throw new Exception("Actual Add/Keep did not retain a detached profile as an unsaved project change.");

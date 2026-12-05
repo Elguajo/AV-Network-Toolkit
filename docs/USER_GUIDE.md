@@ -34,16 +34,11 @@ Anyone with the JSON file, its temporary save payload, backup or another copy ca
 
 ## Local and project profiles
 
-Both profile scopes describe the **computer's adapter configuration**, not the device's own address.
+A profile describes the **computer's adapter configuration**, not the device's own address. Every profile belongs to the open project (one list per project tab) and applies to the adapter selected on the left. **Ctrl+1 … Ctrl+5** and the tray menu use the first five profiles of the active tab. Unsaved project tabs are kept between runs; save the project file to keep a copy you can move or share.
 
-| Scope | Stored where | Use it for |
-|---|---|---|
-| **This computer** | Per-user app data, per adapter; up to five local slots | Frequent laptop configurations and tray shortcuts |
-| **Project profiles** | The project JSON file you explicitly open/save | Profiles and equipment links that travel with an AV project |
+Select the connected adapter before applying a profile. A project adapter hint does not silently choose a NIC on another computer. The highlighted **Selected** profile matches the adapter's reported static fields; it is not an edit selection or a reachability test.
 
-Select the connected adapter before applying either kind of profile. A project adapter hint does not silently choose a NIC on another computer. The highlighted **Selected** profile matches the adapter's reported static fields; it is not an edit selection or a reachability test.
-
-Local JSON import/export and project Open/Save are separate workflows. Saving a project does not replace local profiles. Keep a profile in the editor, then save the project file to persist it. Use Save As in the project menu for another destination.
+**Import** opens a project file, or adds the profiles of an older JSON profile list (from earlier versions' per-adapter export) to the open project after a preview; entries without a name, with a duplicate name or with settings Apply cannot use are skipped. **Export** saves the project file. Earlier versions' per-adapter profile files stay in the data folder untouched; import them if you still need them.
 
 The [example project](../examples/project.avnet.json) illustrates the [v1 format](../schemas/project.avnet.schema.json). Its addresses are invented documentation examples, not a ready-to-apply network plan.
 
@@ -119,14 +114,14 @@ Published 1.1.5 uses these locations:
 
 | Data | Location |
 |---|---|
-| Local profiles, history, scanner and theme/language settings | `%LOCALAPPDATA%\NetworkProfileManager\data` |
+| History, scanner and theme/language settings (and older versions' per-adapter profile files) | `%LOCALAPPDATA%\NetworkProfileManager\data` |
 | Main-window/sidebar layout (1.1.5+) | `%LOCALAPPDATA%\NetworkProfileManager\data\window_layout.json` |
 | Private apply/recovery journals | `%LOCALAPPDATA%\NetworkProfileManager\apply-recovery` |
 | Project JSON | The file/folder you explicitly choose |
 
 Back up all relevant locations before updating. Journals contain private network configuration; projects contain equipment links and addresses. Remove sensitive data before sharing examples or bug-report attachments.
 
-Current local profile/history saves use atomic replacement and unique backups. Corrupt files/backups are preserved; repair or restore them before retrying. Refresh after a save conflict; Add/Edit keeps a draft open if saving fails. Recovery lists preserve damaged files while showing healthy entries and provide additional pages beyond 1000 journal files.
+Current history saves use atomic replacement and unique backups. Corrupt files/backups are preserved; repair or restore them before retrying. Refresh after a save conflict; Add/Edit keeps a draft open if saving fails. Recovery lists preserve damaged files while showing healthy entries and provide additional pages beyond 1000 journal files.
 
 Version 1.1.6 adds an explicit first-use copy to `%USERPROFILE%\.av-network-toolkit\data` and `apply-recovery`, with a separate verified snapshot in `%USERPROFILE%\.av-network-toolkit-backups\<transaction-id>`. Originals remain intact. Exit all other copies before migration and run the first migration as an ordinary Windows user. An unsupported/conflicting/unreadable home root stops startup with Retry/Exit; it is never replaced with an empty folder. A changed old folder requires explicit acknowledgement, without merging either copy. [Exact contract and verified limits](testing/DATA_STORAGE_MIGRATION_REVIEW.md).
 

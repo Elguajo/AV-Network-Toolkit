@@ -536,3 +536,16 @@ Owner asked to "do everything" from the improvement list after reviewing 1.1.8. 
 - New setting "Keep device passwords in drafts", **on by default** so ADR-079's owner decision is unchanged. Off: drafts omit passwords, `session.json` keeps only the device ids (optional `withheldPasswords`, index version stays 1 because older readers ignore it); restore takes passwords from the saved file by device id and names devices that need re-entry. Passwords are never logged, put in URLs or arguments, or invented.
 
 No project format change. Task UI-PROJECT-TABS-02. Phase 07 stays AWAITING_REVIEW.
+
+## ADR-081 — One kind of network profile: profiles belong to projects, 2026-12-05
+
+Owner, looking at the two empty lists "On this computer" and "Project profiles": "не нравится что у нас две сущности одного и того же". Of the two proposed paths (one list with a location marker; one store) the owner chose the full merge and decided: profiles belong to projects; no users yet, so no migration UX — do it the professional way; Ctrl+1–5 and the tray use the active tab; the short confirmation for all profiles.
+
+- `ProjectProfile` is the only profile. Each project tab shows one list; any profile applies to the adapter selected on the left. Never-saved tabs keep their profiles through the session drafts (ADR-079).
+- The per-adapter local store (`profiles_<adapter>.json`, 20 per adapter) is retired: no longer read or written. Existing files are **not** deleted or changed; Import still accepts that JSON-array format and adds the profiles to the active project after the existing preview. Storage inspection keeps validating them read-only.
+- Applying a profile from the list, Ctrl+1–5 or the tray uses the local short path (compact confirmation, already-applied fast path, history entry, session elevated worker; ADR-075/077). The profile is converted with `ProjectApplyPolicy.FromProfile`, which matches the old local mapping (DHCP → automatic DNS; empty DNS → leave unchanged; empty gateway → none). Device Apply & Open keeps the detailed project window.
+- Ctrl+1–5 apply the first five profiles of the active tab to the selected adapter; the tray lists the active tab's profiles for the selected adapter.
+- Add Profile opens the project profile editor directly; Export is the project file (Save as); Import: object → open project, array → add to the active project. Manual settings "Save as profile" opens the project editor filled from the draft.
+- Unchanged: project JSON format v1/v2, device links, apply validation/confirmation/recovery, history and revert, UAC behavior, opening a project never changes network settings.
+
+Supersedes the store-split parts of ADR-078 and the per-adapter profile list (PRESET-LIMIT-01's 20-per-adapter limit no longer applies). Contract: [PROFILES_CONTRACT.md](../docs/spec/PROFILES_CONTRACT.md). Task UI-PROFILES-02. Phase 07 stays AWAITING_REVIEW.

@@ -119,19 +119,22 @@ internal static partial class Program
     }
     private static void CheckHiddenTrayReview(MainWindow window, MainViewModel vm, ApplyFixture fixture)
     {
-        var adapter = vm.SelectedAdapter!;
-        var profile = new ProfileViewModel(new IpProfile { Name = "Tray fixture", IpAddress = "192.0.2.10" });
-        adapter.Profiles.Add(profile);
+        // ADR-081: the tray applies the active project's profiles to the selected adapter.
+        var project = window.Project;
+        if (!project.TryStoreProfile(new ProjectProfileEditor { Name = "Tray fixture", Mode = "static", Address = "192.0.2.10", Prefix = "24" }))
+            throw new Exception(project.Error);
+        var profile = project.Profiles.Single(p => p.Name == "Tray fixture");
         window.Hide();
-        var match = vm.ApplyTrayProfileAsync(adapter, profile);
+        var match = vm.ApplyProjectProfileAsync(project, profile.Id);
         AwaitUi(() => match.IsCompleted, "A matching tray profile waited for confirmation.");
         match.GetAwaiter().GetResult();
         if (window.IsVisible || vm.LastApplyOutcome?.Stage != "AlreadyMatchedAddressReady" || fixture.Executed != 0)
             throw new Exception("A matching tray profile did not finish in the background.");
 
-        var changed = new ProfileViewModel(new IpProfile { Name = "Changed tray fixture", IpAddress = "192.0.2.21" });
-        adapter.Profiles.Add(changed);
-        var pending = vm.ApplyTrayProfileAsync(adapter, changed);
+        if (!project.TryStoreProfile(new ProjectProfileEditor { Name = "Changed tray fixture", Mode = "static", Address = "192.0.2.21", Prefix = "24" }))
+            throw new Exception(project.Error);
+        var changed = project.Profiles.Single(p => p.Name == "Changed tray fixture");
+        var pending = vm.ApplyProjectProfileAsync(project, changed.Id);
         AwaitUi(() => window.IsVisible && Descendants(window).OfType<ContentDialog>().Any(d => d.IsVisible),
             "A changed tray profile opened a review in a hidden window.");
         var review = Descendants(window).OfType<ContentDialog>().Single(d => d.IsVisible);
@@ -140,9 +143,7 @@ internal static partial class Program
         DeviceClick(cancel);
         AwaitUi(() => pending.IsCompleted, "Cancelling the tray review did not finish.");
         pending.GetAwaiter().GetResult();
-        if (fixture.Executed != 0) throw new Exception("Cancelling a tray review executed a change.");
-        adapter.Profiles.Remove(changed);
-        adapter.Profiles.Remove(profile);
+        if (fixture.Executed != 0 || project.IsApplying) throw new Exception("Cancelling a tray review executed a change.");
     }
 
     private static void AwaitUi(Func<bool> ready, string failure)

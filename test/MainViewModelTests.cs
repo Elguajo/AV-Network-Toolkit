@@ -15,7 +15,6 @@ public class MainViewModelTests : System.IDisposable
 
     private static AdapterViewModel Adapter(string id) => new(
         new AdapterInfo { Id = id, Name = id },
-        new ObservableCollection<ProfileViewModel>(),
         new ObservableCollection<HistoryEntry>());
 
     [Fact]

@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- One kind of network profile: profiles belong to the open project, shown as one list (ADR-081). Apply, Ctrl+1–5 and the tray use the active project tab and the short confirmation; device Apply & Open keeps the detailed window.
+- Import adds an older JSON profile list to the open project; Export saves the project file; Add and "Save as profile" open the project profile editor.
+
+### Removed
+- The separate per-adapter "On this computer" profile store. Its old files stay on disk and can be imported.
+
 ### Fixed
 - The first project tab now lines up with the page edge.
 - Ten tabs no longer overflow into the all-tabs list at 125–150 % display scaling.

@@ -23,19 +23,12 @@ namespace NetworkProfileManager.ViewModels
         private bool   _pingSuccess;
         private bool   _isPinging;
 
-        public AdapterViewModel(AdapterInfo info,
-                                ObservableCollection<ProfileViewModel> profiles,
-                                ObservableCollection<HistoryEntry> history)
+        // ADR-081: profiles belong to projects; an adapter keeps only its facts, edit draft and history.
+        public AdapterViewModel(AdapterInfo info, ObservableCollection<HistoryEntry> history)
         {
             _info    = info;
-            Profiles = profiles;
             History  = history;
             LoadFromInfo();
-            NotifyProfilesActive();
-
-            // Added, removed or replaced profiles need their Ctrl+N slot and
-            // active state straight away, not after the next refresh.
-            Profiles.CollectionChanged += (s, e) => NotifyProfilesActive();
         }
 
         // ── Adapter info ────────────────────────────────────────────
@@ -55,19 +48,6 @@ namespace NetworkProfileManager.ViewModels
             OnPropertyChanged(nameof(CurrentModeDisplay));
             OnPropertyChanged(nameof(HasLinkLocalAddress));
             OnPropertyChanged(nameof(CurrentDnsDisplay));
-            NotifyProfilesActive();
-        }
-
-        public void RefreshActiveProfiles() => NotifyProfilesActive();
-
-        // Tell each profile its Ctrl+N slot and whether it is active on this adapter
-        private void NotifyProfilesActive()
-        {
-            for (int i = 0; i < Profiles.Count; i++)
-            {
-                Profiles[i].SetSlot(i);
-                Profiles[i].UpdateFromAdapter(_info);
-            }
         }
 
         public string Name        => _info.Name;
@@ -96,8 +76,7 @@ namespace NetworkProfileManager.ViewModels
         }
 
         // ── Collections ─────────────────────────────────────────────
-        public ObservableCollection<ProfileViewModel> Profiles { get; }
-        public ObservableCollection<HistoryEntry>     History  { get; }
+        public ObservableCollection<HistoryEntry> History { get; }
 
         // ── Edit form ────────────────────────────────────────────────
         public string EditIp

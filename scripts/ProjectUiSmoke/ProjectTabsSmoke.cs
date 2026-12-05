@@ -21,24 +21,31 @@ internal static partial class Program
         try
         {
             var id = Guid.Parse("11111111-1111-4111-8111-111111111111");
+            // ADR-081: row Apply takes the short path; a fixture stands in for the network.
+            var fixture = new ApplyFixture();
+            fixture.Snapshot = fixture.Snapshot with { Identity = fixture.Snapshot.Identity with { Id = id } };
+            var service = new LocalProfileApplyService(fixture, fixture,
+                _ => Task.FromResult<IReadOnlyList<ApplyAdapterIdentity>>(new[] { fixture.Snapshot.Identity }), _ => throw new Exception(), 1);
             var main = new MainViewModel(() => new()
             {
                 new() { Id = id.ToString(), Name = "Ethernet", Description = "Realtek PCIe GbE Family Controller", AdapterType = "Ethernet",
                     CurrentIp = "192.0.2.100", CurrentSubnet = "255.255.255.0", IsConnected = true }
-            });
-            main.SelectedAdapter!.Profiles.Add(new(new() { Name = "Office / DHCP", IsDhcp = true }));
+            }, apply: service);
             var dialogs = new FakeDialogs(); var browser = new FakeBrowser();
             var hall = new ProjectViewModel(dialogs, browser) { ProjectName = "Demo Hall" };
             if (!hall.TryStoreProfile(new ProjectProfileEditor { Name = "Video wall", Mode = "static", Address = "192.0.2.100" })) throw new Exception(hall.Error);
             ProjectViewModel? applySource = null; var applying = false;
             MainWindow? window = null;
-            window = new MainWindow(main, hall, (_, _, _) =>
-            {
-                applySource = window!.Project; applying = window.Project.IsApplying;
-                if (window.ProjectTabs.Close(window.Project)) throw new Exception("A tab closed while its apply was running.");
-            })
+            window = new MainWindow(main, hall, (_, _, _) => throw new Exception("Row Apply opened the detailed device window."))
             { Width = width, Height = height };
             window.Show(); Pump();
+            var closedDuringApply = false;
+            main.ApplyConfirmHandler = _ =>
+            {
+                applySource = window!.Project; applying = window.Project.IsApplying;
+                closedDuringApply = window.ProjectTabs.Close(window.Project);
+                return Task.FromResult(false);
+            };
             var tabs = window.ProjectTabs;
             var strip = (TabControl)window.FindName("ProjectTabStrip");
             var bar = (FrameworkElement)window.FindName("ProjectBar");
@@ -65,7 +72,7 @@ internal static partial class Program
             newProject.Command.Execute(null); Pump();
             var second = window.Project;
             if (tabs.Tabs.Count != 2 || ReferenceEquals(second, hall) || !ReferenceEquals(strip.SelectedItem, second)
-                || !ReferenceEquals(panel.DataContext, second) || main.SelectedAdapter!.Profiles.Count != 1)
+                || !ReferenceEquals(panel.DataContext, second) || hall.Profiles.Count != 1 || second.Profiles.Count != 0)
                 throw new Exception("New project tab did not become the active workspace project.");
             if (page.CornerRadius.TopLeft != 8) throw new Exception("Page corner stayed square while a later tab is selected.");
             second.ProjectName = "Hotel — Main Auditorium and Lobby Extended Name";
@@ -100,8 +107,9 @@ internal static partial class Program
             // Apply keeps its source project and blocks closing that tab.
             var apply = Descendants(panel).OfType<Wpf.Ui.Controls.Button>().First(b => b.Tag is ProjectProfile p && p.Name == "Control" && b.IsVisible
                 && b.ContextMenu == null);
-            apply.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
-            if (!ReferenceEquals(applySource, hall) || !applying || hall.IsApplying || !tabs.Tabs.Contains(hall))
+            apply.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            AwaitUi(() => applySource != null && !main.IsLoading, "Row Apply did not reach the review.");
+            if (!ReferenceEquals(applySource, hall) || !applying || closedDuringApply || hall.IsApplying || !tabs.Tabs.Contains(hall) || fixture.Executed != 0)
                 throw new Exception("Apply lost its source project or the running-apply close guard.");
 
             // Tab context menu offers the documented actions.

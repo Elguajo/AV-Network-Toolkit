@@ -18,7 +18,6 @@ namespace NetworkProfileManager.ViewModels
     public class MainViewModel : INotifyPropertyChanged
     {
         private readonly NetworkService _networkSvc = new NetworkService();
-        private readonly ProfileRepository _profileRepo = new ProfileRepository();
         private readonly HistoryRepository _historyRepo = new HistoryRepository();
         private readonly Func<List<AdapterInfo>> _getAdapters;
         private readonly LocalProfileApplyService _apply;
@@ -65,9 +64,10 @@ namespace NetworkProfileManager.ViewModels
         /// <summary>Opens a project file chosen through the shared Import (ADR-078).</summary>
         internal Action<string>? ImportProjectHandler { get; set; }
         internal Func<ApplyConfirmation, Task<bool>>? ApplyConfirmHandler { get; set; }
+        /// <summary>ADR-081: profiles belong to projects; the window supplies the active tab's project.</summary>
+        internal Func<ProjectViewModel?>? ActiveProjectProvider { get; set; }
 
-        public const int MaxProfilesPerAdapter = 20;
-        /// <summary>Ctrl+1..Ctrl+5 address the first five saved profiles.</summary>
+        /// <summary>Ctrl+1..Ctrl+5 address the first five profiles of the active project.</summary>
         public const int HotkeyProfileCount = 5;
 
         public AdapterViewModel? SelectedAdapter
@@ -138,12 +138,9 @@ namespace NetworkProfileManager.ViewModels
         public ICommand RefreshCommand { get; }
         public ICommand ApplyCommand { get; }
         public ICommand PingCommand { get; }
-        public ICommand ApplyProfileCommand { get; }
-        public ICommand DeleteProfileCommand { get; }
         public ICommand RevertCommand { get; }
         public ICommand ClearHistoryCommand { get; }
         public ICommand ApplyPresetCommand { get; }
-        public ICommand ExportProfilesCommand { get; }
         public ICommand ImportProfilesCommand { get; }
 
         /// <summary>Vendor subnet shortcuts shown in the edit bar's preset menu.</summary>
@@ -166,12 +163,6 @@ namespace NetworkProfileManager.ViewModels
             PingCommand = new RelayCommand(
                 async _ => await DoPingAsync(),
                 _ => Diagnostics.CanPing);
-            ApplyProfileCommand = new RelayCommand(
-                async p => await ApplySavedProfileAsync(SelectedAdapter, p as ProfileViewModel),
-                p => !IsLoading && p is ProfileViewModel profile && SelectedAdapter?.Profiles.Contains(profile) == true);
-            DeleteProfileCommand = new RelayCommand(
-                async p => await DeleteProfileAsync(p as ProfileViewModel),
-                p => p is ProfileViewModel && !IsLoading);
             RevertCommand = new RelayCommand(
                 async p => await RevertAsync(p as HistoryEntry),
                 p => p is HistoryEntry h && (h.WasDhcp || !string.IsNullOrEmpty(h.OldIp)) && !IsLoading);
@@ -181,12 +172,9 @@ namespace NetworkProfileManager.ViewModels
             ApplyPresetCommand = new RelayCommand(
                 p => ApplyPreset(p as VendorPreset),
                 _ => SelectedAdapter != null && !IsLoading);
-            ExportProfilesCommand = new RelayCommand(
-                _ => ExportProfiles(),
-                _ => SelectedAdapter != null && SelectedAdapter.Profiles.Count > 0);
             ImportProfilesCommand = new RelayCommand(
                 async _ => await ImportProfilesAsync(),
-                _ => SelectedAdapter != null && !IsLoading);
+                _ => !IsLoading && ActiveProjectProvider?.Invoke() != null);
 
             Refresh();
         }
@@ -207,9 +195,6 @@ namespace NetworkProfileManager.ViewModels
                     {
                         try
                         {
-                            var saved = _profileRepo.Load(info.Id);
-                            existing.Profiles.Clear();
-                            foreach (var p in saved) existing.Profiles.Add(new ProfileViewModel(p));
                             var history = _historyRepo.Load(info.Id);
                             existing.History.Clear(); foreach (var h in history) existing.History.Add(h);
                         }
@@ -219,19 +204,12 @@ namespace NetworkProfileManager.ViewModels
                 }
                 else
                 {
-                    var profiles = new List<ProfileViewModel>();
                     var history = new List<HistoryEntry>();
-                    try { profiles = _profileRepo.Load(info.Id).Select(p => new ProfileViewModel(p)).ToList(); }
-                    catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
-                    { StorageError = Loc.Get("Storage.ReadFailed"); NotificationService.Error(StorageError); }
                     try { history = _historyRepo.Load(info.Id); }
                     catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
                     { StorageError = Loc.Get("Storage.ReadFailed"); NotificationService.Error(StorageError); }
 
-                    var vm = new AdapterViewModel(
-                        info,
-                        new ObservableCollection<ProfileViewModel>(profiles),
-                        new ObservableCollection<HistoryEntry>(history));
+                    var vm = new AdapterViewModel(info, new ObservableCollection<HistoryEntry>(history));
                     Adapters.Add(vm);
                 }
             }
@@ -254,8 +232,8 @@ namespace NetworkProfileManager.ViewModels
         /// Shared apply pipeline. Captures the target adapter as a local so a
         /// mid-apply selection change cannot redirect the typed request or its history.
         /// </summary>
-        private async Task ApplyCoreAsync(AdapterViewModel adapter, IpProfile profile, HistoryEntry? recovery = null,
-            bool savedProfile = false, bool forceReapply = false)
+        private async Task ApplyCoreAsync(AdapterViewModel adapter, string profileName, IpProfile? profile, ApplyIntent? intent,
+            HistoryEntry? recovery = null, bool savedProfile = false, bool forceReapply = false)
         {
             if (IsLoading) return;
             CancelApplyWarmUp();
@@ -263,7 +241,7 @@ namespace NetworkProfileManager.ViewModels
             IsLoading = true; LastApplyOutcome = null;
             using var cancellation = new CancellationTokenSource();
             _applyCancellation = cancellation;
-            string adapterId = adapter.Info.Id, profileName = profile.Name;
+            string adapterId = adapter.Info.Id;
             async Task<bool> ReviewAsync(Func<Task<bool>> review)
             {
                 ApplyProgress = Loc.Get("MainWindow.BusyCheckingApply");
@@ -273,11 +251,13 @@ namespace NetworkProfileManager.ViewModels
             }
             try
             {
-                var result = await _apply.RunAsync(adapterId, profile, recovery,
-                    review => ReviewAsync(() => ConfirmHandler?.Invoke(Loc.Get(recovery == null ? "Apply.RequestReview" : "Apply.Recovery"), review)
-                        ?? Task.FromResult(false)), cancellation.Token,
-                    ApplyConfirmHandler is { } confirm ? review => ReviewAsync(() => confirm(review)) : null,
-                    skipMatchingSavedProfile: savedProfile && !forceReapply);
+                Func<string, Task<bool>> confirmText = review => ReviewAsync(() => ConfirmHandler?.Invoke(
+                    Loc.Get(recovery == null ? "Apply.RequestReview" : "Apply.Recovery"), review) ?? Task.FromResult(false));
+                Func<ApplyConfirmation, Task<bool>>? confirmSummary = ApplyConfirmHandler is { } confirm ? review => ReviewAsync(() => confirm(review)) : null;
+                bool skipMatching = savedProfile && !forceReapply;
+                var result = intent != null
+                    ? await _apply.RunAsync(adapterId, intent, confirmText, cancellation.Token, confirmSummary, skipMatching)
+                    : await _apply.RunAsync(adapterId, profile ?? new IpProfile(), recovery, confirmText, cancellation.Token, confirmSummary, skipMatching);
                 if (result.Outcome == null) return;
                 LastApplyOutcome = result.Outcome;
                 if (result.AlreadyMatched)
@@ -341,74 +321,33 @@ namespace NetworkProfileManager.ViewModels
         internal Task ApplyAsync()
         {
             var adapter = SelectedAdapter;
-            return adapter == null ? Task.CompletedTask : ApplyCoreAsync(adapter, adapter.CaptureDraft());
+            if (adapter == null) return Task.CompletedTask;
+            var draft = adapter.CaptureDraft();
+            return ApplyCoreAsync(adapter, draft.Name, draft, null);
         }
-        internal Task ReapplyProfileAsync(ProfileViewModel profile) => ApplySavedProfileAsync(SelectedAdapter, profile, forceReapply: true);
-
-        internal Task ApplyTrayProfileAsync(AdapterViewModel adapter, ProfileViewModel profile) => VisibleAdapters.Contains(adapter)
-            ? ApplySavedProfileAsync(adapter, profile, selectTarget: true) : Task.CompletedTask;
-
-        private Task ApplySavedProfileAsync(AdapterViewModel? adapter, ProfileViewModel? profile, bool forceReapply = false, bool selectTarget = false)
-        {
-            if (IsLoading || adapter == null || profile == null || !Adapters.Contains(adapter) || !adapter.Profiles.Contains(profile))
-                return Task.CompletedTask;
-            var saved = new IpProfile
-            {
-                Name = profile.Name, IsDhcp = profile.IsDhcp, IpAddress = profile.IpAddress, SubnetMask = profile.SubnetMask,
-                Gateway = profile.Gateway, PrimaryDns = profile.PrimaryDns, SecondaryDns = profile.SecondaryDns
-            };
-            if (selectTarget) SelectedAdapter = adapter;
-            return ApplyCoreAsync(adapter, saved, savedProfile: true, forceReapply: forceReapply);
-        }
-
-        // ── Delete profile ───────────────────────────────────────────
-        private async Task DeleteProfileAsync(ProfileViewModel? pvm)
+        /// <summary>
+        /// ADR-081: every profile belongs to a project and takes the short local path to the
+        /// adapter selected on the left. The profile is frozen and validated through the project
+        /// first; the tab that started the apply cannot be closed until it finishes.
+        /// </summary>
+        internal async Task ApplyProjectProfileAsync(ProjectViewModel project, string profileId, bool forceReapply = false)
         {
             var adapter = SelectedAdapter;
-            if (pvm == null || adapter == null) return;
-
-            if (!await ConfirmAsync(
-                    Helpers.Loc.Get("Confirm.DeleteProfileTitle", "Profili Sil"),
-                    Helpers.Loc.Format("Confirm.DeleteProfileMessage", pvm.Name)))
-                return;
-
-            if (!SaveProfiles(adapter, adapter.Profiles.Where(p => p != pvm).Select(p => p.Model).ToList())) return;
-            adapter.Profiles.Remove(pvm);
-            NotificationService.Info(Helpers.Loc.Format("Status.ProfileDeleted", pvm.Name));
+            if (IsLoading || project.IsApplying) return;
+            if (adapter == null || !VisibleAdapters.Contains(adapter) || !CanTargetSelectedAdapter)
+            { NotificationService.Error(Loc.Get("Workspace.TargetMissing")); return; }
+            var profile = project.ProfileForApply(profileId);
+            if (profile == null) return;
+            ApplyIntent intent;
+            try { intent = ProjectApplyPolicy.FromProfile(profile); ProjectApplyPolicy.ValidateIntent(intent); }
+            catch (Exception e) when (e is ProjectValidationException or InvalidOperationException)
+            { NotificationService.Error(Loc.Get("Apply.Unsupported")); return; }
+            project.IsApplying = true;
+            try { await ApplyCoreAsync(adapter, profile.Name, null, intent, savedProfile: true, forceReapply: forceReapply); }
+            finally { project.IsApplying = false; }
         }
 
-        // ── Profile import / export ──────────────────────────────────
-
-        /// <summary>Writes the selected adapter's profiles to a JSON file the user picks.</summary>
-        private void ExportProfiles()
-        {
-            var adapter = SelectedAdapter;
-            if (adapter == null || adapter.Profiles.Count == 0) return;
-
-            var dlg = new Microsoft.Win32.SaveFileDialog
-            {
-                Title      = Helpers.Loc.Get("Profiles.ExportTitle", "Profilleri Dışa Aktar"),
-                FileName   = $"profiles_{DateTime.Now:yyyyMMdd}.json",
-                DefaultExt = ".json",
-                Filter     = Helpers.Loc.Get("Profiles.JsonFilter", "JSON dosyası|*.json")
-            };
-            if (dlg.ShowDialog() != true) return;
-
-            try
-            {
-                var models = adapter.Profiles.Select(p => p.Model).ToList();
-                System.IO.File.WriteAllText(dlg.FileName,
-                    Newtonsoft.Json.JsonConvert.SerializeObject(models, Newtonsoft.Json.Formatting.Indented),
-                    System.Text.Encoding.UTF8);
-
-                string msg = Helpers.Loc.Format("Status.ProfilesExported", models.Count);
-                NotificationService.Success(msg);
-            }
-            catch (Exception ex)
-            {
-                NotificationService.Error(ex.Message);
-            }
-        }
+        // ── Profile import ──────────────────────────────────────────
 
         /// <summary>
         /// Adds profiles from a JSON file. Imported entries are validated the same way
@@ -417,8 +356,7 @@ namespace NetworkProfileManager.ViewModels
         /// </summary>
         private async Task ImportProfilesAsync()
         {
-            var adapter = SelectedAdapter;
-            if (adapter == null) return;
+            if (ActiveProjectProvider?.Invoke() == null) return;
 
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
@@ -437,8 +375,8 @@ namespace NetworkProfileManager.ViewModels
         /// </summary>
         internal async Task ImportProfilesFromFileAsync(string path)
         {
-            var adapter = SelectedAdapter;
-            if (adapter == null) return;
+            var project = ActiveProjectProvider?.Invoke();
+            if (project == null) return;
             try
             {
                 var json = System.IO.File.ReadAllText(path);
@@ -451,25 +389,21 @@ namespace NetworkProfileManager.ViewModels
                 var incoming = Newtonsoft.Json.JsonConvert.DeserializeObject<List<IpProfile>>(json);
                 if (incoming == null || incoming.Count == 0)
                 {
-                    NotificationService.Warning(
-                        Helpers.Loc.Get("Status.ImportEmpty", "Dosyada profil bulunamadı."));
+                    NotificationService.Warning(Loc.Get("Status.ImportEmpty"));
                     return;
                 }
 
-                var original = adapter.Profiles.Select(p => p.Model).ToArray();
-                var preview = PreviewImport(original, incoming);
-                var summary = Loc.Format("Uxs.ImportSummary", adapter.Name, Math.Max(0, MaxProfilesPerAdapter - original.Length),
-                    preview.Additions.Count, incoming.Count - preview.Additions.Count);
+                var original = project.Profiles.ToArray();
+                var preview = PreviewImport(original.Select(p => p.Name).ToList(), incoming);
+                var summary = Loc.Format("Uxs.ImportSummary", project.ProjectName, preview.Additions.Count, incoming.Count - preview.Additions.Count);
                 string details = summary + "\n\n" + string.Join("\n", preview.Notes.Select(note =>
                     Loc.Format("Uxs.ImportRow", note.Row, Loc.Get(note.Reason))));
                 if (ConfirmImportHandler == null) return;
                 bool accepted = await ConfirmImportHandler(details, preview.Additions.Count != 0);
                 if (!accepted || preview.Additions.Count == 0) return;
-                if (IsLoading || !ReferenceEquals(adapter, SelectedAdapter)
-                    || !adapter.Profiles.Select(p => p.Model).SequenceEqual(original))
+                if (IsLoading || !ReferenceEquals(project, ActiveProjectProvider?.Invoke()) || !project.Profiles.SequenceEqual(original))
                 { NotificationService.Warning(Loc.Get("Uxs.ImportChanged")); return; }
-                if (!SaveProfiles(adapter, original.Concat(preview.Additions).ToList())) return;
-                foreach (var item in preview.Additions) adapter.Profiles.Add(new ProfileViewModel(item));
+                if (!project.TryAddProfiles(preview.Additions)) return;
                 NotificationService.Success(Loc.Format("Status.ProfilesImported", preview.Additions.Count, incoming.Count - preview.Additions.Count));
             }
             catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException or Newtonsoft.Json.JsonException)
@@ -478,23 +412,26 @@ namespace NetworkProfileManager.ViewModels
             }
         }
 
-        internal static (List<IpProfile> Additions, List<(int Row, string Reason)> Notes) PreviewImport(
-            IReadOnlyList<IpProfile> existing, IReadOnlyList<IpProfile> incoming)
+        /// <summary>
+        /// Old local profile lists (JSON arrays) become project profiles. Entries without a name,
+        /// with a duplicate name or with settings a project profile cannot hold are skipped.
+        /// </summary>
+        internal static (List<ProjectProfile> Additions, List<(int Row, string Reason)> Notes) PreviewImport(
+            IReadOnlyCollection<string> existingNames, IReadOnlyList<IpProfile> incoming)
         {
-            var additions = new List<IpProfile>();
+            var additions = new List<ProjectProfile>();
             var notes = new List<(int Row, string Reason)>();
-            var names = existing.Select(profile => profile.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var names = existingNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
             for (int index = 0; index < incoming.Count; index++)
             {
                 var profile = incoming[index];
+                var converted = profile == null || !IsImportedProfileValid(profile) ? null : ProjectProfileConversion.TryFromIpProfile(profile);
                 string? reason = profile == null || string.IsNullOrWhiteSpace(profile.Name) ? "Uxs.ImportMissingName"
-                    : names.Contains(profile.Name) ? "Uxs.ImportDuplicate"
-                    : !IsImportedProfileValid(profile) ? "Uxs.ImportInvalidAddress"
-                    : existing.Count + additions.Count >= MaxProfilesPerAdapter ? "Uxs.ImportFull" : null;
+                    : names.Contains(profile.Name.Trim()) ? "Uxs.ImportDuplicate"
+                    : converted == null ? "Uxs.ImportInvalidAddress" : null;
                 if (reason != null) { notes.Add((index + 1, reason)); continue; }
-                additions.Add(profile!);
-                names.Add(profile!.Name);
-                if (!LocalProfileValidation.IsValid(profile)) notes.Add((index + 1, "Uxs.ImportEditableOnly"));
+                additions.Add(converted!);
+                names.Add(converted!.Name);
             }
             return (additions, notes);
         }
@@ -517,13 +454,12 @@ namespace NetworkProfileManager.ViewModels
             catch { return false; }
         }
 
-        /// <summary>Ctrl+1..5 — applies the Nth profile of the selected adapter.</summary>
+        /// <summary>Ctrl+1..5 — applies the Nth profile of the active project to the selected adapter.</summary>
         public async Task ApplyProfileByIndexAsync(int index)
         {
-            var adapter = SelectedAdapter;
-            if (adapter == null || IsLoading) return;
-            if (index < 0 || index >= adapter.Profiles.Count) return;
-            await ApplySavedProfileAsync(adapter, adapter.Profiles[index]);
+            var project = ActiveProjectProvider?.Invoke();
+            if (project == null || IsLoading || index < 0 || index >= Math.Min(HotkeyProfileCount, project.Profiles.Count)) return;
+            await ApplyProjectProfileAsync(project, project.Profiles[index].Id);
         }
 
         // ── Vendor preset ────────────────────────────────────────────
@@ -564,7 +500,7 @@ namespace NetworkProfileManager.ViewModels
         private Task RevertAsync(HistoryEntry? entry)
         {
             var adapter = SelectedAdapter;
-            return adapter == null || entry == null ? Task.CompletedTask : ApplyCoreAsync(adapter, new IpProfile(), entry);
+            return adapter == null || entry == null ? Task.CompletedTask : ApplyCoreAsync(adapter, "", new IpProfile(), null, entry);
         }
 
         // ── Clear history ────────────────────────────────────────────
@@ -583,49 +519,6 @@ namespace NetworkProfileManager.ViewModels
             adapter.History.Clear();
             var cleared = Helpers.Loc.Get("Status.HistoryCleared", "Geçmiş temizlendi.");
             NotificationService.Info(cleared);
-        }
-
-        // ── Update profile ───────────────────────────────────────────
-        public void UpdateProfile(ProfileViewModel pvm, IpProfile updated) => TryUpdateProfile(pvm, updated);
-        internal bool TryUpdateProfile(ProfileViewModel pvm, IpProfile updated, AdapterViewModel? target = null)
-        {
-            var adapter = target ?? SelectedAdapter;
-            if (adapter == null || IsLoading) return false;
-            int idx = adapter.Profiles.IndexOf(pvm);
-            if (idx < 0) return false;
-            var candidate = adapter.Profiles.Select(p => p.Model).ToList();
-            candidate[idx] = updated;
-            if (!SaveProfiles(adapter, candidate)) return false;
-            adapter.Profiles[idx] = new ProfileViewModel(updated);
-            adapter.RefreshActiveProfiles();
-            NotificationService.Success(Loc.Format("Status.ProfileUpdated", updated.Name));
-            return true;
-        }
-
-        public void AddProfile(IpProfile profile) => TryAddProfile(profile);
-        internal bool TryAddProfile(IpProfile profile, AdapterViewModel? target = null)
-        {
-            var adapter = target ?? SelectedAdapter;
-            if (adapter == null || IsLoading) return false;
-            if (adapter.Profiles.Count >= MaxProfilesPerAdapter)
-            {
-                StorageError = Loc.Get("Status.MaxProfilesReached");
-                NotificationService.Warning(StorageError); return false;
-            }
-            var candidate = adapter.Profiles.Select(p => p.Model).ToList(); candidate.Add(profile);
-            if (!SaveProfiles(adapter, candidate)) return false;
-            adapter.Profiles.Add(new ProfileViewModel(profile));
-            NotificationService.Success(Loc.Format("Status.ProfileAdded", profile.Name));
-            return true;
-        }
-        private bool SaveProfiles(AdapterViewModel adapter, List<IpProfile> candidate)
-        {
-            try { _profileRepo.Save(adapter.Info.Id, candidate); StorageError = ""; return true; }
-            catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException or Newtonsoft.Json.JsonException)
-            {
-                StorageError = Loc.Get("Storage.SaveFailed");
-                OnPropertyChanged(nameof(StorageError)); NotificationService.Error(StorageError); return false;
-            }
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

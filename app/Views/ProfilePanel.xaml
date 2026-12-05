@@ -1,182 +1,41 @@
 <UserControl x:Class="NetworkProfileManager.Views.ProfilePanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-             xmlns:vm="clr-namespace:NetworkProfileManager.ViewModels">
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
-  <StackPanel>
-    <!-- ADR-078: one list for both stores; this toolbar serves this computer and the open project. -->
-    <Grid Margin="0,12,0,4" KeyboardNavigation.TabNavigation="Local">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <StackPanel x:Name="ProfileActions" Style="{StaticResource ProfileToolbarActions}">
-        <ui:Button Style="{StaticResource ProfileToolbarLink}"
-                   Content="{DynamicResource Workspace.Import}"
-                   KeyboardNavigation.TabIndex="1"
-                   Command="{Binding ImportProfilesCommand}"
-                   ToolTip="{DynamicResource Profiles.ImportTooltip}"
-                   AutomationProperties.Name="{DynamicResource Profiles.ImportTooltip}">
-          <ui:Button.Icon><ui:SymbolIcon Symbol="ShareIos20" FontSize="24"/></ui:Button.Icon>
-        </ui:Button>
-        <Border x:Name="ProfileActionsDivider" Width="1" Height="20" Margin="8,0,12,0" VerticalAlignment="Center" Background="{DynamicResource ProfileToolbarDividerBrush}"/>
-        <ui:Button x:Name="ExportButton" Style="{StaticResource ProfileToolbarLink}" Margin="0,0,14,0"
-                   Content="{DynamicResource Workspace.Export}"
-                   KeyboardNavigation.TabIndex="2"
-                   Click="Menu_Click"
-                   ToolTip="{DynamicResource Profiles.ExportTooltip}"
-                   AutomationProperties.Name="{DynamicResource Profiles.ExportTooltip}">
-          <ui:Button.Icon><ui:SymbolIcon Symbol="ShareIos20" FontSize="24"/></ui:Button.Icon>
-          <ui:Button.ContextMenu>
-            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-              <MenuItem x:Name="ExportLocalItem" Header="{DynamicResource Profiles.ExportLocal}" Command="{Binding ExportProfilesCommand}"/>
-              <MenuItem x:Name="ExportProjectItem" Header="{DynamicResource Profiles.ExportProject}" Click="ExportProject_Click"/>
-            </ContextMenu>
-          </ui:Button.ContextMenu>
-        </ui:Button>
-        <ui:Button x:Name="AddButton" Style="{StaticResource ProfileToolbarAdd}"
-                   KeyboardNavigation.TabIndex="3"
-                   Content="{DynamicResource Profiles.AddButton}"
-                   ToolTip="{DynamicResource Profiles.AddTooltip}"
-                   Click="Menu_Click">
-          <ui:Button.Icon><ui:SymbolIcon Symbol="Add24" FontSize="24"/></ui:Button.Icon>
-          <ui:Button.ContextMenu>
-            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-              <MenuItem x:Name="AddLocalItem" Header="{DynamicResource Profiles.AddLocal}" Click="AddProfile_Click">
-                <MenuItem.Style>
-                  <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding SelectedAdapter.Profiles.Count}" Value="{x:Static vm:MainViewModel.MaxProfilesPerAdapter}">
-                        <Setter Property="IsEnabled" Value="False"/>
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding SelectedAdapter}" Value="{x:Null}">
-                        <Setter Property="IsEnabled" Value="False"/>
-                      </DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </MenuItem.Style>
-              </MenuItem>
-              <MenuItem x:Name="AddProjectItem" Header="{DynamicResource Profiles.AddProject}" Click="AddProjectProfile_Click"/>
-            </ContextMenu>
-          </ui:Button.ContextMenu>
-        </ui:Button>
-      </StackPanel>
-      <WrapPanel Style="{StaticResource ProfileToolbarHeading}" Margin="0,0,12,0">
-       <TextBlock TextWrapping="Wrap" Margin="0,0,12,4"
-                  ToolTip="{Binding SelectedAdapter.Name, StringFormat={StaticResource Workspace.SavedFor}}">
-        <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource SectionHeaderText}">
-         <Setter Property="Text" Value="{Binding SelectedAdapter.Name, StringFormat={StaticResource Workspace.SavedFor}}"/>
-         <Style.Triggers>
-          <DataTrigger Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}, Converter={StaticResource ToolbarNarrow}, ConverterParameter=520}" Value="True">
-           <Setter Property="Text" Value="{DynamicResource Workspace.SavedForShort}"/>
-          </DataTrigger>
-         </Style.Triggers>
-        </Style></TextBlock.Style>
-       </TextBlock>
-      </WrapPanel>
-    </Grid>
-
-    <WrapPanel x:Name="LocalGroupHeader" Margin="0,8,0,8" ToolTip="{DynamicResource Workspace.LocalGroupHint}">
-      <TextBlock Text="{DynamicResource Workspace.AdapterProfiles}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,10,0"/>
-      <TextBlock Text="{DynamicResource Workspace.ShortcutsHint}" Foreground="{DynamicResource TextFillColorTertiaryBrush}">
-       <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
-        <Style.Triggers><DataTrigger Binding="{Binding SelectedAdapter.Profiles.Count, FallbackValue=0}" Value="0">
-         <Setter Property="Visibility" Value="Collapsed"/>
-        </DataTrigger></Style.Triggers>
-       </Style></TextBlock.Style>
-      </TextBlock>
+  <!-- ADR-081: heading and toolbar of the one profile list; the list itself is the project's (ProjectProfilesPanel). -->
+  <Grid Margin="0,12,0,4" KeyboardNavigation.TabNavigation="Local">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel x:Name="ProfileActions" Style="{StaticResource ProfileToolbarActions}">
+      <ui:Button x:Name="ImportButton" Style="{StaticResource ProfileToolbarLink}"
+                 Content="{DynamicResource Workspace.Import}"
+                 KeyboardNavigation.TabIndex="1"
+                 Command="{Binding ImportProfilesCommand}"
+                 ToolTip="{DynamicResource Profiles.ImportTooltip}"
+                 AutomationProperties.Name="{DynamicResource Profiles.ImportTooltip}">
+        <ui:Button.Icon><ui:SymbolIcon Symbol="ShareIos20" FontSize="24"/></ui:Button.Icon>
+      </ui:Button>
+      <Border x:Name="ProfileActionsDivider" Width="1" Height="20" Margin="8,0,12,0" VerticalAlignment="Center" Background="{DynamicResource ProfileToolbarDividerBrush}"/>
+      <ui:Button x:Name="ExportButton" Style="{StaticResource ProfileToolbarLink}" Margin="0,0,14,0"
+                 Content="{DynamicResource Workspace.Export}"
+                 KeyboardNavigation.TabIndex="2"
+                 Click="Export_Click"
+                 ToolTip="{DynamicResource Profiles.ExportTooltip}"
+                 AutomationProperties.Name="{DynamicResource Profiles.ExportTooltip}">
+        <ui:Button.Icon><ui:SymbolIcon Symbol="ShareIos20" FontSize="24"/></ui:Button.Icon>
+      </ui:Button>
+      <ui:Button x:Name="AddButton" Style="{StaticResource ProfileToolbarAdd}"
+                 KeyboardNavigation.TabIndex="3"
+                 Content="{DynamicResource Profiles.AddButton}"
+                 ToolTip="{DynamicResource Profiles.AddTooltip}"
+                 Click="Add_Click">
+        <ui:Button.Icon><ui:SymbolIcon Symbol="Add24" FontSize="24"/></ui:Button.Icon>
+      </ui:Button>
+    </StackPanel>
+    <WrapPanel Style="{StaticResource ProfileToolbarHeading}" Margin="0,0,12,0">
+      <TextBlock x:Name="ProfilesHeading" Text="{DynamicResource Profiles.Header}" Style="{StaticResource SectionHeaderText}" TextWrapping="Wrap" Margin="0,0,12,4"
+                 ToolTip="{DynamicResource Workspace.ProfilesHint}"/>
     </WrapPanel>
-
-    <!-- Empty state -->
-    <Border Padding="16,12">
-      <Border.Style>
-        <Style TargetType="Border" BasedOn="{StaticResource Card}">
-          <Setter Property="Visibility" Value="Collapsed"/>
-          <Style.Triggers>
-            <DataTrigger Binding="{Binding SelectedAdapter.Profiles.Count}" Value="0">
-              <Setter Property="Visibility" Value="Visible"/>
-            </DataTrigger>
-          </Style.Triggers>
-        </Style>
-      </Border.Style>
-      <TextBlock Text="{DynamicResource Profiles.NoProfiles}"
-                 Style="{StaticResource CaptionText}" FontSize="14" TextWrapping="Wrap"/>
-    </Border>
-
-    <ItemsControl ItemsSource="{Binding SelectedAdapter.Profiles}">
-      <ItemsControl.ItemTemplate>
-        <DataTemplate>
-          <Border Style="{StaticResource ProfileRow}" Margin="0,0,0,4">
-            <Border.Tag><MultiBinding Converter="{StaticResource ProfileCurrent}">
-              <Binding Path="Model"/><Binding Path="DataContext.SelectedAdapter.Info" RelativeSource="{RelativeSource AncestorType=Window}"/>
-            </MultiBinding></Border.Tag>
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-              </Grid.ColumnDefinitions>
-
-              <Border Grid.Column="0" Style="{StaticResource ProfileCurrentMark}" ToolTip="{DynamicResource Profiles.CurrentHint}" AutomationProperties.Name="{DynamicResource Profiles.Current}">
-                <ui:SymbolIcon Symbol="CheckmarkCircle20" Filled="True" FontSize="26"
-                               Foreground="{DynamicResource ProfileCurrentTickBrush}"/>
-              </Border>
-
-              <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
-                <TextBlock Text="{Binding Name}" Style="{StaticResource ProfileRowTitle}" ToolTip="{Binding Name}"/>
-                <TextBlock Text="{Binding Summary}" Style="{StaticResource ProfileRowCaption}" TextWrapping="Wrap" ToolTip="{Binding Summary}" Margin="0,2,0,0"/>
-              </StackPanel>
-
-              <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-               <TextBlock Text="{DynamicResource Profiles.Current}" Style="{StaticResource ProfileCurrentLabel}"/>
-               <Border Width="1" Height="40" Background="{DynamicResource ProfileCurrentRowBorderBrush}" Margin="0,0,16,0">
-                <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/>
-                 <Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-                </Style></Border.Style>
-               </Border>
-               <TextBlock VerticalAlignment="Center" Margin="0,0,12,0"
-                         Style="{StaticResource CaptionText}"
-                         Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                         Text="{Binding ShortcutLabel}"/>
-              </StackPanel>
-
-              <ui:Button Grid.Column="3" HorizontalAlignment="Stretch"
-                         MaxWidth="200"
-                         Command="{Binding DataContext.ApplyProfileCommand,
-                                   RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                         CommandParameter="{Binding}">
-                <ui:Button.Style><Style TargetType="ui:Button" BasedOn="{StaticResource ProfileApply}">
-                  <Setter Property="Content" Value="{Binding DataContext.ApplyTargetLabel, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
-                </Style></ui:Button.Style>
-                <ui:Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" FontSize="16" TextWrapping="Wrap" MaxWidth="170"/></DataTemplate></ui:Button.ContentTemplate>
-              </ui:Button>
-
-              <ui:Button Grid.Column="4" Style="{StaticResource SubtleButton}" Padding="6" Margin="4,0,0,0"
-                         Icon="{ui:SymbolIcon MoreHorizontal20}"
-                         ToolTip="{DynamicResource Profiles.More}"
-                         AutomationProperties.Name="{DynamicResource Profiles.More}"
-                         Click="Menu_Click">
-                <ui:Button.ContextMenu>
-                  <ContextMenu>
-                    <MenuItem Header="{DynamicResource Profiles.ApplyAgain}" Tag="{Binding}" Click="ApplyAgain_Click"/>
-                    <MenuItem Header="{DynamicResource Common.Edit}" Tag="{Binding}" Click="EditProfile_Click">
-                      <MenuItem.Icon>
-                        <ui:SymbolIcon Symbol="Edit20"/>
-                      </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Header="{DynamicResource Common.Delete}" Tag="{Binding}" Click="DeleteProfile_Click">
-                      <MenuItem.Icon>
-                        <ui:SymbolIcon Symbol="Delete20"/>
-                      </MenuItem.Icon>
-                    </MenuItem>
-                  </ContextMenu>
-                </ui:Button.ContextMenu>
-              </ui:Button>
-            </Grid>
-          </Border>
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
-  </StackPanel>
+  </Grid>
 </UserControl>

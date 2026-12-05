@@ -33,7 +33,6 @@
     <!-- ── Common ── -->
     <sys:String x:Key="Common.Apply">Apply</sys:String>
     <sys:String x:Key="Common.Cancel">Cancel</sys:String>
-    <sys:String x:Key="Common.Save">Save</sys:String>
     <sys:String x:Key="Common.Close">Close</sys:String>
     <sys:String x:Key="Common.Delete">Delete</sys:String>
     <sys:String x:Key="Common.Edit">Edit</sys:String>
@@ -44,8 +43,6 @@
     <sys:String x:Key="Common.Yes">Yes</sys:String>
 
     <!-- ── Confirmations ── -->
-    <sys:String x:Key="Confirm.DeleteProfileTitle">Delete Profile</sys:String>
-    <sys:String x:Key="Confirm.DeleteProfileMessage">Delete the profile "{0}"?</sys:String>
     <sys:String x:Key="Confirm.ClearHistoryTitle">Clear History</sys:String>
     <sys:String x:Key="Confirm.ClearHistoryMessage">All history entries for this adapter will be removed. Continue?</sys:String>
 
@@ -71,7 +68,7 @@
     <sys:String x:Key="Profiles.Header">Profiles</sys:String>
     <sys:String x:Key="Profiles.AddButton">Add Profile</sys:String>
     <sys:String x:Key="Profiles.Active">Active</sys:String>
-    <sys:String x:Key="Profiles.NoProfiles">No saved profiles.</sys:String>
+    <sys:String x:Key="Profiles.NoProfiles">No profiles yet.</sys:String>
     <sys:String x:Key="Profiles.NoAdapterSelected">Select an adapter from the list on the left.</sys:String>
     <sys:String x:Key="Profiles.More">More options</sys:String>
 
@@ -97,11 +94,8 @@
     <sys:String x:Key="EditBar.PingButton">Ping</sys:String>
     <sys:String x:Key="EditBar.PingWindowTooltip">Open Ping Window</sys:String>
 
-    <!-- ── AddProfileDialog ── -->
-    <sys:String x:Key="AddProfile.TitleAdd">Add Profile</sys:String>
-    <sys:String x:Key="AddProfile.TitleEdit">Edit Profile</sys:String>
+    <!-- ── Profile fields ── -->
     <sys:String x:Key="AddProfile.NameLabel">Profile name</sys:String>
-    <sys:String x:Key="AddProfile.GatewayLabel">Gateway (optional)</sys:String>
     <sys:String x:Key="AddProfile.SecondaryDnsLabel">Secondary DNS (optional)</sys:String>
 
     <!-- ── IpScannerWindow ── -->
@@ -136,17 +130,11 @@
     <sys:String x:Key="Monitor.Interval">Interval (min)</sys:String>
     <sys:String x:Key="Monitor.Started">Monitoring on — re-scanning every {0} min.</sys:String>
     <sys:String x:Key="Monitor.NewDeviceTitle">New device found</sys:String>
-    <sys:String x:Key="Profiles.ExportTitle">Export Profiles</sys:String>
     <sys:String x:Key="Profiles.ImportTitle">Import Profiles</sys:String>
-    <sys:String x:Key="Profiles.ExportTooltip">Export this computer's profiles or the project file</sys:String>
-    <sys:String x:Key="Profiles.ExportLocal">This computer's profiles (JSON)…</sys:String>
-    <sys:String x:Key="Profiles.ExportProject">Project file…</sys:String>
-    <sys:String x:Key="Profiles.AddTooltip">Choose where to save the new profile</sys:String>
-    <sys:String x:Key="Profiles.AddLocal">On this computer</sys:String>
-    <sys:String x:Key="Profiles.AddProject">In the project</sys:String>
-    <sys:String x:Key="Profiles.ImportTooltip">Import a profile list (JSON) or open an AV Network project file</sys:String>
+    <sys:String x:Key="Profiles.ExportTooltip">Save this project and its profiles to a file</sys:String>
+    <sys:String x:Key="Profiles.AddTooltip">Add a profile to this project</sys:String>
+    <sys:String x:Key="Profiles.ImportTooltip">Open an AV Network project file, or add profiles from a profile list (JSON) to this project</sys:String>
     <sys:String x:Key="Profiles.JsonFilter">JSON file|*.json</sys:String>
-    <sys:String x:Key="Status.ProfilesExported">Exported {0} profile(s).</sys:String>
     <sys:String x:Key="Status.ProfilesImported">Imported {0} profile(s), skipped {1}.</sys:String>
     <sys:String x:Key="Status.ImportEmpty">No valid profiles found in the file.</sys:String>
     <sys:String x:Key="EditBar.Presets">Preset</sys:String>
@@ -184,6 +172,7 @@
     <sys:String x:Key="Tray.OpenMain">Open window</sys:String>
     <sys:String x:Key="Tray.OpenSettings">Settings</sys:String>
     <sys:String x:Key="Tray.Exit">Exit</sys:String>
+    <sys:String x:Key="Tray.ProjectTarget">{0} → {1}</sys:String>
     <sys:String x:Key="Tray.ConnectionUp">Connection established</sys:String>
     <sys:String x:Key="Tray.ConnectionDown">Connection lost</sys:String>
     <sys:String x:Key="Tray.IpChanged">IP address changed</sys:String>
@@ -195,18 +184,13 @@
     <sys:String x:Key="Notify.Info">Info</sys:String>
     <sys:String x:Key="Notify.Warning">Warning</sys:String>
     <sys:String x:Key="Notify.Error">Error</sys:String>
-    <sys:String x:Key="Notify.MissingInfo">Missing information</sys:String>
     <sys:String x:Key="Notify.InvalidInput">Invalid input</sys:String>
 
     <!-- ── Status messages ── -->
     <sys:String x:Key="Status.DhcpEnabled">DHCP enabled.</sys:String>
     <sys:String x:Key="Status.IpApplied">IP applied: {0}</sys:String>
     <sys:String x:Key="Status.ProfileApplied">Profile applied: {0}</sys:String>
-    <sys:String x:Key="Status.ProfileDeleted">Profile deleted: {0}</sys:String>
     <sys:String x:Key="Status.HistoryCleared">History cleared.</sys:String>
-    <sys:String x:Key="Status.ProfileAdded">Profile added: {0}</sys:String>
-    <sys:String x:Key="Status.ProfileUpdated">Profile updated: {0}</sys:String>
-    <sys:String x:Key="Status.MaxProfilesReached">You can add up to 20 profiles for this adapter.</sys:String>
     <sys:String x:Key="Status.RevertedDhcp">Reverted to DHCP.</sys:String>
     <sys:String x:Key="Status.RevertedIp">Reverted: {0}</sys:String>
     <sys:String x:Key="Status.RevertError">Revert error: {0}</sys:String>
@@ -236,8 +220,6 @@
     <sys:String x:Key="Validation.GatewaySubnet">Gateway must be a different host in the same subnet.</sys:String>
     <sys:String x:Key="Validation.PrimaryDnsRequired">Enter primary DNS before secondary DNS.</sys:String>
     <sys:String x:Key="Validation.DuplicateDns">Primary and secondary DNS must be different.</sys:String>
-    <sys:String x:Key="Validation.NameRequired">Name is required.</sys:String>
-    <sys:String x:Key="Validation.FillCorrectly">Please fill the required fields correctly.</sys:String>
     <sys:String x:Key="Validation.IpRangeInvalid">Enter a valid IPv4 range.</sys:String>
     <sys:String x:Key="Error.AdapterNameEmpty">Adapter name cannot be empty.</sys:String>
     <sys:String x:Key="Error.AdapterNameInvalidChar">Adapter name contains invalid characters.</sys:String>
@@ -251,7 +233,6 @@
     <sys:String x:Key="Error.ElevationTimeout">The elevated operation timed out.</sys:String>
     <sys:String x:Key="Error.EndIpBeforeStart">End IP cannot be lower than start IP.</sys:String>
     <sys:String x:Key="Error.ScanRangeTooLarge">Scan range is too large (max {0} addresses).</sys:String>
-    <sys:String x:Key="Error.MaxProfiles">A maximum of {0} profiles can be saved for one adapter.</sys:String>
 
     <!-- ── Scanner status ── -->
     <sys:String x:Key="Scanner.StageTitle">Fill the computer IP draft?</sys:String>
@@ -506,12 +487,9 @@
     <sys:String x:Key="Mdns.Start">Start listening</sys:String>
     <sys:String x:Key="Mdns.Stop">Stop listening</sys:String>
     <sys:String x:Key="Workspace.NetworkProfiles">Network profiles</sys:String>
-    <sys:String x:Key="Workspace.AdapterProfiles">On this computer</sys:String>
-    <sys:String x:Key="Workspace.ProjectProfiles">Project profiles</sys:String>
     <sys:String x:Key="Workspace.ApplyTo">Apply to {0}</sys:String>
     <sys:String x:Key="Workspace.ApplyProfile">Apply network profile</sys:String>
     <sys:String x:Key="Workspace.CurrentHint">Current settings of this computer's selected adapter.</sys:String>
-    <sys:String x:Key="Workspace.EmptyProject">No project profiles.</sys:String>
     <sys:String x:Key="Workspace.ManageProject">Manage project</sys:String>
     <sys:String x:Key="Workspace.ProfileEditor">Project network profile</sys:String>
     <sys:String x:Key="Workspace.EditorHint">Enter this computer's settings, not the equipment address. Keep the profile in the project, then save the project file. This editor does not apply network settings.</sys:String>
@@ -553,11 +531,7 @@
     <sys:String x:Key="Workspace.SaveProject">Save project</sys:String>
     <sys:String x:Key="Workspace.MoreProject">More project actions</sys:String>
     <sys:String x:Key="Workspace.DeviceTab">Device interfaces ({0})</sys:String>
-    <sys:String x:Key="Workspace.SavedFor">Saved profiles for {0}</sys:String>
-    <sys:String x:Key="Workspace.SavedForShort">Saved profiles</sys:String>
-    <sys:String x:Key="Workspace.ShortcutsHint">Ctrl+1–5</sys:String>
-    <sys:String x:Key="Workspace.LocalGroupHint">Up to 20 for this adapter · Ctrl+1–5 apply the first five</sys:String>
-    <sys:String x:Key="Workspace.ProjectGroupHint">Portable: any preset can be applied to the selected adapter</sys:String>
+    <sys:String x:Key="Workspace.ProfilesHint">Profiles of this project. Apply sets the adapter selected on the left; Ctrl+1–5 apply the first five.</sys:String>
     <sys:String x:Key="Workspace.Import">Import</sys:String>
     <sys:String x:Key="Workspace.Export">Export</sys:String>
     <sys:String x:Key="Profiles.Selected">Selected</sys:String>
@@ -770,15 +744,13 @@
   <sys:String x:Key="Uxs.SnapshotState.JournalFailed">Recovery journal update failed</sys:String>
   <sys:String x:Key="Uxs.ImportTitle">Review profile import</sys:String>
   <sys:String x:Key="Uxs.ImportAdd">Add profiles</sys:String>
-  <sys:String x:Key="Uxs.ImportSummary">{0} has {1} free profile slots. Add {2} and skip {3}.</sys:String>
+  <sys:String x:Key="Uxs.ImportSummary">Add {1} profile(s) to {0} and skip {2}.</sys:String>
   <sys:String x:Key="Uxs.ImportRow">Row {0} — {1}</sys:String>
   <sys:String x:Key="Uxs.ImportMissingName">A name is required.</sys:String>
   <sys:String x:Key="Uxs.ImportDuplicate">A profile with this name already exists.</sys:String>
   <sys:String x:Key="Uxs.ImportInvalidAddress">An IPv4 field has invalid syntax.</sys:String>
-  <sys:String x:Key="Uxs.ImportFull">The adapter has no free profile slots.</sys:String>
-  <sys:String x:Key="Uxs.ImportEditableOnly">Editable after import. Correct the network settings before applying.</sys:String>
-  <sys:String x:Key="Uxs.ImportChanged">The adapter or its profiles changed. Open the file again to review the new destination.</sys:String>
-  <sys:String x:Key="Uxs.ImportReadFailed">Cannot read the profile file. Choose a valid local profile JSON file.</sys:String>
+  <sys:String x:Key="Uxs.ImportChanged">The project or its profiles changed. Open the file again to review the import.</sys:String>
+  <sys:String x:Key="Uxs.ImportReadFailed">Cannot read the file. Choose a profile list (JSON) or an AV Network project file.</sys:String>
   <sys:String x:Key="Uxs.PingObservation">{0}, {1} ms</sys:String>
   <sys:String x:Key="Uxs.DiagnosticNoObservation">No test result is available yet.</sys:String>
   <sys:String x:Key="Uxs.TechnicalResult">Technical details</sys:String>

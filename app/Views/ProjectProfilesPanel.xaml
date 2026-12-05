@@ -3,15 +3,20 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
  xmlns:converters="clr-namespace:NetworkProfileManager.Converters">
- <UserControl.Resources><converters:ProjectProfileSummaryConverter x:Key="ProfileSummary"/></UserControl.Resources>
- <StackPanel>
-  <!-- ADR-078: second group of the one profile list; Add/Import/Export live in the shared toolbar above. -->
-  <WrapPanel x:Name="ProjectGroupHeader" Margin="0,16,0,8" ToolTip="{DynamicResource Workspace.ProjectGroupHint}">
-   <TextBlock Style="{StaticResource CaptionText}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" TextWrapping="Wrap" ToolTip="{Binding FilePath}">
-    <Run Text="{DynamicResource Workspace.ProjectProfiles}"/><Run Text="  ·  "/><Run Text="{Binding FileName, Mode=OneWay}"/>
-   </TextBlock>
-  </WrapPanel>
-  <ItemsControl ItemsSource="{Binding Profiles}">
+ <UserControl.Resources>
+  <converters:ProjectProfileSummaryConverter x:Key="ProfileSummary"/>
+  <converters:ProfileShortcutConverter x:Key="ProfileShortcut"/>
+ </UserControl.Resources>
+ <!-- ADR-081: the only profile list. Every profile belongs to the open project and applies to the adapter selected on the left. -->
+ <StackPanel Margin="0,8,0,0">
+  <Border x:Name="EmptyProfiles" Padding="16,12">
+   <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Card}">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers><DataTrigger Binding="{Binding Profiles.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+   </Style></Border.Style>
+   <TextBlock Text="{DynamicResource Profiles.NoProfiles}" Style="{StaticResource CaptionText}" FontSize="14" TextWrapping="Wrap"/>
+  </Border>
+  <ItemsControl x:Name="ProfileItems" ItemsSource="{Binding Profiles}">
    <ItemsControl.ItemTemplate>
     <DataTemplate>
      <Border Style="{StaticResource ProfileRow}" Margin="0,0,0,4">
@@ -19,39 +24,51 @@
        <Binding/><Binding Path="DataContext.SelectedAdapter.Info" RelativeSource="{RelativeSource AncestorType=Window}"/>
       </MultiBinding></Border.Tag>
       <Grid>
-       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+       </Grid.ColumnDefinitions>
        <Border Style="{StaticResource ProfileCurrentMark}" ToolTip="{DynamicResource Profiles.CurrentHint}" AutomationProperties.Name="{DynamicResource Profiles.Current}">
         <ui:SymbolIcon Symbol="CheckmarkCircle20" Filled="True" FontSize="26" Foreground="{DynamicResource ProfileCurrentTickBrush}"/>
        </Border>
        <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
-        <TextBlock Text="{Binding Name}" Style="{StaticResource ProfileRowTitle}" TextWrapping="Wrap" ToolTip="{Binding Id}"/>
-        <TextBlock Text="{Binding Converter={StaticResource ProfileSummary}}" Style="{StaticResource ProfileRowCaption}" TextWrapping="Wrap"/>
+        <TextBlock Text="{Binding Name}" Style="{StaticResource ProfileRowTitle}" ToolTip="{Binding Name}"/>
+        <TextBlock Text="{Binding Converter={StaticResource ProfileSummary}}" Style="{StaticResource ProfileRowCaption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
        </StackPanel>
-       <WrapPanel Grid.Column="2" MaxWidth="260" VerticalAlignment="Center">
-        <ui:Button Click="Apply_Click" Tag="{Binding}" Margin="0,0,4,4" MaxWidth="200">
-         <ui:Button.Style><Style TargetType="ui:Button" BasedOn="{StaticResource ProfileApply}"><Setter Property="Content" Value="{Binding TargetLabel, ElementName=PanelRoot}"/></Style></ui:Button.Style>
-         <ui:Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" FontSize="16" TextWrapping="Wrap" MaxWidth="170"/></DataTemplate></ui:Button.ContentTemplate>
-        </ui:Button>
-        <ui:Button Icon="{ui:SymbolIcon MoreHorizontal20}" Click="More_Click" Tag="{Binding}" Style="{StaticResource SubtleButton}" Padding="6"
-          ToolTip="{DynamicResource Profiles.More}" AutomationProperties.Name="{DynamicResource Profiles.More}">
-         <ui:Button.ContextMenu><ContextMenu>
-          <MenuItem Header="{DynamicResource Profiles.ApplyAgain}" Tag="{Binding}" Click="Apply_Click"/>
-          <MenuItem Header="{DynamicResource Common.Edit}" Tag="{Binding}" Click="Edit_Click"/>
-          <MenuItem Header="{DynamicResource Common.Delete}" Tag="{Binding}" Click="Delete_Click"/>
-         </ContextMenu></ui:Button.ContextMenu>
-        </ui:Button>
-       </WrapPanel>
+       <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock Text="{DynamicResource Profiles.Current}" Style="{StaticResource ProfileCurrentLabel}"/>
+        <Border Width="1" Height="40" Background="{DynamicResource ProfileCurrentRowBorderBrush}" Margin="0,0,16,0">
+         <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+         </Style></Border.Style>
+        </Border>
+        <TextBlock x:Name="Shortcut" VerticalAlignment="Center" Margin="0,0,12,0" Style="{StaticResource CaptionText}" Foreground="{DynamicResource TextFillColorTertiaryBrush}">
+         <TextBlock.Text><MultiBinding Converter="{StaticResource ProfileShortcut}">
+          <Binding/>
+          <Binding Path="DataContext.Profiles" ElementName="PanelRoot"/>
+          <Binding Path="DataContext.Profiles.Count" ElementName="PanelRoot"/>
+         </MultiBinding></TextBlock.Text>
+        </TextBlock>
+       </StackPanel>
+       <ui:Button Grid.Column="3" Click="Apply_Click" Tag="{Binding}" HorizontalAlignment="Stretch" MaxWidth="200">
+        <ui:Button.Style><Style TargetType="ui:Button" BasedOn="{StaticResource ProfileApply}"><Setter Property="Content" Value="{Binding TargetLabel, ElementName=PanelRoot}"/></Style></ui:Button.Style>
+        <ui:Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" FontSize="16" TextWrapping="Wrap" MaxWidth="170"/></DataTemplate></ui:Button.ContentTemplate>
+       </ui:Button>
+       <ui:Button Grid.Column="4" Icon="{ui:SymbolIcon MoreHorizontal20}" Click="More_Click" Tag="{Binding}" Style="{StaticResource SubtleButton}" Padding="6" Margin="4,0,0,0"
+         ToolTip="{DynamicResource Profiles.More}" AutomationProperties.Name="{DynamicResource Profiles.More}">
+        <ui:Button.ContextMenu><ContextMenu>
+         <MenuItem Header="{DynamicResource Profiles.ApplyAgain}" Tag="{Binding}" Click="ApplyAgain_Click"/>
+         <MenuItem Header="{DynamicResource Common.Edit}" Tag="{Binding}" Click="Edit_Click">
+          <MenuItem.Icon><ui:SymbolIcon Symbol="Edit20"/></MenuItem.Icon>
+         </MenuItem>
+         <MenuItem Header="{DynamicResource Common.Delete}" Tag="{Binding}" Click="Delete_Click">
+          <MenuItem.Icon><ui:SymbolIcon Symbol="Delete20"/></MenuItem.Icon>
+         </MenuItem>
+        </ContextMenu></ui:Button.ContextMenu>
+       </ui:Button>
       </Grid>
      </Border>
     </DataTemplate>
    </ItemsControl.ItemTemplate>
   </ItemsControl>
-  <Border Padding="16,12">
-   <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Card}">
-    <Setter Property="Visibility" Value="Collapsed"/>
-    <Style.Triggers><DataTrigger Binding="{Binding Profiles.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-   </Style></Border.Style>
-   <TextBlock Text="{DynamicResource Workspace.EmptyProject}" Style="{StaticResource CaptionText}" FontSize="14" TextWrapping="Wrap"/>
-  </Border>
  </StackPanel>
 </UserControl>

@@ -9,11 +9,12 @@ public partial class ProjectProfileDialog : Wpf.Ui.Controls.FluentWindow
 {
     private readonly ProjectViewModel _project;
     private bool _dirty, _kept, _exitApproved, _validationShown;
-    public ProjectProfileDialog(ProjectViewModel project, ProjectProfile? profile = null)
+    // seed: a new profile pre-filled from the manual settings draft (ADR-081).
+    public ProjectProfileDialog(ProjectViewModel project, ProjectProfile? profile = null, ProjectProfileEditor? seed = null)
     {
         InitializeComponent();
         _project = project;
-        var draft = new ProjectProfileEditor(profile ?? new ProjectProfile());
+        var draft = seed ?? new ProjectProfileEditor(profile ?? new ProjectProfile());
         draft.PropertyChanged += (_, args) =>
         {
             if (string.IsNullOrEmpty(args.PropertyName)) return;

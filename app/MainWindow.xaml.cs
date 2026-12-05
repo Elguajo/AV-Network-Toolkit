@@ -33,8 +33,9 @@ namespace NetworkProfileManager
         public ProjectTabsViewModel ProjectTabs { get; }
         private readonly Action<ProjectProfile, ProjectDevice?, Guid>? _applyRequest;
 
-        // The apply keeps the project it was started from, even if the user switches tabs;
-        // that tab cannot be closed until the apply finishes.
+        // Device Apply & Open keeps the detailed project window (ADR-081). The apply keeps the
+        // project it was started from, even if the user switches tabs; that tab cannot be closed
+        // until the apply finishes.
         private void ShowProjectApply(ProjectViewModel source, ProjectProfile profile, ProjectDevice? device)
         {
             if (DataContext is not MainViewModel vm || vm.SelectedAdapter == null
@@ -90,10 +91,10 @@ namespace NetworkProfileManager
 
         private void SaveDraft_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is not MainViewModel { SelectedAdapter: { } target } vm) return;
-            var dialog = new AddProfileDialog(target.CaptureDraft(), editing: false)
-                { Owner = this, Commit = profile => vm.TryAddProfile(profile, target), CommitError = () => vm.StorageError };
-            dialog.ShowDialog();
+            if (DataContext is not MainViewModel { SelectedAdapter: { } target }) return;
+            // ADR-081: a profile saved from the manual settings goes to the active project.
+            var seed = ProjectProfileConversion.ToEditor(target.CaptureDraft());
+            new ProjectProfileDialog(Project, seed: seed) { Owner = this }.ShowDialog();
         }
 
         public bool ConfirmApplicationExit()
@@ -188,7 +189,10 @@ namespace NetworkProfileManager
             {
                 if (!IsVisible && main.Diagnostics.CanStop) main.Diagnostics.StopCommand.Execute(null);
             };
-            ProjectProfiles.ApplyRequested += profile => ShowProjectApply(Project, profile, null);
+            ProjectProfiles.ApplyRequested += async (id, again) =>
+            {
+                if (DataContext is MainViewModel vm) await vm.ApplyProjectProfileAsync(Project, id, forceReapply: again);
+            };
             InitializeProjectTabs();
             RegisterProfileHotkeys();
             InitializeNavigation();
@@ -298,6 +302,7 @@ namespace NetworkProfileManager
             vm.ConfirmImportHandler = (detail, canAdd) => ConfirmDraftAsync(Loc.Get("Uxs.ImportTitle"), detail,
                 canAdd ? Loc.Get("Uxs.ImportAdd") : "");
             vm.ApplyConfirmHandler = ConfirmApplyAsync;
+            vm.ActiveProjectProvider = () => Project;
             // A project file picked through Import opens through the project's validated path.
             vm.ImportProjectHandler = path =>
             {
@@ -318,8 +323,7 @@ namespace NetworkProfileManager
         }
 
         /// <summary>
-        /// Ctrl+1..5 apply the selected adapter's Nth saved profile — the whole point of
-        /// the app for someone hopping between machine networks all day.
+        /// Ctrl+1..5 apply the Nth profile of the active project tab to the selected adapter (ADR-081).
         /// </summary>
         private void RegisterProfileHotkeys()
         {

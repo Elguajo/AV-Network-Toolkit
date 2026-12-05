@@ -5,7 +5,6 @@ using NetworkProfileManager.Helpers;
 using NetworkProfileManager.Models;
 using NetworkProfileManager.Services;
 using NetworkProfileManager.ViewModels;
-using NetworkProfileManager.Views;
 
 namespace NetworkProfileManager.Tests;
 
@@ -32,50 +31,55 @@ public sealed class ProfileFollowupTests : IDisposable
         Assert.True(ProjectApplyVerification.Matches(request, ProjectApplyTests.Applied(before, request.Desired)));
     }
 
+    private static AdapterViewModel Manual() => new(new() { Name = "Fixture" }, []) { EditIsDhcp = false };
+
     [Theory]
-    [InlineData("mask", nameof(DialogViewModel.SubnetMask))]
-    [InlineData("secondary-only", nameof(DialogViewModel.PrimaryDns))]
-    [InlineData("gateway", nameof(DialogViewModel.Gateway))]
-    [InlineData("duplicate-dns", nameof(DialogViewModel.SecondaryDns))]
-    [InlineData("network-address", nameof(DialogViewModel.IpAddress))]
-    public void LocalEditorRejectsUnusableProfileAtItsField(string kind, string field)
+    [InlineData("mask", nameof(AdapterViewModel.EditSubnet))]
+    [InlineData("secondary-only", nameof(AdapterViewModel.EditPrimaryDns))]
+    [InlineData("gateway", nameof(AdapterViewModel.EditGateway))]
+    [InlineData("duplicate-dns", nameof(AdapterViewModel.EditSecondaryDns))]
+    [InlineData("network-address", nameof(AdapterViewModel.EditIp))]
+    public void ManualEditorRejectsUnusableProfileAtItsField(string kind, string field)
     {
-        var vm = new DialogViewModel { Name = "Fixture", IpAddress = "192.0.2.20", SubnetMask = "255.255.255.0" };
+        var vm = Manual(); vm.EditIp = "192.0.2.20"; vm.EditSubnet = "255.255.255.0";
         switch (kind)
         {
-            case "mask": vm.SubnetMask = "255.0.255.0"; break;
-            case "secondary-only": vm.SecondaryDns = "192.0.2.53"; break;
-            case "gateway": vm.Gateway = "198.51.100.1"; break;
-            case "duplicate-dns": vm.PrimaryDns = vm.SecondaryDns = "192.0.2.53"; break;
-            default: vm.IpAddress = "192.0.2.0"; break;
+            case "mask": vm.EditSubnet = "255.0.255.0"; break;
+            case "secondary-only": vm.EditSecondaryDns = "192.0.2.53"; break;
+            case "gateway": vm.EditGateway = "198.51.100.1"; break;
+            case "duplicate-dns": vm.EditPrimaryDns = vm.EditSecondaryDns = "192.0.2.53"; break;
+            default: vm.EditIp = "192.0.2.0"; break;
         }
-        Assert.False(vm.IsValid);
+        Assert.False(vm.IsEditValid);
         Assert.NotEmpty(vm[field]);
     }
 
     [Fact]
     public void ManualEditorRejectsBadDnsBeforeApply()
     {
-        var vm = new AdapterViewModel(new() { Name = "Fixture" }, new ObservableCollection<ProfileViewModel>(), new ObservableCollection<HistoryEntry>());
+        var vm = new AdapterViewModel(new() { Name = "Fixture" }, new ObservableCollection<HistoryEntry>());
         vm.EditIsDhcp = false; vm.EditIp = "192.0.2.20"; vm.EditSubnet = "255.255.255.0"; vm.EditPrimaryDns = "not-an-ip";
         Assert.False(vm.IsEditValid);
         Assert.NotEmpty(vm[nameof(vm.EditPrimaryDns)]);
     }
 
     [Theory]
-    [InlineData("255.255.255.254", "192.0.2.20", "", nameof(DialogViewModel.SubnetMask))]
-    [InlineData("255.255.255.255", "192.0.2.20", "", nameof(DialogViewModel.SubnetMask))]
-    [InlineData("0.0.0.0", "192.0.2.20", "", nameof(DialogViewModel.SubnetMask))]
-    [InlineData("255.255.255.0", "192.0.2.255", "", nameof(DialogViewModel.IpAddress))]
-    [InlineData("255.255.255.0", "127.0.0.1", "", nameof(DialogViewModel.IpAddress))]
-    [InlineData("255.255.0.0", "169.254.42.10", "", nameof(DialogViewModel.IpAddress))]
-    [InlineData("255.255.255.0", "192.0.2.20", "192.0.2.20", nameof(DialogViewModel.Gateway))]
-    [InlineData("255.255.255.0", "192.0.2.20", "192.0.2.0", nameof(DialogViewModel.Gateway))]
-    [InlineData("255.255.255.0", "192.0.2.20", "192.0.2.255", nameof(DialogViewModel.Gateway))]
-    public void LocalEditorExplainsUnsupportedSubnetHostAndGateway(string mask, string ip, string gateway, string field)
+    [InlineData("255.255.255.254", "192.0.2.20", "", nameof(AdapterViewModel.EditSubnet))]
+    [InlineData("255.255.255.255", "192.0.2.20", "", nameof(AdapterViewModel.EditSubnet))]
+    [InlineData("0.0.0.0", "192.0.2.20", "", nameof(AdapterViewModel.EditSubnet))]
+    [InlineData("255.255.255.0", "192.0.2.255", "", nameof(AdapterViewModel.EditIp))]
+    [InlineData("255.255.255.0", "127.0.0.1", "", nameof(AdapterViewModel.EditIp))]
+    [InlineData("255.255.0.0", "169.254.42.10", "", nameof(AdapterViewModel.EditIp))]
+    [InlineData("255.255.255.0", "192.0.2.20", "192.0.2.20", nameof(AdapterViewModel.EditGateway))]
+    [InlineData("255.255.255.0", "192.0.2.20", "192.0.2.0", nameof(AdapterViewModel.EditGateway))]
+    [InlineData("255.255.255.0", "192.0.2.20", "192.0.2.255", nameof(AdapterViewModel.EditGateway))]
+    public void ManualEditorExplainsUnsupportedSubnetHostAndGateway(string mask, string ip, string gateway, string field)
     {
-        var vm = new DialogViewModel { Name = "Fixture", IpAddress = ip, SubnetMask = mask, Gateway = gateway };
-        Assert.False(vm.IsValid); Assert.NotEmpty(vm[field]);
+        var vm = Manual(); vm.EditIp = ip; vm.EditSubnet = mask; vm.EditGateway = gateway;
+        Assert.False(vm.IsEditValid); Assert.NotEmpty(vm[field]);
+        // ADR-081: "Save as profile" cannot turn the same draft into a project profile either.
+        var draft = vm.CaptureDraft(); draft.Name = "Fixture";
+        Assert.Null(ProjectProfileConversion.TryFromIpProfile(draft));
     }
 
     [Theory]
@@ -89,45 +93,38 @@ public sealed class ProfileFollowupTests : IDisposable
     [InlineData("192.0.2.53", "224.0.0.1", false)]
     [InlineData("192.0.2.53", "not-an-ip", false)]
     [InlineData("192.0.2.053", "", false)]
-    public void BothFormsMatchTypedDnsSemanticsAndDhcpIgnoresDisabledDrafts(string primary, string secondary, bool valid)
+    public void ManualEditorAndProjectProfileMatchTypedDnsSemanticsAndDhcpIgnoresDisabledDrafts(string primary, string secondary, bool valid)
     {
         var profile = new IpProfile { Name = "Fixture", IpAddress = "192.0.2.20", SubnetMask = "255.255.255.0",
             PrimaryDns = primary, SecondaryDns = secondary };
-        var dialog = new DialogViewModel { Name = profile.Name, IpAddress = profile.IpAddress, SubnetMask = profile.SubnetMask,
-            PrimaryDns = primary, SecondaryDns = secondary };
-        var manual = new AdapterViewModel(new() { Name = "Fixture" }, [], [])
-        { EditIp = profile.IpAddress, EditSubnet = profile.SubnetMask, EditPrimaryDns = primary, EditSecondaryDns = secondary };
-        Assert.Equal(valid, dialog.IsValid); Assert.Equal(valid, manual.IsEditValid);
+        var manual = new AdapterViewModel(new() { Name = "Fixture" }, [])
+        { EditIsDhcp = false, EditIp = profile.IpAddress, EditSubnet = profile.SubnetMask, EditPrimaryDns = primary, EditSecondaryDns = secondary };
+        Assert.Equal(valid, manual.IsEditValid);
+        Assert.Equal(valid, ProjectProfileConversion.TryFromIpProfile(profile) != null);
         var error = Record.Exception(() => LocalProfileApplyService.Intent(profile));
         Assert.Equal(valid, error == null);
-        if (!valid)
+        if (valid)
         {
-            Assert.True(dialog[nameof(dialog.PrimaryDns)].Length > 0 || dialog[nameof(dialog.SecondaryDns)].Length > 0);
-            Assert.True(manual[nameof(manual.EditPrimaryDns)].Length > 0 || manual[nameof(manual.EditSecondaryDns)].Length > 0);
+            // ADR-081 parity: the converted project profile applies exactly what the old local profile applied.
+            var local = LocalProfileApplyService.Intent(profile);
+            var project = ProjectApplyPolicy.FromProfile(ProjectProfileConversion.TryFromIpProfile(profile)!);
+            Assert.Equal(local with { DnsServers = default }, project with { DnsServers = default });
+            Assert.Equal(local.DnsServers, project.DnsServers);
         }
-        dialog.IsDhcp = true; manual.EditIsDhcp = true;
-        Assert.True(dialog.IsValid); Assert.True(manual.IsEditValid);
-        Assert.Empty(dialog[nameof(dialog.PrimaryDns)]); Assert.Empty(dialog[nameof(dialog.SecondaryDns)]);
+        if (!valid)
+            Assert.True(manual[nameof(manual.EditPrimaryDns)].Length > 0 || manual[nameof(manual.EditSecondaryDns)].Length > 0);
+        manual.EditIsDhcp = true;
+        Assert.True(manual.IsEditValid);
         Assert.Empty(manual[nameof(manual.EditPrimaryDns)]); Assert.Empty(manual[nameof(manual.EditSecondaryDns)]);
     }
 
     [Fact]
-    public void CrossFieldCorrectionsNotifyValidityAndPreserveExistingInvalidRecords()
+    public void ManualCrossFieldCorrectionsNotifyValidity()
     {
-        var repository = new ProfileRepository();
-        repository.Save("fixture", [new() { Name = "Existing", IpAddress = "192.0.2.20", SubnetMask = "255.255.255.0", Gateway = "198.51.100.1" }]);
-        var stored = repository.Load("fixture").Single();
-        var vm = new DialogViewModel { Name = stored.Name, IpAddress = stored.IpAddress, SubnetMask = stored.SubnetMask, Gateway = stored.Gateway };
-        Assert.False(vm.IsValid); Assert.NotEmpty(vm[nameof(vm.Gateway)]);
-        var changes = new List<string?>(); vm.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
-        vm.SubnetMask = "255.0.0.0";
-        Assert.False(vm.IsValid); // Different /8 networks still cannot share a gateway.
-        vm.Gateway = "192.0.2.1";
-        Assert.True(vm.IsValid); Assert.Empty(vm[nameof(vm.Gateway)]); Assert.Contains("", changes);
-        Assert.Equal("198.51.100.1", repository.Load("fixture").Single().Gateway);
-        var manual = new AdapterViewModel(new() { Name = "Fixture" }, [], [])
-        { EditIp = "192.0.2.20", EditSubnet = "255.255.255.0", EditSecondaryDns = "192.0.2.54" };
-        changes.Clear(); manual.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+        var changes = new List<string?>();
+        var manual = new AdapterViewModel(new() { Name = "Fixture" }, [])
+        { EditIsDhcp = false, EditIp = "192.0.2.20", EditSubnet = "255.255.255.0", EditSecondaryDns = "192.0.2.54" };
+        manual.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
         Assert.False(manual.IsEditValid); manual.EditPrimaryDns = "192.0.2.53";
         Assert.True(manual.IsEditValid); Assert.Empty(manual[nameof(manual.EditPrimaryDns)]);
         Assert.Contains(nameof(manual.EditPrimaryDns), changes); Assert.Contains(nameof(manual.EditSecondaryDns), changes);

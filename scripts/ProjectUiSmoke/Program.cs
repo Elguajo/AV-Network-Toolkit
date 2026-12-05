@@ -162,7 +162,7 @@ internal static partial class Program
                     RenderWorkspace(output, theme, 760, 520);
                 }
                 if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
-                Console.WriteLine("PASS: workspace Light/Dark normal/minimum, unified profile list (ADR-078), Export/Add menus, keyboard order and existing action/draft guards; 0 binding errors.");
+                Console.WriteLine("PASS: workspace Light/Dark normal/minimum, one project profile list (ADR-081), Ctrl+N labels, Export/Add without store menus, short-path row Apply to the selected adapter, keyboard order and existing action/draft guards; 0 binding errors.");
                 return 0;
             }
             if (args.Contains("--navigation"))
@@ -451,7 +451,7 @@ internal static partial class Program
             ("DHCP / APIPA", "169.254.42.20", true, true),
             ("Unknown DHCP policy", "169.254.42.30", false, false)
         }) adapters.Add(new(new AdapterInfo { Id = name, Name = name, CurrentIp = address, CurrentSubnet = "255.255.0.0",
-            IsDhcp = dhcp, IsDhcpKnown = known, IsCurrentIpv4Manual = !dhcp, IsConnected = false, AdapterType = "Ethernet" }, new(), new()));
+            IsDhcp = dhcp, IsDhcpKnown = known, IsCurrentIpv4Manual = !dhcp, IsConnected = false, AdapterType = "Ethernet" }, new()));
         var panel = new AdapterListPanel { DataContext = new AdapterFixture { Adapters = adapters, SelectedAdapter = adapters[0] } };
         var host = new Wpf.Ui.Controls.FluentWindow { Width = 320, Height = 340, Content = panel, Title = "Fixture adapters" };
         host.Show(); Pump();
@@ -588,7 +588,8 @@ internal static partial class Program
         public int DiscardPrompts, OpenPrompts;
         public string? OpenPath() => null;
         public string? ChooseFolder() => null;
-        public string? SavePath(string? folder) => null;
+        public int SavePrompts;
+        public string? SavePath(string? folder) { SavePrompts++; return null; }
         public bool ConfirmDiscard() { DiscardPrompts++; return Discard; }
         public bool ConfirmDelete() => true;
         public bool ConfirmDeleteDevice() => true;

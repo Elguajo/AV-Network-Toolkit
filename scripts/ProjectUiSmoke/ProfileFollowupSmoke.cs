@@ -21,43 +21,46 @@ internal static partial class Program
             var suffix = $"{theme}-{(minimum ? "minimum" : "normal")}";
             foreach (var kind in new[] { "mask", "gateway", "secondary-only", "duplicate-dns", "network" })
             {
-                var dialog = new AddProfileDialog(new IpProfile { Name = "Equipment network", IpAddress = "192.0.2.20", SubnetMask = "255.255.255.0" })
-                { Width = minimum ? 380 : 440, Height = minimum ? 400 : 560 };
+                // ADR-081: the one profile editor attaches each unusable value to its own field.
+                var seed = new ProjectProfileEditor { Name = "Equipment network", Mode = "static", Address = "192.0.2.20", Prefix = "24", DnsMode = "static", Dns1 = "192.0.2.53" };
+                var dialog = new ProjectProfileDialog(new ProjectViewModel(new FakeDialogs(), new FakeBrowser()), seed: seed)
+                { Width = minimum ? 420 : 520, Height = minimum ? 480 : 700 };
                 try
                 {
                     dialog.Show(); Pump();
-                    var vm = (DialogViewModel)dialog.DataContext;
+                    var vm = (ProjectProfileEditor)dialog.DataContext;
+                    vm.ShowValidation();
                     var field = kind switch
                     {
-                        "mask" => nameof(vm.SubnetMask), "gateway" => nameof(vm.Gateway),
-                        "secondary-only" => nameof(vm.PrimaryDns), "duplicate-dns" => nameof(vm.SecondaryDns), _ => nameof(vm.IpAddress)
+                        "mask" => nameof(vm.Prefix), "gateway" => nameof(vm.Gateway),
+                        "secondary-only" => nameof(vm.Dns1), "duplicate-dns" => nameof(vm.Dns2), _ => nameof(vm.Address)
                     };
                     switch (kind)
                     {
-                        case "mask": vm.SubnetMask = "255.0.255.0"; break;
+                        case "mask": vm.Prefix = "33"; break;
                         case "gateway": vm.Gateway = "198.51.100.1"; break;
-                        case "secondary-only": vm.SecondaryDns = "192.0.2.54"; break;
-                        case "duplicate-dns": vm.PrimaryDns = vm.SecondaryDns = "192.0.2.53"; break;
-                        default: vm.IpAddress = "192.0.2.0"; break;
+                        case "secondary-only": vm.Dns1 = ""; vm.Dns2 = "192.0.2.54"; break;
+                        case "duplicate-dns": vm.Dns2 = "192.0.2.53"; break;
+                        default: vm.Address = "192.0.2.0"; break;
                     }
                     Pump();
                     var text = BoundTextBox(dialog, field);
-                    if (vm.IsValid || !Validation.GetHasError(text) || vm[field].Length == 0)
-                        throw new Exception("Local profile error is not attached to its field: " + kind);
+                    if (vm.FirstInvalidField == null || !Validation.GetHasError(text) || vm[field].Length == 0)
+                        throw new Exception("Profile error is not attached to its field: " + kind);
                     text.BringIntoView(); Pump();
-                    var save = Descendants(dialog).OfType<Wpf.Ui.Controls.Button>().Single(b => b.IsDefault);
+                    var save = Descendants(dialog).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Project.KeepProfile"));
                     AssertDialogActionVisible(dialog, save);
                     Capture(dialog, Path.Combine(output, $"profile-field-{kind}-{suffix}.png"));
                     switch (kind)
                     {
-                        case "mask": vm.SubnetMask = "255.255.255.0"; break;
+                        case "mask": vm.Prefix = "24"; break;
                         case "gateway": vm.Gateway = "192.0.2.1"; break;
-                        case "secondary-only": vm.PrimaryDns = "192.0.2.53"; break;
-                        case "duplicate-dns": vm.SecondaryDns = "192.0.2.54"; break;
-                        default: vm.IpAddress = "192.0.2.20"; break;
+                        case "secondary-only": vm.Dns1 = "192.0.2.53"; break;
+                        case "duplicate-dns": vm.Dns2 = "192.0.2.54"; break;
+                        default: vm.Address = "192.0.2.20"; break;
                     }
                     Pump();
-                    if (!vm.IsValid || Validation.GetHasError(text)) throw new Exception("Corrected profile error did not clear: " + kind);
+                    if (vm.FirstInvalidField != null || Validation.GetHasError(text)) throw new Exception("Corrected profile error did not clear: " + kind);
                 }
                 finally { dialog.Close(); Pump(); }
             }
@@ -134,25 +137,27 @@ internal static partial class Program
 
     private static void CheckSaveManualDraft(MainWindow window, MainViewModel main)
     {
+        // ADR-081: "Save as profile" opens the project profile editor seeded from the manual fields.
         var adapter = main.SelectedAdapter!;
-        int profiles = adapter.Profiles.Count;
+        int profiles = window.Project.Profiles.Count;
         var button = Descendants(window).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Uxs.SaveDraft"));
         Exception? failure = null;
         window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
         {
-            var editor = window.OwnedWindows.OfType<AddProfileDialog>().Single(w => w.IsVisible);
+            var editor = window.OwnedWindows.OfType<ProjectProfileDialog>().Single(w => w.IsVisible);
             try
             {
-                var draft = (DialogViewModel)editor.DataContext;
-                if (draft.IpAddress != adapter.EditIp || draft.SubnetMask != adapter.EditSubnet || draft.Gateway != adapter.EditGateway
-                    || draft.PrimaryDns != adapter.EditPrimaryDns || draft.SecondaryDns != adapter.EditSecondaryDns || draft.IsDhcp != adapter.EditIsDhcp)
+                var draft = (ProjectProfileEditor)editor.DataContext;
+                var prefix = IpFormat.PrefixLength(adapter.EditSubnet)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+                if (draft.IsStatic == adapter.EditIsDhcp || adapter.EditIsStatic && (draft.Address != adapter.EditIp || draft.Prefix != prefix
+                    || draft.Gateway != adapter.EditGateway || draft.Dns1 != adapter.EditPrimaryDns || draft.Dns2 != adapter.EditSecondaryDns))
                     throw new Exception("Save draft did not copy the manual adapter fields.");
             }
             catch (Exception error) { failure = error; }
             finally { editor.Close(); }
         }));
         DeviceClick(button); Pump();
-        if (failure != null || adapter.Profiles.Count != profiles) throw new Exception("Manual draft save/cancel failed.", failure);
+        if (failure != null || window.Project.Profiles.Count != profiles) throw new Exception("Manual draft save/cancel failed.", failure);
     }
 
     private static void CheckManualIpv4Input(MainWindow window, MainViewModel main)

@@ -47,7 +47,7 @@ public sealed class LinkLocalDisplayTests
         Assert.Equal("169.254.42.10", info.CurrentIp); Assert.Equal("255.255.0.0", info.CurrentSubnet);
         Assert.Equal(dhcp.HasValue, info.IsDhcpKnown);
         Assert.True(info.IsCurrentIpv4Manual);
-        var vm = new AdapterViewModel(info, new ObservableCollection<ProfileViewModel>(), new ObservableCollection<HistoryEntry>());
+        var vm = new AdapterViewModel(info, new ObservableCollection<HistoryEntry>());
         Assert.Equal(info.CurrentIp, vm.CurrentIp); Assert.Equal(mode, vm.CurrentModeDisplay);
         info = new AdapterInfo { CurrentIp = "192.0.2.10", IsDhcp = true };
         var changed = new List<string?>(); vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
@@ -58,7 +58,7 @@ public sealed class LinkLocalDisplayTests
     public void UnknownAddressOriginNeverBecomesClaimedManualConfiguration()
     {
         var info = new AdapterInfo { CurrentIp = "169.254.42.10", IsDhcp = false, IsCurrentIpv4Manual = null };
-        var vm = new AdapterViewModel(info, new(), new());
+        var vm = new AdapterViewModel(info, new());
         Assert.Equal("LinkLocal.UnknownOrigin", vm.CurrentModeDisplay); Assert.True(vm.HasLinkLocalAddress);
     }
 

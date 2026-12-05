@@ -194,6 +194,23 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
         return stored;
     }
 
+    // ADR-081: imported profile lists land in the project; the whole proposal is validated once.
+    internal bool TryAddProfiles(IReadOnlyList<ProjectProfile> additions)
+    {
+        var stored = false;
+        Run(() =>
+        {
+            var proposed = Current();
+            proposed.Profiles.AddRange(additions);
+            _ = ProjectJson.Serialize(proposed);
+            _updatingProfiles = true;
+            try { foreach (var profile in additions) Profiles.Add(profile); }
+            finally { _updatingProfiles = false; }
+            RefreshDeviceDirectory(); Dirty(); FileFeedback = Loc.Get("Ux.ProfileKept"); stored = true;
+        });
+        return stored;
+    }
+
     public ProjectProfile? ProfileForApply(string id)
     {
         ProjectProfile? result = null;

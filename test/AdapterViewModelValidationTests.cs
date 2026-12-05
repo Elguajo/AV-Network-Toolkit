@@ -19,7 +19,6 @@ public class AdapterViewModelValidationTests
             CurrentGateway = "192.168.1.1", IsDhcp = false
         };
         return new AdapterViewModel(info,
-            new ObservableCollection<ProfileViewModel>(),
             new ObservableCollection<HistoryEntry>());
     }
 
