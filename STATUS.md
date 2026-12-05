@@ -1,5 +1,13 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Less helper text — UI-TEXT-01, 2026-12-05
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `d4413fd` (not pushed); this documentation commit follows it. Phase 07 AWAITING_REVIEW.
+- Owner: "много мелького текста". Helper captions on the profiles and device pages are removed or moved into tooltips; "Ctrl+1–5" stays visible when local profiles exist; shorter empty states. No behavior change.
+- Tests last executed: Release build 0 warnings/errors; **1196 unit PASS / 0 failed/skipped**; ProjectUiSmoke `--workspace`, `--profile-switching`, `--profile-followup`, `--device-passwords`, `--navigation`, `--project-tabs`, `--apply-confirmation`, `--ux-after`, `--audit-fixes-ui`, `--visual-motion-fix` PASS, 0 binding errors (`--navigation` 200 % Light simulation NOT RUN: host window cap, as before).
+- Build tools: the cached SDK in `%LOCALAPPDATA%\Temp\av-toolkit-validation-sdk-10.0.403` was partly cleaned out. Owner approved: `D:\DEV\dotnet` (SDK 10.0.402) moved to `D:\DEV\TOOLS\dotnet`, and SDK 10.0.403 (official zip, SHA-512 matched releases.json) extracted beside it. Use `D:\DEV\TOOLS\dotnet\dotnet.exe` with `DOTNET_ROOT=D:\DEV\TOOLS\dotnet`.
+- Not installed; installed app is still `1.1.9+1a45b8c`. NOT RUN: owner visual review. Next action: owner review; build and install 1.1.10 on request (version bump first).
+
 ## Project tab follow-ups — UI-PROJECT-TABS-02 / ADR-080, 2026-12-05
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `9e8581a` (pushed), version bump `1a45b8c` (1.1.9, local owner build, not published). Phase 07 AWAITING_REVIEW.
@@ -2409,3 +2417,18 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Can next session proceed without clarification? Yes for building an installer package if asked; native switching needs the owner present.
 - Follow-up 2026-12-05: NetSetMan Pro 5.4.0 vs this app compared from two owner screenshots and our WPF captures (NetSetMan not launched; its window is elevated and not reachable by desktop automation). [Report](docs/testing/NETSETMAN_COMPARISON_RU.md); six proposals, none scheduled. Documentation only.
 - Follow-up 2026-12-05: installed `1.1.7+3c033fc` into Program Files (details in the ELEV-SESSION-01 section above) and pushed `main` to origin at the owner's request. `scripts/build_packages.ps1` and `scripts/install_inno_setup.ps1` need PowerShell 7 (`ProcessStartInfo.ArgumentList`); logged as a tooling risk, not changed.
+
+## Session handoff — 2026-12-05, UI-TEXT-01 less helper text
+
+- Date and environment: 2026-12-05, owner's Windows 11 Pro 10.0.26300 laptop, .NET SDK 10.0.403 at `D:\DEV\TOOLS\dotnet`.
+- Fork URL / branch / HEAD SHA: https://github.com/Elguajo/AV-Network-Toolkit / main / product `d4413fd`; this documentation commit follows it.
+- Current phase and task IDs: PHASE_07_AWAITING_REVIEW; UI-TEXT-01 VERIFIED_LOCAL.
+- What was actually completed: uncommitted edits left by an earlier session were reviewed, the static-fields hint reworded, and the change committed as `d4413fd`.
+- Files changed: app/MainWindow.xaml, app/Strings/En.xaml, app/Views/DeviceDirectoryView.xaml, app/Views/ProfilePanel.xaml, app/Views/ProjectProfilesPanel.xaml; TASKS.md, STATUS.md, DESIGN.md, CHANGELOG.md.
+- Test commands and results: `dotnet build AVNetworkToolkit.sln -c Release` PASS 0/0; `dotnet test test/NetworkProfileManager.Tests.csproj -c Release --no-build` 1196 PASS; ProjectUiSmoke 10 modes PASS, 0 binding errors (list in STATUS).
+- Live-network tests? NOT RUN / not needed (text only).
+- Known bugs, risk and workarounds: CI-only failure of `ElevatedApplySessionTests.WorkerThatEndedWhileIdleIsReplacedWithoutAnUnknownResult` still open (passes locally).
+- Decisions requiring user approval: owner visual review of the shorter text.
+- Remaining tasks in active phase: as before (ELEV-SESSION-01 native check, APPLY-LATENCY-01, Phase 07 owner acceptance).
+- Next smallest safe action: on request, bump to 1.1.10 and build/install for the owner.
+- Can next session proceed without clarification? Yes for a local build on request.

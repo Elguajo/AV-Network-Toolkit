@@ -1,5 +1,9 @@
 # Traceable task backlog
 
+## Less helper text — 2026-12-05
+
+- [x] **UI-TEXT-01** — Owner: "много мелького текста". Remove or move into tooltips the helper captions on the profiles and device pages (adapter link line, profile-list intro, group hints, apply hint, device Open/Edit/Copy hints, long empty states, static-fields hint). **AC:** no behavior change; full wording still available as tooltips; existing WPF modes PASS. **State:** VERIFIED_LOCAL at `d4413fd`. Release build 0 warnings/errors; 1196 unit PASS; ProjectUiSmoke `--workspace`, `--profile-switching`, `--profile-followup`, `--device-passwords`, `--navigation`, `--project-tabs`, `--apply-confirmation`, `--ux-after`, `--audit-fixes-ui`, `--visual-motion-fix` PASS, 0 binding errors. NOT RUN: owner visual review on the installed app.
+
 ## Local preset switching — 2026-11-21
 
 - [x] **PRESET-LIMIT-01** — Allow 20 local profiles per adapter with Ctrl+1..5 for the first five. **State:** VERIFIED_LOCAL. `78d3ed0`, `b70917e`; 1114 unit, WPF `--workspace` 52 / `--profile-switching` 28 captures PASS. [Evidence](docs/testing/PRESET_SWITCH_REVIEW.md)

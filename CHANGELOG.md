@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Less small helper text on the profiles and device pages; explanations moved into tooltips.
+
 ## [1.1.9] — 2026-12-05 (local owner build, not published)
 
 ### Added
