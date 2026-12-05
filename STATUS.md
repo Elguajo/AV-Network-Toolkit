@@ -1,5 +1,15 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Browser-style project tabs — UI-PROJECT-TABS-01 / ADR-079, 2026-12-05
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `0908d4a30ac90b880296e585355c4a5d5bad268a`; this documentation commit follows it. Phase 07 AWAITING_REVIEW.
+- Owner request: tabs like a browser, one per open project. The project bar now holds only tabs, "+" right after the last tab and "…" (Open project, Save project, Save as, Manage, Reopen closed project, Show drafts folder, Recent, Recovery). The selected tab joins a rounded page that holds the project's whole workspace. Up to 10 tabs; unsaved = dot instead of "×"; close asks Save / Don't save / Cancel and is blocked while an apply runs. [ADR-079](decisions/DECISION_LOG.md), [contract](docs/spec/PROJECT_TABS_CONTRACT.md).
+- Behavior changes: Ctrl+Tab now switches project tabs (was workspace sections); New project opens a tab instead of replacing the project; exit no longer asks to save — tabs and plain-JSON drafts are kept in `<storage root>\data\project-session` and restored on start (owner-accepted: drafts are readable and may contain device passwords like a saved project).
+- Tests last executed: Release solution build 0 warnings/errors; **1188 unit PASS / 0 failed/skipped** (21 new `ProjectTabsTests`); ProjectUiSmoke `--project-tabs` 16, `--workspace` 60, `--navigation` 24, `--navigation-followup` 8, `--apply-confirmation` 44, `--profile-switching` 28, `--project-discard` 4, `--ux-after` 12, `--visual-motion-fix` 18, `--audit-fixes-ui` 20, `--theme-palettes` 10, `--device-passwords` 52 captures PASS, 0 binding errors; `git diff --check` clean.
+- Deviation: the prompt's staged rollout (Stage A tabs without session, Stage B session) was done in one change at the owner's "Реализуем".
+- NOT RUN: real mouse drag-and-drop and hover (checked by keyboard reorder and state triggers), Narrator, per-monitor DPI, real Windows logoff, installed build. Installed app is still `1.1.7+100daec`.
+- Next action: owner visual review of the tab bar in Light/Dark (build or install on request).
+
 ## One profile list — UI-PROFILES-01 / ADR-078, 2026-12-05
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `100daece088eac1d41d8fcfa729359fa2b44cfed`; this documentation commit follows it. Phase 07 AWAITING_REVIEW.
