@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.12] — 2026-12-06 (local owner build, not published)
+
 ### Changed
 - Network profiles / Device interfaces are folder tabs: the selected tab joins a panel that holds its section, and the counts are small badges.
 
