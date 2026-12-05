@@ -6,6 +6,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.8] — 2026-12-05 (local owner build, not published)
+
+Owner rule from 2026-12-05: every build taken out for installation raises the version. Changes since the published 1.1.7 (`23f2d3a`):
+
+### Added
+- Browser-style project tabs: up to 10 open projects, "+" after the last tab, unsaved dot, Save / Don't save / Cancel on close, drag and keyboard reorder, tabs and readable drafts restored after exit (ADR-079).
+- One profile list for this computer and the open project, with shared Import, Export and Add (ADR-078).
+- One elevated apply worker per application session, so UAC is asked once per run (ADR-077).
+- Up to 20 local profiles per adapter; IPv4 separators inserted during manual entry; project creation and stable dark palettes; UX-audit workflow improvements.
+
+### Changed
+- Open and Save project moved into the "…" menu (Ctrl+O / Ctrl+S unchanged); Ctrl+Tab switches project tabs; exit no longer asks to save projects.
+- Sidebar hide button moved into the Network Adapters header.
+- Faster local profile checks: a matching saved profile returns without UAC or a write (ADR-075).
+
+### Fixed
+- Stored DHCP is turned off when a static preset is applied to an unplugged adapter; elevated worker accepted after UAC consent; Add Profile stays enabled until the limit; Wi-Fi Direct virtual adapters hidden; mDNS IPv4 transfer from dual-stack results; workspace visual stability; apply confirmation expiry and refusal messages; profile validation and recovery defects.
+
 ## [1.1.7] — 2026-11-04 (AV Network Toolkit Preview)
 
 ### Corrected-package re-upload
