@@ -1,5 +1,14 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Full-width tool pages — UI-TOOL-PAGES-01 / ADR-083, 2026-12-06
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product and smoke source `4a8bd7a3eeb18ff4a3d3755230ddce0dd3013230`. Phase 07 AWAITING_REVIEW. The completed local task is UI-TOOL-PAGES-01. Owner review is pending.
+- The rail opens Link-Local, IP Scanner, mDNS Discovery and Network tests as full-width pages. IP Scanner and Network tests can open independent windows. Returning to Adapters restores the project workspace and reveals the sidebar at its preferred width. Existing tool views serve both hosts.
+- Release builds `dotnet build AVNetworkToolkit.sln -c Release` and `dotnet build scripts/ProjectUiSmoke/ProjectUiSmoke.csproj -c Release` PASS with 0 warnings and 0 errors. `dotnet test AVNetworkToolkit.sln -c Release --no-build` PASS, 1180 tests with 0 failed or skipped.
+- ProjectUiSmoke EXE PASS in 22 modes with 0 binding errors: `--tool-pages`, `--navigation`, `--audit-fixes-ui`, `--navigation-followup`, `--phase07`, default (no flag), `--visual-motion-fix`, `--diagnostic-hide`, `--network-tests-startup`, `--workspace`, `--project-tabs`, `--profile-switching`, `--profile-followup`, `--apply-confirmation`, `--apply-result-feedback`, `--project-discard`, `--ux-after`, `--audit-fixes`, `--tray-placement`, `--theme-palettes`, `--device-passwords`, `--adapter-visibility`. Each mode used its own output directory under `out/ToolPagesReview/verified`. The focused mode produced 16 Light/Dark normal/minimum captures and exercised UI Automation, scanner draft cancellation, pop-out ownership, preserved state and active work, mDNS disposal and diagnostics cancellation. Visual inspection covered Light normal and Dark minimum for all four pages.
+- Retained checks: one earlier `--navigation` hover timeout passed on serial rerun. The first batch found a stale recovery control lookup in `--profile-followup`. The updated check passed all 40 captures after rebuilding. `python scripts/validate_plan.py` reached link validation and failed on the pre-existing `DESIGN.md` link to retired `app/Views/AddProfileDialog.xaml`, confirmed at base `a9705a7`.
+- NOT RUN: installed build review, live network operations and real elevation, physical 150%/200% and mixed-monitor DPI, and 200% layout simulation (host window cap). No in-progress product task in this follow-up. Next action: owner reviews the captured tool pages and navigation. Phase 07 native and owner acceptance are pending.
+
 ## Folder-style section tabs — UI-SECTION-TABS-01 / ADR-082, 2026-12-06
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product source `262a27d`, version bump `6fdc757`; pushed to `origin/main` at owner request on 2026-12-06 (through `1e184eb`). Phase 07 AWAITING_REVIEW.
@@ -2491,3 +2500,18 @@ Publication outcome: `git push origin main:main` succeeded, advancing 103b50d �
 - Can next session proceed without clarification? Yes for a local build on request.
 - Follow-up 2026-12-06: version 1.1.12 (`6fdc757`) built and installed for the owner; details in the UI-SECTION-TABS-01 section above.
 - Follow-up 2026-12-06: owner asked to commit and push; working tree was clean, `main` pushed to `origin/main` (`81b0c24..1e184eb`, 14 commits: UI-TEXT-01 through 1.1.12).
+
+## Session handoff — full-width tool pages, 2026-12-06
+
+- Date and environment: 2026-12-06, Asia/Tashkent. Windows WPF desktop with one 130-DPI display and .NET SDK from `D:\DEV\TOOLS\dotnet`.
+- Fork URL / branch / source SHA: https://github.com/Elguajo/AV-Network-Toolkit, `main`, `4a8bd7a3eeb18ff4a3d3755230ddce0dd3013230`. This handoff follows the source commit.
+- Current phase and task IDs: Phase 07 AWAITING_REVIEW. UI-TOOL-PAGES-01 VERIFIED_LOCAL. Owner review pending.
+- What was completed: four reusable tool views with full-width rail pages and separate Scanner/Network tests windows. Tests retain explicit source selection. Tool switches preserve the active project and ongoing operations.
+- Files changed: `app/MainWindow*`, shared and separate tool hosts under `app/Views`, English resources, `scripts/ProjectUiSmoke`, `DESIGN.md`, `docs/USER_GUIDE.md`, ADR-083, `TASKS.md` and `STATUS.md`.
+- Test commands and results: Release solution and smoke project builds PASS 0 warnings/errors. `dotnet test AVNetworkToolkit.sln -c Release --no-build` PASS 1180/1180. `ProjectUiSmoke.exe <output> --tool-pages` PASS 16 captures. The full 22-mode results, retry details and available DPI are in the status entry above. `git diff --check` PASS.
+- Live-network tests: NOT RUN. WPF and unit tests used injected boundaries.
+- Known risks: native device/NIC behavior and manual accessibility remain UNVERIFIED. `python scripts/validate_plan.py` fails on the existing retired editor link in `DESIGN.md`.
+- Decisions requiring user approval: installed-build review, live acceptance and publication retain their existing gates.
+- Remaining tasks in active phase: Phase 07 owner and native acceptance.
+- Next smallest safe action: review the captured pages and the return to Adapters.
+- Can next session proceed without clarification? Local inspection is available. Phase 08 and live tests require separate owner authorization.

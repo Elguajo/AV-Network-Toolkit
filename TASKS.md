@@ -1,5 +1,9 @@
 # Traceable task backlog
 
+## Full-width tool pages — 2026-12-06
+
+- [x] **UI-TOOL-PAGES-01** — Complete the rail navigation for Link-Local, IP Scanner, mDNS Discovery and Network tests (ADR-083). **AC:** full-width pages with existing styles, independent scanner and test windows, preserved workspace and tool state on page switches, explicit starts and confirmations, safe draft and exit handling, Light/Dark normal/minimum WPF evidence. **State:** VERIFIED_LOCAL at `4a8bd7a`. Release application and harness builds 0 warnings/errors, 1180 unit PASS, 22 WPF modes PASS including 16 focused captures with 0 binding errors. [Verification and limits](STATUS.md#full-width-tool-pages--ui-tool-pages-01--adr-083-2026-12-06).
+
 ## Folder-style section tabs — 2026-12-06
 
 - [x] **UI-SECTION-TABS-01** — Owner review of 1.1.11: the Network profiles / Device interfaces tabs "just stand there". Owner sketched the selected tab and its content as one shape (ADR-082): Card fill/stroke on the selected tab and a new section panel, top stroke open under the selected tab, square top-left corner for the first tab, counts in badges (accessible names keep the count), no accent underline. **AC:** no behavior/data/keyboard/automation change; existing styles only; Light/Dark normal/minimum captures inspected; unit + WPF modes PASS. **State:** VERIFIED_LOCAL at `262a27d`. Release build 0/0; **1180 unit PASS**; ProjectUiSmoke (EXE) 20 modes PASS, 0 binding errors (`--visual-motion-fix` and `--adapter-visibility` failed once in the 20-mode batch on timing checks and passed 2/2 when rerun alone; `--navigation` 200 % simulation NOT RUN: host window cap). NOT RUN: owner check on an installed build.
