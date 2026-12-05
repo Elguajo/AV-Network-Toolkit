@@ -143,6 +143,8 @@ namespace NetworkProfileManager
             _updateTimer?.Stop();
             _updateTransport?.Dispose();
             _trayIcon?.Dispose();
+            // Closing the pipe ends an idle session-lived elevated worker (ADR-077).
+            ElevatedApplySession.Shared.Close();
             base.OnExit(e);
         }
 

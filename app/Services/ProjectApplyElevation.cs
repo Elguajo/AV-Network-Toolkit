@@ -26,58 +26,49 @@ internal static class ProjectApplyElevation
         try { ProjectApplyWire.ValidateRequest(request, DateTimeOffset.UtcNow); }
         catch (ApplyRequestExpiredException) { return new(ApplyExecutionStatus.Failed, false, "Expired"); }
         cancellation.ThrowIfCancellationRequested();
+        return await ElevatedApplySession.Shared.ExecuteAsync(request, cancellation);
+    }
+
+    // Creates the user-only pipe and starts the hidden worker through UAC (Win32 1223 on refusal).
+    internal static IElevatedWorkerChannel StartWorker()
+    {
         using var identity = WindowsIdentity.GetCurrent();
         var sid = identity.User ?? throw new IOException("Identity unavailable.");
-        var security = CreatePipeSecurity(sid);
         var name = "AVNetworkToolkit_" + Guid.NewGuid().ToString("N");
-        using var pipe = NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance, 4096, 4096, security);
-        var psi = CreateStartInfo(Environment.ProcessPath ?? throw new IOException("Executable unavailable."), name, Environment.ProcessId);
-        Process process;
-        try { process = await Task.Run(() => Process.Start(psi) ?? throw new IOException("Elevation unavailable.")); }
-        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
-        { return new(ApplyExecutionStatus.ElevationDenied, false, "UacDenied"); }
-        using (process)
-        using (var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3)))
+        var pipe = NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance, 4096, 4096, CreatePipeSecurity(sid));
+        try
         {
-            try
-            {
-                var connection = pipe.WaitForConnectionAsync(timeout.Token);
-                var exit = process.WaitForExitAsync(timeout.Token);
-                if (await Task.WhenAny(connection, exit) != connection) throw new IOException("Worker exited.");
-                await connection;
-                if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var client) || client != process.Id
-                    || process.HasExited || !SameExecutable(process)) throw new IOException("Peer rejected.");
-                await ProjectApplyWire.WriteAsync(pipe, request, timeout.Token);
-                while (true)
-                {
-                    var message = await ProjectApplyWire.ReadAsync<ApplyWorkerMessage>(pipe, timeout.Token);
-                    if (message.Kind == "result" && message.Result != null)
-                    {
-                        await process.WaitForExitAsync(timeout.Token);
-                        if (process.ExitCode != 0 || !ValidResult(message.Result)) throw new IOException("Worker rejected.");
-                        return message.Result;
-                    }
-                    if (message.Kind != "ready" || message.Stage is not ("Address" or "DnsPrimary" or "DnsSecondary"))
-                        throw new IOException("Protocol rejected.");
-                    await ProjectApplyWire.WriteAsync(pipe, !cancellation.IsCancellationRequested, timeout.Token);
-                }
-            }
-            catch
-            {
-                // Disconnect removes permission for the next command. Wait for an
-                // in-flight bounded command before the caller reads actual state.
-                pipe.Dispose();
-                using var grace = new CancellationTokenSource(TimeSpan.FromSeconds(45));
-                try { await process.WaitForExitAsync(grace.Token); } catch { }
-                if (!process.HasExited)
-                {
-                    NetworkMutationLease.Inhibit();
-                    return new(ApplyExecutionStatus.Unknown, true, "WorkerStillRunning");
-                }
-                return new(ApplyExecutionStatus.Unknown, true, "WorkerTransport");
-            }
+            var psi = CreateStartInfo(Environment.ProcessPath ?? throw new IOException("Executable unavailable."), name, Environment.ProcessId);
+            return new WorkerChannel(pipe, Process.Start(psi) ?? throw new IOException("Elevation unavailable."));
         }
+        catch { pipe.Dispose(); throw; }
+    }
+
+    private sealed class WorkerChannel(NamedPipeServerStream pipe, Process process) : IElevatedWorkerChannel
+    {
+        public Stream Pipe => pipe;
+        public bool IsAlive
+        {
+            get { try { return pipe.IsConnected && !process.HasExited; } catch { return false; } }
+        }
+        public async Task ConnectAsync(CancellationToken cancellation)
+        {
+            var connection = pipe.WaitForConnectionAsync(cancellation);
+            var exit = process.WaitForExitAsync(cancellation);
+            if (await Task.WhenAny(connection, exit) != connection) throw new IOException("Worker exited.");
+            await connection;
+            if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var client) || client != process.Id
+                || process.HasExited || !SameExecutable(process)) throw new IOException("Peer rejected.");
+        }
+        public async Task<bool> CloseAndWaitAsync(TimeSpan grace)
+        {
+            pipe.Dispose();
+            using var timeout = new CancellationTokenSource(grace);
+            try { await process.WaitForExitAsync(timeout.Token); } catch { }
+            try { return process.HasExited; } catch { return false; }
+        }
+        public void Dispose() { pipe.Dispose(); process.Dispose(); }
     }
 
     internal static PipeSecurity CreatePipeSecurity(SecurityIdentifier sid)
@@ -116,22 +107,43 @@ internal static class ProjectApplyElevation
         {
             using var parent = Process.GetProcessById(parentId);
             if (parent.HasExited || !SameExecutable(parent)) return 1;
-            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
             using var pipe = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous,
                 TokenImpersonationLevel.Identification);
-            await pipe.ConnectAsync(30_000, timeout.Token);
+            using (var connect = new CancellationTokenSource(TimeSpan.FromMinutes(3)))
+                await pipe.ConnectAsync(30_000, connect.Token);
             if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var server) || server != parentId || parent.HasExited) return 1;
-            var request = await ProjectApplyWire.ReadAsync<ProjectApplyRequest>(pipe, timeout.Token);
             using var reader = new WindowsProjectApplyObservation();
-            var result = await ProjectApplyWorker.ExecuteAsync(request, reader.ReadAsync, RunNetshAsync, async stage =>
+            return await ServeAsync(pipe, (request, boundary) => ProjectApplyWorker.ExecuteAsync(request, reader.ReadAsync,
+                RunNetshAsync, boundary, disableDhcpPolicy: DisableStoredDhcpAsync), parent.WaitForExitAsync());
+        }
+        catch { return 1; }
+    }
+
+    // ADR-077: serve one confirmed request at a time until the application closes the
+    // pipe or exits. Each request is validated again inside ProjectApplyWorker.
+    internal static async Task<int> ServeAsync(Stream pipe,
+        Func<ProjectApplyRequest, Func<string, Task<bool>>, Task<ApplyExecutionResult>> execute,
+        Task parentExit, TimeSpan? requestLimit = null)
+    {
+        using var stop = new CancellationTokenSource();
+        _ = parentExit.ContinueWith(_ => { try { stop.Cancel(); } catch (ObjectDisposedException) { } },
+            CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        while (true)
+        {
+            ProjectApplyRequest request;
+            // Pipe closed or application gone while idle; malformed frames still fail below.
+            try { request = await ProjectApplyWire.ReadAsync<ProjectApplyRequest>(pipe, stop.Token); }
+            catch (Exception e) when (e is IOException or OperationCanceledException) { return 0; }
+            if (parentExit.IsCompleted) return 1;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
+            timeout.CancelAfter(requestLimit ?? TimeSpan.FromMinutes(3));
+            var result = await execute(request, async stage =>
             {
                 await ProjectApplyWire.WriteAsync(pipe, new ApplyWorkerMessage("ready", stage), timeout.Token);
                 return await ProjectApplyWire.ReadAsync<bool>(pipe, timeout.Token);
-            }, disableDhcpPolicy: DisableStoredDhcpAsync);
+            });
             await ProjectApplyWire.WriteAsync(pipe, new ApplyWorkerMessage("result", "Finished", result), timeout.Token);
-            return 0;
         }
-        catch { return 1; }
     }
 
     // Windows keeps EnableDHCP=1 after a static `netsh set address` while the cable is
