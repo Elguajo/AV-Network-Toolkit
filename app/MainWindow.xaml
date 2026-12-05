@@ -447,7 +447,7 @@
       </Border>
     </Grid>
 
-    <!-- Busy overlay: blocks input while netsh runs (and UAC may be up) -->
+    <!-- Keep the current apply phase visible while another action is blocked. -->
     <Grid Grid.Row="1"
           Background="{DynamicResource SmokeFillColorDefaultBrush}"
           Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
@@ -457,7 +457,7 @@
               HorizontalAlignment="Center" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal">
           <ui:ProgressRing Width="20" Height="20" IsIndeterminate="True" Margin="0,0,12,0"/>
-          <TextBlock Text="{DynamicResource MainWindow.BusyApplying}" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding ApplyProgress}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
       </Border>
     </Grid>

@@ -93,6 +93,30 @@ public sealed class ProjectApplyCoordinator(
         finally { Exit(); }
     }
 
+    // The local saved-profile entry point alone opts in, after preparing under the mutation lease.
+    internal ProjectApplyOutcome? CompleteIfAlreadyMatched(ProjectApplyPlan plan, CancellationToken cancellation)
+    {
+        Enter();
+        try
+        {
+            if (!ReferenceEquals(_pending, plan) || plan.Destination != null || plan.Request.Recovery)
+                throw new InvalidOperationException("Invalid saved-profile comparison.");
+            cancellation.ThrowIfCancellationRequested();
+            var request = plan.Request;
+            var current = request.Before;
+            if (current.Addresses.Any(address => address.State == "duplicate")) return null;
+            string stage;
+            if (ProjectApplyVerification.MatchesOfflinePolicy(request, current)) stage = "AlreadyMatchedOffline";
+            else if (ProjectApplyVerification.MatchesDhcpPolicyWithoutLease(request, current)) stage = "AlreadyMatchedDhcp";
+            else if (ProjectApplyVerification.Matches(request, current))
+                stage = current.Dad is { Connected: true, Transmits: >= 0 } ? "AlreadyMatchedAddressReady" : "AlreadyMatched";
+            else return null;
+            _pending = null;
+            return End(ProjectApplyState.Complete, false, current, stage);
+        }
+        finally { Exit(); }
+    }
+
     public async Task<ProjectApplyOutcome> ExecuteAsync(ProjectApplyPlan plan, CancellationToken cancellation = default)
     {
         Enter();

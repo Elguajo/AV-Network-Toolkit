@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Windows.Data;
@@ -21,10 +22,14 @@ namespace NetworkProfileManager.ViewModels
         private readonly HistoryRepository _historyRepo = new HistoryRepository();
         private readonly Func<List<AdapterInfo>> _getAdapters;
         private readonly LocalProfileApplyService _apply;
-        private System.Threading.CancellationTokenSource? _applyCancellation;
+        private readonly bool _applyWarmUpEnabled;
+        private CancellationTokenSource? _applyCancellation;
+        private CancellationTokenSource? _applyWarmUp;
+        private Guid? _warmUpAdapter;
         public ProjectApplyOutcome? LastApplyOutcome { get; private set; }
         public bool ConfirmApplicationExit()
         {
+            CancelApplyWarmUp();
             if (!IsLoading) return true;
             _applyCancellation?.Cancel(); return false;
         }
@@ -71,6 +76,8 @@ namespace NetworkProfileManager.ViewModels
                 // Refresh() re-selects the same adapter after every apply; that is
                 // not a change and must not reset the page (scroll, fade).
                 if (ReferenceEquals(_selectedAdapter, value)) return;
+                if (_warmUpAdapter.HasValue && (!Guid.TryParse(value?.Info.Id, out var selectedId) || selectedId != _warmUpAdapter))
+                    CancelApplyWarmUp();
                 if (_selectedAdapter != null) _selectedAdapter.PropertyChanged -= SelectedAdapterChanged;
                 _selectedAdapter = value;
                 if (_selectedAdapter != null) _selectedAdapter.PropertyChanged += SelectedAdapterChanged;
@@ -88,7 +95,38 @@ namespace NetworkProfileManager.ViewModels
             set { _isLoading = value; OnPropertyChanged(); }
         }
 
+        private string _applyProgress = "";
+        public string ApplyProgress
+        {
+            get => _applyProgress;
+            private set { _applyProgress = value; OnPropertyChanged(); }
+        }
+
         public string ApplyTargetLabel => Helpers.Loc.Format("Workspace.ApplyTo", SelectedAdapter?.Name ?? "—");
+
+        internal async Task WarmUpApplyForAdapterAsync(AdapterViewModel adapter)
+        {
+            if (!_applyWarmUpEnabled || IsLoading || !VisibleAdapters.Contains(adapter) || !Guid.TryParse(adapter.Info.Id, out var id)
+                || id == Guid.Empty || _warmUpAdapter == id) return;
+
+            CancelApplyWarmUp();
+            using var warmUp = new CancellationTokenSource();
+            _applyWarmUp = warmUp;
+            _warmUpAdapter = id;
+            try { await _apply.WarmUpAsync(id, warmUp.Token); }
+            catch (OperationCanceledException) when (warmUp.IsCancellationRequested) { }
+            catch (Exception e) when (e is System.IO.IOException or System.IO.InvalidDataException
+                or System.Text.Json.JsonException or InvalidOperationException)
+            { if (ReferenceEquals(_applyWarmUp, warmUp)) _warmUpAdapter = null; }
+            finally { if (ReferenceEquals(_applyWarmUp, warmUp)) _applyWarmUp = null; }
+        }
+
+        private void CancelApplyWarmUp()
+        {
+            _warmUpAdapter = null;
+            _applyWarmUp?.Cancel();
+        }
+
         public bool CanTargetSelectedAdapter => Guid.TryParse(SelectedAdapter?.Info.Id, out var id) && id != Guid.Empty;
         private void SelectedAdapterChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -116,6 +154,7 @@ namespace NetworkProfileManager.ViewModels
             VisibleAdapters = new ListCollectionView(Adapters)
             { Filter = item => ShowAllAdapters || !((AdapterViewModel)item).Info.IsSystemInterface };
             _apply = apply ?? LocalProfileApplyService.Create();
+            _applyWarmUpEnabled = apply != null || getAdapters == null;
             Diagnostics = diagnostics ?? AdapterDiagnosticsViewModel.Create(persist: false);
             _getAdapters = getAdapters ?? _networkSvc.GetAdapters;
             RefreshCommand = new RelayCommand(_ => Refresh());
@@ -126,8 +165,8 @@ namespace NetworkProfileManager.ViewModels
                 async _ => await DoPingAsync(),
                 _ => Diagnostics.CanPing);
             ApplyProfileCommand = new RelayCommand(
-                async p => await ApplyProfileAsync(p as ProfileViewModel),
-                p => p is ProfileViewModel && !IsLoading);
+                async p => await ApplySavedProfileAsync(SelectedAdapter, p as ProfileViewModel),
+                p => !IsLoading && p is ProfileViewModel profile && SelectedAdapter?.Profiles.Contains(profile) == true);
             DeleteProfileCommand = new RelayCommand(
                 async p => await DeleteProfileAsync(p as ProfileViewModel),
                 p => p is ProfileViewModel && !IsLoading);
@@ -213,20 +252,43 @@ namespace NetworkProfileManager.ViewModels
         /// Shared apply pipeline. Captures the target adapter as a local so a
         /// mid-apply selection change cannot redirect the typed request or its history.
         /// </summary>
-        private async Task ApplyCoreAsync(AdapterViewModel adapter, IpProfile profile, HistoryEntry? recovery = null)
+        private async Task ApplyCoreAsync(AdapterViewModel adapter, IpProfile profile, HistoryEntry? recovery = null,
+            bool savedProfile = false, bool forceReapply = false)
         {
             if (IsLoading) return;
+            CancelApplyWarmUp();
+            ApplyProgress = Loc.Get("MainWindow.BusyCheckingApply");
             IsLoading = true; LastApplyOutcome = null;
-            using var cancellation = new System.Threading.CancellationTokenSource();
+            using var cancellation = new CancellationTokenSource();
             _applyCancellation = cancellation;
             string adapterId = adapter.Info.Id, profileName = profile.Name;
+            async Task<bool> ReviewAsync(Func<Task<bool>> review)
+            {
+                ApplyProgress = Loc.Get("MainWindow.BusyCheckingApply");
+                bool accepted = await review();
+                if (accepted) ApplyProgress = Loc.Get("MainWindow.BusyApplying");
+                return accepted;
+            }
             try
             {
                 var result = await _apply.RunAsync(adapterId, profile, recovery,
-                    review => ConfirmHandler?.Invoke(Loc.Get(recovery == null ? "Apply.RequestReview" : "Apply.Recovery"), review)
-                        ?? Task.FromResult(false), cancellation.Token, ApplyConfirmHandler);
+                    review => ReviewAsync(() => ConfirmHandler?.Invoke(Loc.Get(recovery == null ? "Apply.RequestReview" : "Apply.Recovery"), review)
+                        ?? Task.FromResult(false)), cancellation.Token,
+                    ApplyConfirmHandler is { } confirm ? review => ReviewAsync(() => confirm(review)) : null,
+                    skipMatchingSavedProfile: savedProfile && !forceReapply);
                 if (result.Outcome == null) return;
                 LastApplyOutcome = result.Outcome;
+                if (result.AlreadyMatched)
+                {
+                    NotificationService.Info(Loc.Get(result.Outcome.Stage switch
+                    {
+                        "AlreadyMatchedOffline" => "LocalApply.AlreadyMatchedOffline",
+                        "AlreadyMatchedDhcp" => "LocalApply.AlreadyMatchedDhcp",
+                        "AlreadyMatchedAddressReady" => "LocalApply.AlreadyMatchedAddressReady",
+                        _ => "LocalApply.AlreadyMatched"
+                    }));
+                    return;
+                }
                 if (result.Outcome.State == ProjectApplyState.Complete)
                 {
                     bool historyFailed = false;
@@ -250,9 +312,15 @@ namespace NetworkProfileManager.ViewModels
                     }
                     if (historyFailed || result.Outcome.JournalUpdateFailed)
                         NotificationService.Warning(Loc.Get("LocalApply.HistoryFailed"));
-                    else NotificationService.Success(Loc.Get(result.Outcome.Stage == "OfflinePolicyVerified" ? "Apply.OfflinePolicyVerified"
-                        : result.Outcome.Stage == "DhcpPolicyVerified" ? "Apply.DhcpPolicyVerified"
-                        : recovery == null ? "LocalApply.Verified" : recovery.RecoveryOperationId == null ? "LocalApply.AddressOnlyRestored" : "Apply.Recovered"));
+                    else NotificationService.Success(Loc.Get(result.Outcome.Stage switch
+                    {
+                        "OfflinePolicyVerified" => "Apply.OfflinePolicyVerified",
+                        "DhcpPolicyVerified" => "Apply.DhcpPolicyVerified",
+                        "NetworkVerified" when savedProfile && result.Outcome.Observed?.Dad is { Connected: true, Transmits: >= 0 }
+                            => "LocalApply.AddressReady",
+                        _ => recovery == null ? "LocalApply.Verified"
+                            : recovery.RecoveryOperationId == null ? "LocalApply.AddressOnlyRestored" : "Apply.Recovered"
+                    }));
                 }
                 else NotificationService.Error(ApplyOutcomeText.Failure(result.Outcome)
                     + (result.Outcome.JournalUpdateFailed ? "\n" + Loc.Get("Apply.JournalWarning") : ""));
@@ -273,14 +341,22 @@ namespace NetworkProfileManager.ViewModels
             var adapter = SelectedAdapter;
             return adapter == null ? Task.CompletedTask : ApplyCoreAsync(adapter, adapter.CaptureDraft());
         }
-        private Task ApplyProfileAsync(ProfileViewModel? profile)
+        internal Task ReapplyProfileAsync(ProfileViewModel profile) => ApplySavedProfileAsync(SelectedAdapter, profile, forceReapply: true);
+
+        internal Task ApplyTrayProfileAsync(AdapterViewModel adapter, ProfileViewModel profile) => VisibleAdapters.Contains(adapter)
+            ? ApplySavedProfileAsync(adapter, profile, selectTarget: true) : Task.CompletedTask;
+
+        private Task ApplySavedProfileAsync(AdapterViewModel? adapter, ProfileViewModel? profile, bool forceReapply = false, bool selectTarget = false)
         {
-            var adapter = SelectedAdapter;
-            return adapter == null || profile == null ? Task.CompletedTask : ApplyCoreAsync(adapter, new IpProfile
+            if (IsLoading || adapter == null || profile == null || !Adapters.Contains(adapter) || !adapter.Profiles.Contains(profile))
+                return Task.CompletedTask;
+            var saved = new IpProfile
             {
                 Name = profile.Name, IsDhcp = profile.IsDhcp, IpAddress = profile.IpAddress, SubnetMask = profile.SubnetMask,
                 Gateway = profile.Gateway, PrimaryDns = profile.PrimaryDns, SecondaryDns = profile.SecondaryDns
-            });
+            };
+            if (selectTarget) SelectedAdapter = adapter;
+            return ApplyCoreAsync(adapter, saved, savedProfile: true, forceReapply: forceReapply);
         }
 
         // ── Delete profile ───────────────────────────────────────────
@@ -428,7 +504,7 @@ namespace NetworkProfileManager.ViewModels
             var adapter = SelectedAdapter;
             if (adapter == null || IsLoading) return;
             if (index < 0 || index >= adapter.Profiles.Count) return;
-            await ApplyProfileAsync(adapter.Profiles[index]);
+            await ApplySavedProfileAsync(adapter, adapter.Profiles[index]);
         }
 
         // ── Vendor preset ────────────────────────────────────────────

@@ -122,7 +122,7 @@ internal static class ProjectApplyElevation
             await pipe.ConnectAsync(30_000, timeout.Token);
             if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var server) || server != parentId || parent.HasExited) return 1;
             var request = await ProjectApplyWire.ReadAsync<ProjectApplyRequest>(pipe, timeout.Token);
-            var reader = new WindowsProjectApplyObservation();
+            using var reader = new WindowsProjectApplyObservation();
             var result = await ProjectApplyWorker.ExecuteAsync(request, reader.ReadAsync, RunNetshAsync, async stage =>
             {
                 await ProjectApplyWire.WriteAsync(pipe, new ApplyWorkerMessage("ready", stage), timeout.Token);
@@ -213,7 +213,7 @@ internal static class ProjectApplyElevation
 
 internal sealed class WindowsProjectApplyBoundary : IProjectApplyBoundary
 {
-    private readonly WindowsProjectApplyObservation _observation = new();
+    private readonly WindowsProjectApplyObservation _observation = WindowsProjectApplyObservation.Shared;
     public Task<ApplyAdapterSnapshot> ReadAsync(ApplyAdapterIdentity identity, CancellationToken cancellation) => _observation.ReadAsync(identity, cancellation);
     public void ValidateSupported(ApplyAdapterSnapshot snapshot, ApplyIntent desired, bool recovery)
         => ProjectApplyPolicy.ValidateTransition(snapshot, desired, recovery);

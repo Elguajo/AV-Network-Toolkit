@@ -323,6 +323,7 @@ namespace NetworkProfileManager
 
         private async Task<bool> ConfirmApplyAsync(ApplyConfirmation review)
         {
+            if (!IsVisible || WindowState == WindowState.Minimized) ShowFromTray();
             var result = await _dialogService.ShowAsync(ApplyConfirmationContent.CreateDialog(review), System.Threading.CancellationToken.None);
             return result == ContentDialogResult.Primary;
         }

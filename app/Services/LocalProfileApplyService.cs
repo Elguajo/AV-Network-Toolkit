@@ -10,21 +10,28 @@ using NetworkProfileManager.ViewModels;
 
 namespace NetworkProfileManager.Services;
 
-internal sealed record LocalApplyResult(ProjectApplyRequest Request, ProjectApplyOutcome? Outcome);
+internal sealed record LocalApplyResult(ProjectApplyRequest Request, ProjectApplyOutcome? Outcome, bool AlreadyMatched = false);
 internal sealed class LocalApplyBlockedException(string code) : Exception
 { internal string Code { get; } = code; }
 
 // One mutation contract for local/manual/hotkey/tray and project actions. No alias command runner.
 internal sealed class LocalProfileApplyService(IProjectApplyBoundary boundary, IProjectApplyJournal journal,
     Func<CancellationToken, Task<IReadOnlyList<ApplyAdapterIdentity>>> enumerate,
-    Func<Guid, ProjectApplyRequest> readJournal, int verificationAttempts = 10, TimeProvider? timeProvider = null)
+    Func<Guid, ProjectApplyRequest> readJournal, int verificationAttempts = 10, TimeProvider? timeProvider = null,
+    Func<Guid, CancellationToken, Task<ApplyAdapterIdentity>>? resolve = null,
+    Func<Guid, CancellationToken, Task>? warmUp = null)
 {
     internal static LocalProfileApplyService Create()
     {
-        var reader = new WindowsProjectApplyObservation(); var journal = new ProjectApplyJournal();
+        var reader = WindowsProjectApplyObservation.Shared; var journal = new ProjectApplyJournal();
         return new(new WindowsProjectApplyBoundary(), journal,
-            async token => await reader.EnumerateAsync(token), journal.ReadSnapshot);
+            async token => await reader.EnumerateAsync(token), journal.ReadSnapshot,
+            resolve: reader.ResolveAsync, warmUp: reader.WarmUpAsync);
     }
+
+    internal Task WarmUpAsync(Guid id, CancellationToken cancellation) =>
+        warmUp?.Invoke(id, cancellation) ?? Task.CompletedTask;
+
     internal static ApplyIntent Intent(IpProfile profile)
     {
         if (profile.IsDhcp) return new("dhcp", null, 0, null, "automatic", ImmutableArray<string>.Empty);
@@ -41,7 +48,7 @@ internal sealed class LocalProfileApplyService(IProjectApplyBoundary boundary, I
     }
     internal async Task<LocalApplyResult> RunAsync(string adapterId, IpProfile profile, HistoryEntry? recovery,
         Func<string, Task<bool>> confirm, CancellationToken cancellation,
-        Func<ApplyConfirmation, Task<bool>>? confirmSummary = null)
+        Func<ApplyConfirmation, Task<bool>>? confirmSummary = null, bool skipMatchingSavedProfile = false)
     {
         if (!Guid.TryParse(adapterId, out var id) || id == Guid.Empty) throw new LocalApplyBlockedException("LocalApply.AdapterChanged");
         var coordinator = new ProjectApplyCoordinator(new ExplainedBoundary(boundary), journal, new NoBrowser(), timeProvider, verificationAttempts);
@@ -64,11 +71,26 @@ internal sealed class LocalProfileApplyService(IProjectApplyBoundary boundary, I
                     if (recovery != null && !string.IsNullOrWhiteSpace(recovery.AdapterId)
                         && (!Guid.TryParse(recovery.AdapterId, out var historyId) || historyId != id))
                         throw new LocalApplyBlockedException("LocalApply.AdapterChanged");
+                    // A concurrent app mutation must not produce an "already matches" result.
+                    // Hold this lease only for the fresh read and comparison, never for consent.
+                    bool checkMatch = skipMatchingSavedProfile && recovery == null && !refreshed;
+                    using var comparisonLease = checkMatch ? NetworkMutationLease.TryAcquire() : null;
+                    if (checkMatch && comparisonLease == null)
+                        throw new LocalApplyBlockedException(NetworkMutationLease.BlockedStage switch
+                        {
+                            "WorkerInhibited" => "Apply.Refused.Inhibited",
+                            "UpdatePending" => "Apply.Refused.Update",
+                            _ => "Apply.Refused.Busy"
+                        });
                     // Resolve the deliberately selected GUID, never fall back to another NIC/name.
-                    var identity = (await enumerate(cancellation)).Single(a => a.Id == id);
+                    var identity = resolve == null
+                        ? (await enumerate(cancellation)).Single(a => a.Id == id)
+                        : await resolve(id, cancellation);
                     var intent = recovery == null ? Intent(profile) : Intent(new IpProfile
                     { IsDhcp = recovery.WasDhcp, IpAddress = recovery.OldIp, SubnetMask = recovery.OldSubnet, Gateway = recovery.OldGateway });
                     plan = await coordinator.PrepareProfileAsync(identity, intent, cancellation);
+                    if (comparisonLease != null && coordinator.CompleteIfAlreadyMatched(plan, cancellation) is { } matched)
+                        return new(plan.Request, matched, AlreadyMatched: true);
                 }
                 var review = new ApplyConfirmation(plan.Request, oldHistory, refreshed);
                 cancellation.ThrowIfCancellationRequested();

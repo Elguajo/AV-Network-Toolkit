@@ -69,14 +69,8 @@ namespace NetworkProfileManager.Views
                         var adp = adapter;
                         var pvm = profile;
 
-                        AddProfileItem(pvm.Name, pvm.IpDisplay, pvm.IsActive, () =>
-                        {
-                            Application.Current.Dispatcher.Invoke(() =>
-                            {
-                                vm.SelectedAdapter = adp;
-                                vm.ApplyProfileCommand.Execute(pvm);
-                            });
-                        });
+                        AddProfileItem(pvm.Name, pvm.IpDisplay, pvm.IsActive,
+                            async () => await vm.ApplyTrayProfileAsync(adp, pvm));
                     }
                 }
             }

@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Immutable;
-using System.Diagnostics;
+using System.Globalization;
 using System.IO;
-using System.Text;
-using System.Text.Json;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using NetworkProfileManager.Models;
@@ -13,23 +12,53 @@ namespace NetworkProfileManager.Services;
 internal sealed class ApplyObservationException : IOException { }
 
 // Explicit profile preparation/verification/recovery only; no startup monitor or probe.
-internal sealed class WindowsProjectApplyObservation
+internal sealed class WindowsProjectApplyObservation : IDisposable
 {
+    private readonly WindowsApplyObservationProcess _process = new(CreateReaderScript(AdapterListScript, SnapshotScript));
+
+    internal static WindowsProjectApplyObservation Shared => OrdinaryProcess.Instance;
+
+    private static class OrdinaryProcess
+    {
+        internal static readonly WindowsProjectApplyObservation Instance = new();
+        static OrdinaryProcess() => AppDomain.CurrentDomain.ProcessExit += (_, _) => Instance.Dispose();
+    }
+
     internal async Task<ImmutableArray<ApplyAdapterIdentity>> EnumerateAsync(CancellationToken cancellation)
-        => ProjectApplyWire.Parse<ImmutableArray<ApplyAdapterIdentity>>(await QueryAsync("""
+        => ProjectApplyWire.Parse<ImmutableArray<ApplyAdapterIdentity>>(
+            (await _process.QueryAsync("adapters", snapshot: false, warmUp: false, cancellation).ConfigureAwait(false))!);
+
+    internal async Task<ApplyAdapterIdentity> ResolveAsync(Guid id, CancellationToken cancellation)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        if (id == Guid.Empty) throw new InvalidOperationException("Invalid adapter.");
+        var identity = await Task.Run(() => WindowsAdapterVisibility.ReadIdentity(id), cancellation).ConfigureAwait(false);
+        cancellation.ThrowIfCancellationRequested();
+        return identity ?? (await EnumerateAsync(cancellation).ConfigureAwait(false)).Single(adapter => adapter.Id == id);
+    }
+
+    internal async Task<ApplyAdapterSnapshot> ReadAsync(ApplyAdapterIdentity identity, CancellationToken cancellation)
+        => ProjectApplyWire.Parse<ApplyAdapterSnapshot>((await SnapshotAsync(identity, false, cancellation).ConfigureAwait(false))!);
+
+    internal async Task WarmUpAsync(Guid id, CancellationToken cancellation)
+    {
+        var identity = await ResolveAsync(id, cancellation).ConfigureAwait(false);
+        await SnapshotAsync(identity, true, cancellation).ConfigureAwait(false);
+    }
+
+    private Task<string?> SnapshotAsync(ApplyAdapterIdentity identity, bool warmUp, CancellationToken cancellation)
+    {
+        if (identity.Id == Guid.Empty || identity.InterfaceIndex <= 0) throw new InvalidOperationException("Invalid adapter.");
+        return _process.QueryAsync("snapshot " + identity.InterfaceIndex.ToString(CultureInfo.InvariantCulture),
+            snapshot: true, warmUp, cancellation);
+    }
+
+    private const string AdapterListScript = """
             $items = @(Get-NetAdapter -IncludeHidden | Sort-Object InterfaceIndex | ForEach-Object {
               @{ Id=([guid]$_.InterfaceGuid).ToString(); InterfaceIndex=[int]$_.InterfaceIndex; Alias=$_.Name; PhysicalAddress=$_.MacAddress }
             })
             ConvertTo-Json -InputObject $items -Depth 4 -Compress
-            """, cancellation));
-
-    internal async Task<ApplyAdapterSnapshot> ReadAsync(ApplyAdapterIdentity identity, CancellationToken cancellation)
-    {
-        if (identity.Id == Guid.Empty || identity.InterfaceIndex <= 0) throw new InvalidOperationException("Invalid adapter.");
-        // Index is a positive integer, not project text. The script is otherwise constant.
-        var json = await QueryAsync("$idx=" + identity.InterfaceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + ";\n" + SnapshotScript, cancellation);
-        return ProjectApplyWire.Parse<ApplyAdapterSnapshot>(json);
-    }
+            """;
 
     internal const string SnapshotScript = """
         $nic = @(Get-NetAdapter -IncludeHidden | Where-Object InterfaceIndex -eq $idx)
@@ -112,34 +141,34 @@ internal sealed class WindowsProjectApplyObservation
            } else { $null }) } | ConvertTo-Json -Depth 8 -Compress
         """;
 
-    private static async Task<string> QueryAsync(string script, CancellationToken cancellation)
-    {
-        var psi = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe"))
-        { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var arg in new[] { "-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand",
-            Convert.ToBase64String(Encoding.Unicode.GetBytes("$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8;\n" + script)) }) psi.ArgumentList.Add(arg);
-        using var process = Process.Start(psi) ?? throw new IOException("Observation unavailable.");
-        var stdout = process.StandardOutput.ReadToEndAsync(cancellation);
-        var stderr = process.StandardError.ReadToEndAsync(cancellation);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        timeout.CancelAfter(TimeSpan.FromSeconds(20));
-        try
-        {
-            await process.WaitForExitAsync(timeout.Token);
-            var output = await stdout;
-            _ = await stderr;
-            if (process.ExitCode != 0 || output.Length > ProjectApplyWire.MaxBytes) throw new ApplyObservationException();
-            return output;
+    internal static string CreateReaderScript(string adapters, string snapshot) => $$"""
+        $ErrorActionPreference = 'Stop'
+        $WarningPreference = 'SilentlyContinue'
+        $ProgressPreference = 'SilentlyContinue'
+        $env:PSModulePath = [IO.Path]::Combine($PSHOME, 'Modules')
+        function Read-ProfileAdapterList {
+        {{adapters}}
         }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            try { process.Kill(true); } catch { }
-            throw;
+        function Read-ProfileSnapshot([int]$idx) {
+        {{snapshot}}
         }
-        catch
-        {
-            try { process.Kill(true); } catch { }
-            throw new ApplyObservationException();
+        $writer = [IO.BinaryWriter]::new([Console]::OpenStandardOutput())
+        while ($null -ne ($request = [Console]::ReadLine())) {
+          try {
+            if ($request -ceq 'adapters') { $json = Read-ProfileAdapterList }
+            elseif ($request -cmatch '\Asnapshot ([1-9][0-9]{0,9})\z') { $json = Read-ProfileSnapshot ([int]$Matches[1]) }
+            else { break }
+            if ($json -isnot [string]) { throw 'Invalid response' }
+            $bytes = [Text.Encoding]::UTF8.GetBytes($json)
+            if ($bytes.Length -gt {{ProjectApplyWire.MaxBytes}}) { throw 'Response too large' }
+            $writer.Write([int]$bytes.Length)
+            $writer.Write([byte[]]$bytes)
+          } catch {
+            $writer.Write([int]0)
+          }
+          $writer.Flush()
         }
-    }
+        """;
+
+    public void Dispose() => _process.Dispose();
 }

@@ -28,9 +28,10 @@
     </DockPanel>
 
     <!-- Navigation-style list: selection is a fill plus the accent pill, nothing else -->
-    <ListBox ItemContainerStyle="{StaticResource NavigationListItem}" ItemsSource="{Binding VisibleAdapters}"
+    <ListBox x:Name="AdapterList" ItemContainerStyle="{StaticResource NavigationListItem}" ItemsSource="{Binding VisibleAdapters}"
              AutomationProperties.Name="{DynamicResource Adapters.Header}"
              SelectedItem="{Binding SelectedAdapter}"
+             PreviewMouseLeftButtonDown="AdapterList_PreviewMouseLeftButtonDown"
              Background="Transparent" BorderThickness="0" Padding="0"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
              ScrollViewer.VerticalScrollBarVisibility="Auto">

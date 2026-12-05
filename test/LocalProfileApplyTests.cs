@@ -15,11 +15,12 @@ public sealed class LocalProfileApplyTests : IDisposable
     private sealed class Surface : IProjectApplyBoundary, IProjectApplyJournal
     {
         internal ApplyAdapterSnapshot Current = ProjectApplyTests.Snapshot();
+        internal ApplyAdapterIdentity? ListedIdentity;
         internal ProjectApplyRequest? Executed, Begun, Saved;
-        internal int Executes, Begins;
+        internal int Executes, Begins, Finishes, Reads;
         internal bool Fail, FailFinish;
         public Task<ApplyAdapterSnapshot> ReadAsync(ApplyAdapterIdentity id, CancellationToken ct)
-        { ct.ThrowIfCancellationRequested(); return Task.FromResult(Current); }
+        { ct.ThrowIfCancellationRequested(); Reads++; return Task.FromResult(Current); }
         public void ValidateSupported(ApplyAdapterSnapshot before, ApplyIntent desired, bool recovery)
             => ProjectApplyPolicy.ValidateTransition(before, desired, recovery);
         public Task<ApplyExecutionResult> ExecuteAsync(ProjectApplyRequest request, CancellationToken ct)
@@ -28,12 +29,215 @@ public sealed class LocalProfileApplyTests : IDisposable
             return Task.FromResult(new ApplyExecutionResult(Fail ? ApplyExecutionStatus.Failed : ApplyExecutionStatus.Finished, true, "CommandsFinished"));
         }
         public Task BeginAsync(ProjectApplyRequest request, CancellationToken ct) { Begins++; Begun = request; return Task.CompletedTask; }
-        public Task FinishAsync(Guid id, ProjectApplyOutcome outcome) => FailFinish ? Task.FromException(new IOException("fixture")) : Task.CompletedTask;
-        internal LocalProfileApplyService Service() => new(this, this,
-            _ => Task.FromResult<IReadOnlyList<ApplyAdapterIdentity>>(new[] { Current.Identity }),
-            id => Saved is { } saved && saved.OperationId == id ? saved : throw new IOException(), 1);
+        public Task FinishAsync(Guid id, ProjectApplyOutcome outcome)
+        { Finishes++; return FailFinish ? Task.FromException(new IOException("fixture")) : Task.CompletedTask; }
+        internal LocalProfileApplyService Service(Func<Guid, CancellationToken, Task>? warmUp = null) => new(this, this,
+            _ => Task.FromResult<IReadOnlyList<ApplyAdapterIdentity>>(new[] { ListedIdentity ?? Current.Identity }),
+            id => Saved is { } saved && saved.OperationId == id ? saved : throw new IOException(), 1, warmUp: warmUp);
     }
     private static IpProfile Profile() => new() { Name = "Fixture", IpAddress = "192.0.2.20", SubnetMask = "255.255.255.0", PrimaryDns = "192.0.2.55", SecondaryDns = "192.0.2.56" };
+
+    [Theory]
+    [InlineData("button")][InlineData("hotkey")][InlineData("tray")]
+    public async Task SavedProfileEntryPointsSkipAnExactMatchWithoutHistoryOrConsent(string entry)
+    {
+        var s = new Surface();
+        s.Current = ProjectApplyTests.Applied(s.Current, ProjectApplyTests.Intent()) with { Dad = new(3, true) };
+        var id = s.Current.Identity.Id.ToString();
+        var vm = new MainViewModel(() => new() { new() { Id = id, Name = "Ethernet fixture" } }, apply: s.Service());
+        var adapter = vm.Adapters.Single();
+        Assert.True(vm.TryAddProfile(Profile()));
+        var saved = Assert.Single(adapter.Profiles);
+        int confirmations = 0;
+        vm.ConfirmHandler = (_, _) => { confirmations++; return Task.FromResult(true); };
+
+        if (entry == "button")
+        {
+            Assert.True(vm.ApplyProfileCommand.CanExecute(saved));
+            vm.ApplyProfileCommand.Execute(saved);
+        }
+        else if (entry == "hotkey") await vm.ApplyProfileByIndexAsync(0);
+        else await vm.ApplyTrayProfileAsync(adapter, saved);
+
+        Assert.Equal(new ProjectApplyOutcome(ProjectApplyState.Complete, false, s.Current, "AlreadyMatchedAddressReady"), vm.LastApplyOutcome);
+        Assert.Equal(1, s.Reads);
+        Assert.Equal(0, confirmations);
+        Assert.Equal(0, s.Begins);
+        Assert.Equal(0, s.Executes);
+        Assert.Equal(0, s.Finishes);
+        Assert.Empty(new HistoryRepository().Load(id));
+        Assert.False(vm.IsLoading);
+        vm.Diagnostics.Dispose();
+    }
+
+    [Theory]
+    [InlineData("offline-static", "AlreadyMatchedOffline")]
+    [InlineData("dhcp-with-lease", "AlreadyMatchedAddressReady")]
+    [InlineData("dhcp-no-lease", "AlreadyMatchedDhcp")]
+    [InlineData("dhcp-apipa", "AlreadyMatchedDhcp")]
+    [InlineData("offline-dhcp", "AlreadyMatchedOffline")]
+    [InlineData("unknown-link", "AlreadyMatched")]
+    public async Task AnExactMatchReportsTheObservedReadiness(string state, string stage)
+    {
+        var s = new Surface(); var profile = Profile();
+        profile.IsDhcp = state.Contains("dhcp", StringComparison.Ordinal);
+        s.Current = ProjectApplyTests.Applied(s.Current, LocalProfileApplyService.Intent(profile));
+        s.Current = s.Current with { Dad = state == "unknown-link" ? null : new(3, !state.StartsWith("offline", StringComparison.Ordinal)) };
+        if (state is "dhcp-no-lease" or "offline-static" or "offline-dhcp")
+            s.Current = s.Current with { Addresses = ImmutableArray<ApplyAddress>.Empty };
+        if (state == "dhcp-apipa")
+            s.Current = s.Current with { Addresses = ImmutableArray.Create(new ApplyAddress("169.254.42.1", 16, "wellknown", "preferred")) };
+        var result = await s.Service().RunAsync(s.Current.Identity.Id.ToString(), profile, null,
+            _ => throw new InvalidOperationException("An exact match must not prompt."), default, skipMatchingSavedProfile: true);
+        Assert.True(result.AlreadyMatched);
+        Assert.Equal(stage, result.Outcome!.Stage);
+        Assert.False(result.Outcome.MayHaveChanged);
+        Assert.Equal(0, s.Begins + s.Executes + s.Finishes);
+    }
+
+    [Theory]
+    [InlineData("dns-order")][InlineData("dns-count")][InlineData("dns-source")]
+    [InlineData("gateway")][InlineData("gateway-metric")][InlineData("known-conflict")]
+    public async Task MatchingAddressAloneStillRequiresReview(string difference)
+    {
+        var s = new Surface(); var profile = Profile();
+        profile.IsDhcp = difference == "dns-source";
+        s.Current = ProjectApplyTests.Applied(s.Current, LocalProfileApplyService.Intent(profile)) with { Dad = new(3, true) };
+        s.Current = difference switch
+        {
+            "dns-order" => s.Current with { DnsServers = s.Current.DnsServers.Reverse().ToImmutableArray() },
+            "dns-count" => s.Current with { DnsServers = s.Current.DnsServers.RemoveAt(1) },
+            "dns-source" => s.Current with { DnsSource = "static", DnsServers = ImmutableArray.Create("192.0.2.55") },
+            "gateway" => s.Current with { Routes = ProjectApplyTests.Snapshot().Routes },
+            "gateway-metric" => s.Current with { Routes = ProjectApplyTests.Snapshot().Routes.Select(route => route with { Metric = 10 }).ToImmutableArray() },
+            _ => s.Current with { Addresses = s.Current.Addresses.SetItem(0, s.Current.Addresses[0] with { State = "duplicate" }) }
+        };
+        if (difference == "gateway-metric") profile.Gateway = "192.0.2.1";
+        int confirmations = 0;
+        var result = await s.Service().RunAsync(s.Current.Identity.Id.ToString(), profile, null,
+            _ => { confirmations++; return Task.FromResult(false); }, default, skipMatchingSavedProfile: true);
+        Assert.False(result.AlreadyMatched);
+        Assert.Equal(1, confirmations);
+        Assert.Equal(0, s.Begins + s.Executes + s.Finishes);
+    }
+
+    [Fact]
+    public async Task ReapplyAndEditedLocalProfileStillRequireConsentAndJournalChanges()
+    {
+        var s = new Surface();
+        s.Current = ProjectApplyTests.Applied(s.Current, ProjectApplyTests.Intent()) with { Dad = new(3, true) };
+        var id = s.Current.Identity.Id.ToString();
+        var vm = new MainViewModel(() => new() { new() { Id = id, Name = "Ethernet fixture" } }, apply: s.Service());
+        var adapter = vm.Adapters.Single();
+        Assert.True(vm.TryAddProfile(Profile()));
+        var saved = Assert.Single(adapter.Profiles);
+        int confirmations = 0;
+        vm.ConfirmHandler = (_, _) => { confirmations++; return Task.FromResult(true); };
+
+        await vm.ReapplyProfileAsync(saved);
+        Assert.Equal("NetworkVerified", vm.LastApplyOutcome!.Stage);
+        Assert.True(vm.LastApplyOutcome.MayHaveChanged);
+        Assert.Equal(1, confirmations);
+        Assert.Equal(1, s.Begins);
+        Assert.Equal(1, s.Executes);
+        Assert.Single(new HistoryRepository().Load(id));
+
+        var updated = Profile();
+        updated.Id = saved.Model.Id;
+        updated.IpAddress = "192.0.2.21";
+        Assert.True(vm.TryUpdateProfile(saved, updated));
+        await vm.ApplyTrayProfileAsync(adapter, saved);
+        Assert.Equal(1, confirmations);
+        await vm.ApplyProfileByIndexAsync(0);
+        Assert.Equal(2, confirmations);
+        Assert.Equal(2, s.Begins);
+        Assert.Equal(2, s.Executes);
+        Assert.Equal("192.0.2.21", s.Executed!.Desired.Address);
+        Assert.Equal(2, new HistoryRepository().Load(id).Count);
+        vm.Diagnostics.Dispose();
+    }
+
+    [Fact]
+    public async Task StaleOrCrossAdapterProfileCannotBeRetargeted()
+    {
+        var s = new Surface(); var id = s.Current.Identity.Id.ToString();
+        var vm = new MainViewModel(() => new() { new() { Id = id, Name = "Ethernet fixture" },
+            new() { Id = Guid.NewGuid().ToString(), Name = "Other adapter" } }, apply: s.Service());
+        var target = vm.Adapters[0]; var other = vm.Adapters[1];
+        var saved = new ProfileViewModel(Profile());
+        target.Profiles.Add(saved);
+        vm.SelectedAdapter = other;
+
+        Assert.False(vm.ApplyProfileCommand.CanExecute(saved));
+        vm.ApplyProfileCommand.Execute(saved);
+        await vm.ReapplyProfileAsync(saved);
+        await vm.ApplyTrayProfileAsync(other, saved);
+        target.Profiles.Remove(saved);
+        await vm.ApplyTrayProfileAsync(target, saved);
+
+        Assert.Same(other, vm.SelectedAdapter);
+        Assert.Equal(0, s.Reads + s.Begins + s.Executes + s.Finishes);
+        vm.Diagnostics.Dispose();
+    }
+
+    [Fact]
+    public async Task BusyMutationCannotReportAMatchingSnapshotAsTheResult()
+    {
+        var s = new Surface { Current = ProjectApplyTests.Applied(ProjectApplyTests.Snapshot(), ProjectApplyTests.Intent()) };
+        using var lease = NetworkMutationLease.TryAcquire();
+        Assert.NotNull(lease);
+        var error = await Assert.ThrowsAsync<LocalApplyBlockedException>(() => s.Service().RunAsync(s.Current.Identity.Id.ToString(), Profile(), null,
+            _ => throw new InvalidOperationException("A busy adapter must not prompt."), default, skipMatchingSavedProfile: true));
+        Assert.Equal("Apply.Refused.Busy", error.Code);
+        Assert.Equal(0, s.Reads + s.Begins + s.Executes + s.Finishes);
+    }
+
+    [Theory]
+    [InlineData(true)][InlineData(false)]
+    public async Task IncompleteOrStaleIdentitySnapshotsCannotReportAnExactMatch(bool staleIdentity)
+    {
+        var s = new Surface { Current = ProjectApplyTests.Applied(ProjectApplyTests.Snapshot(), ProjectApplyTests.Intent()) };
+        if (staleIdentity) s.ListedIdentity = s.Current.Identity with { Alias = "Former name" };
+        else s.Current = s.Current with { ClassificationComplete = false };
+        var exception = await Record.ExceptionAsync(() => s.Service().RunAsync(s.Current.Identity.Id.ToString(), Profile(), null,
+            _ => throw new Xunit.Sdk.XunitException("An unclassified profile must not prompt."), default, skipMatchingSavedProfile: true));
+        if (staleIdentity) Assert.IsType<InvalidOperationException>(exception);
+        else Assert.Equal("LocalApply.UnknownState", Assert.IsType<LocalApplyBlockedException>(exception).Code);
+        Assert.Equal(1, s.Reads);
+        Assert.Equal(0, s.Begins + s.Executes + s.Finishes);
+    }
+
+    [Fact]
+    public async Task WarmUpStartsOnlyForExplicitSelectionAndCancelsWhenSelectionOrApplyChanges()
+    {
+        var s = new Surface(); var id = s.Current.Identity.Id.ToString();
+        var secondId = Guid.NewGuid().ToString();
+        var warming = new List<(Guid Adapter, CancellationToken Token)>();
+        var vm = new MainViewModel(() => new() { new() { Id = id, Name = "Ethernet fixture" }, new() { Id = secondId, Name = "Other adapter" } },
+            apply: s.Service((adapter, token) => { warming.Add((adapter, token)); return Task.Delay(Timeout.InfiniteTimeSpan, token); }));
+        var target = vm.Adapters[0]; var other = vm.Adapters[1];
+        Assert.Empty(warming);
+        vm.Refresh();
+        Assert.Empty(warming);
+
+        var first = vm.WarmUpApplyForAdapterAsync(target);
+        Assert.Equal(Guid.Parse(id), Assert.Single(warming).Adapter);
+        vm.SelectedAdapter = other;
+        await first;
+        Assert.True(warming[0].Token.IsCancellationRequested);
+        Assert.Equal(0, s.Reads);
+
+        vm.SelectedAdapter = target;
+        var second = vm.WarmUpApplyForAdapterAsync(target);
+        target.Profiles.Add(new ProfileViewModel(Profile()));
+        await vm.ApplyProfileByIndexAsync(0);
+        await second;
+        Assert.Equal(2, warming.Count);
+        Assert.True(warming[1].Token.IsCancellationRequested);
+        Assert.Equal(1, s.Reads);
+        Assert.Equal(0, s.Executes);
+        vm.Diagnostics.Dispose();
+    }
     [Fact]
     public async Task DeclineNeverJournalsOrMutatesAndSuccessfulApplyUsesObservedOriginal()
     {

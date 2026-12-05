@@ -52,6 +52,8 @@ internal static partial class Program
                 try
                 {
                     window.Show(); Pump();
+                    if (kind == "static" && theme == "Dark" && !minimum)
+                        CheckHiddenTrayReview(window, vm, f);
                     vm.SelectedAdapter!.EditIsDhcp = false; vm.SelectedAdapter.EditIp = "192.0.2.20";
                     vm.SelectedAdapter.EditSubnet = "255.255.255.0";
                     foreach (var action in new[] { "cancel", "enter", "escape", "apply" })
@@ -115,6 +117,34 @@ internal static partial class Program
         }
         finally { AppPaths.OverrideDataDirectory(null); }
     }
+    private static void CheckHiddenTrayReview(MainWindow window, MainViewModel vm, ApplyFixture fixture)
+    {
+        var adapter = vm.SelectedAdapter!;
+        var profile = new ProfileViewModel(new IpProfile { Name = "Tray fixture", IpAddress = "192.0.2.10" });
+        adapter.Profiles.Add(profile);
+        window.Hide();
+        var match = vm.ApplyTrayProfileAsync(adapter, profile);
+        AwaitUi(() => match.IsCompleted, "A matching tray profile waited for confirmation.");
+        match.GetAwaiter().GetResult();
+        if (window.IsVisible || vm.LastApplyOutcome?.Stage != "AlreadyMatchedAddressReady" || fixture.Executed != 0)
+            throw new Exception("A matching tray profile did not finish in the background.");
+
+        var changed = new ProfileViewModel(new IpProfile { Name = "Changed tray fixture", IpAddress = "192.0.2.21" });
+        adapter.Profiles.Add(changed);
+        var pending = vm.ApplyTrayProfileAsync(adapter, changed);
+        AwaitUi(() => window.IsVisible && Descendants(window).OfType<ContentDialog>().Any(d => d.IsVisible),
+            "A changed tray profile opened a review in a hidden window.");
+        var review = Descendants(window).OfType<ContentDialog>().Single(d => d.IsVisible);
+        var cancel = Descendants(review).OfType<Wpf.Ui.Controls.Button>()
+            .Single(b => b.IsVisible && b.Content?.ToString() == Loc.Get("Common.Cancel"));
+        DeviceClick(cancel);
+        AwaitUi(() => pending.IsCompleted, "Cancelling the tray review did not finish.");
+        pending.GetAwaiter().GetResult();
+        if (fixture.Executed != 0) throw new Exception("Cancelling a tray review executed a change.");
+        adapter.Profiles.Remove(changed);
+        adapter.Profiles.Remove(profile);
+    }
+
     private static void AwaitUi(Func<bool> ready, string failure)
     {
         var deadline = DateTime.UtcNow.AddSeconds(12);

@@ -54,7 +54,8 @@
     <sys:String x:Key="MainWindow.IpScannerButton">IP Scan</sys:String>
     <sys:String x:Key="MainWindow.IpScannerTooltip">Open IP Scanner</sys:String>
     <sys:String x:Key="MainWindow.SettingsTooltip">Settings</sys:String>
-    <sys:String x:Key="MainWindow.BusyApplying">Applying IP, please wait…</sys:String>
+    <sys:String x:Key="MainWindow.BusyCheckingApply">Checking current adapter settings…</sys:String>
+    <sys:String x:Key="MainWindow.BusyApplying">Applying and verifying adapter settings…</sys:String>
 
     <!-- ── AdapterListPanel ── -->
     <sys:String x:Key="Adapters.Header">Network Adapters</sys:String>
@@ -660,6 +661,11 @@
   <sys:String x:Key="LocalApply.OldHistory">This older history entry has no full recovery snapshot. Only its recorded address settings (or DHCP policy) can be restored. Original DNS, routes and lease values are unknown. Review exactly what will change below.</sys:String>
   <sys:String x:Key="LocalApply.HistoryFailed">Network configuration was verified, but its history or final journal update could not be saved. The original recovery snapshot was retained. Use Network recovery; do not repeat apply blindly.</sys:String>
   <sys:String x:Key="LocalApply.Verified">Requested network configuration verified. The original supported configuration is saved for explicit recovery.</sys:String>
+  <sys:String x:Key="LocalApply.AddressReady">Adapter settings verified and the IPv4 address is ready. The previous settings are saved for recovery.</sys:String>
+  <sys:String x:Key="LocalApply.AlreadyMatched">This profile already matches the adapter settings. No changes were made.</sys:String>
+  <sys:String x:Key="LocalApply.AlreadyMatchedAddressReady">This profile already matches the adapter settings and the IPv4 address is ready. No changes were made.</sys:String>
+  <sys:String x:Key="LocalApply.AlreadyMatchedOffline">This profile already matches the saved adapter settings. Connect the cable to use them. No changes were made.</sys:String>
+  <sys:String x:Key="LocalApply.AlreadyMatchedDhcp">This profile already matches the DHCP settings. The adapter is waiting for a lease. No changes were made.</sys:String>
   <sys:String x:Key="LocalApply.AddressOnlyRestored">Recorded address settings or DHCP policy verified. Older DNS and route settings were not available; this is not a complete historical restore.</sys:String>
   <sys:String x:Key="Navigation.Tools">Navigation and tools</sys:String>
   <sys:String x:Key="Navigation.ShowSidebar">Show adapter sidebar</sys:String>

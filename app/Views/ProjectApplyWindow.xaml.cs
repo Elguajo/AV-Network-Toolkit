@@ -17,7 +17,7 @@ public partial class ProjectApplyWindow : Wpf.Ui.Controls.FluentWindow
 
     internal static ProjectApplyWindow Create(ProjectProfile? profile, ProjectDevice? device, string projectName = "", bool linkLocalTool = false, Guid? targetAdapterId = null)
     {
-        var observation = new WindowsProjectApplyObservation();
+        var observation = WindowsProjectApplyObservation.Shared;
         var journal = new ProjectApplyJournal();
         var dialogs = new ApplyDialogs();
         var vm = new ProjectApplyViewModel(profile, device, new WindowsProjectApplyBoundary(), journal,
