@@ -1,5 +1,14 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Smooth wheel scrolling — UI-SMOOTH-SCROLL-01, 2026-12-06
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product commit `48fca2a` "ui: smooth mouse-wheel scrolling (UI-SMOOTH-SCROLL-01)"; not pushed, no version bump. Phase 07 AWAITING_REVIEW. Completed local task: UI-SMOOTH-SCROLL-01.
+- Cause: stock WPF moves a pixel-scrolled `ScrollViewer` by WheelScrollLines × 16 units per wheel event instantly and ignores the delta, so every notch or touchpad report is a visible jump; the virtualizing adapter list moved by whole items.
+- Change: `app/Helpers/SmoothWheelScrolling.cs`, registered once in `App.OnStartup`, handles the bubbling `MouseWheel` on the innermost `ScrollViewer`: same distance per 120-unit notch, proportional for smaller deltas, eased over about 150 ms on `CompositionTarget.Rendering`. It yields to scrollbar drag, keyboard and `BringIntoView` moves, stops on Unloaded, and leaves stock behavior for Windows animation off, high contrast, modifier keys, already-handled wheels (ComboBox, project tab strip) and item-based scrolling (IP Scanner grid). `AdapterListPanel`, `ProjectWindow` profiles and the mDNS list set `VirtualizingPanel.ScrollUnit="Pixel"`. The grouped device list already scrolls by pixel.
+- Tests: `dotnet build app/NetworkProfileManager.csproj -c Release --no-incremental` 0 warnings, 0 errors. `dotnet test test/NetworkProfileManager.Tests.csproj` (Debug) PASS 1201, 0 failed or skipped, including 12 new `SmoothWheelScrollingTests` (STA: stock OnMouseWheel no longer also jumps; disabled animation keeps stock steps; foreign scroll takes over; grouped lists without grouped virtualization stay stock). ProjectUiSmoke Release EXE (rebuilt `--no-incremental`): new `--smooth-scroll` PASS in a real 760×520 `MainWindow` with WPF-UI styles (workspace page, adapter list, grouped device list each 96 units over 13–15 intermediate frames); `--workspace`, `--adapter-visibility`, `--navigation-followup`, `--profile-followup` and default mode PASS with 0 binding errors. Output in `TestResults/smooth-scroll`.
+- Related: UI-MOTION-01 (`01ab978`, proposal only) suggests moving these animation conditions to a shared motion policy later; not done here.
+- NOT RUN: the full 22-mode harness, a Release solution test run, an installed build and the owner's check of the feel with a real mouse and touchpad. Next action: owner approves a version bump and local install to try the scrolling.
+
 ## Micro-animation proposal — UI-MOTION-01, 2026-12-06
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, base `099586e`. Phase 07 AWAITING_REVIEW. No product code changed.

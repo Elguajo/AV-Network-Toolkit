@@ -1,5 +1,9 @@
 # Traceable task backlog
 
+## Smooth wheel scrolling — 2026-12-06
+
+- [x] **UI-SMOOTH-SCROLL-01** — Owner report: scrolling up and down moves in steps. Mouse-wheel and touchpad scrolling eases to the stock per-notch distance in about 150 ms on pixel-scrolled panes; adapter, project-window profile and mDNS lists scroll by pixel. Stock behavior with Windows animation off, high contrast, modifier keys or item-based scrolling (scanner grid). **State:** VERIFIED_LOCAL in `48fca2a`. App Release build 0 warnings, 0 errors; 1201 unit tests PASS (12 new); ProjectUiSmoke `--smooth-scroll` PASS plus `--workspace`, `--adapter-visibility`, `--navigation-followup`, `--profile-followup` and default mode PASS with 0 binding errors. NOT RUN: owner check of the feel on an installed build. [Details](STATUS.md#smooth-wheel-scrolling--ui-smooth-scroll-01-2026-12-06).
+
 ## Micro-animation system — 2026-12-06
 
 - [ ] **UI-MOTION-01** — Owner request: professional micro-animations wherever they help. **AC:** owner approves the [proposal](docs/spec/MOTION_SYSTEM_PROPOSAL.md) and a new ADR replaces DESIGN.md "No new motion scheme"; one motion policy (Windows animation setting, high contrast, render tier, RDP); tokens 83/167/250 ms with Fluent curves; persistent chrome never fades; stage A (MO-01–04, 07, 11–15, 20) then stage B; unit tests for the helper, a new `--motion` ProjectUiSmoke mode and all existing modes PASS with 0 binding errors. **State:** PROPOSED, awaiting owner decision. No code changed.
