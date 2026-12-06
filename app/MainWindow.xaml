@@ -490,7 +490,6 @@
                     TargetLabel="{Binding DataContext.ApplyTargetLabel, ElementName=MainRoot}"/>
                  </StackPanel>
                  <Expander Header="{DynamicResource Workspace.Manual}" Margin="0,12,0,0" Expanded="ToolExpanded">
-                  <Border Style="{StaticResource Card}" Margin="0,8,0,0">
             <StackPanel>
               <!-- One click fills the fields; it never applies on its own -->
               <StackPanel Margin="0,0,0,10">
@@ -593,14 +592,13 @@
                 <ui:Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></ui:Button.ContentTemplate>
               </ui:Button>
             </StackPanel>
-                  </Border>
                  </Expander>
                  <Expander Header="{Binding Diagnostics.SectionTitle}" Margin="0,8,0,0" Expanded="ToolExpanded">
-                  <Border Style="{StaticResource Card}"><StackPanel>
+                  <StackPanel>
                    <ui:Button Content="{DynamicResource NetworkTests.OpenWindow}" Click="OpenPingWindowClick"
                     Style="{StaticResource SubtleButton}" HorizontalAlignment="Right" Margin="0,0,0,8"/>
                    <views:AdapterDiagnosticsPanel DataContext="{Binding Diagnostics}"/>
-                  </StackPanel></Border>
+                  </StackPanel>
                  </Expander>
                  <Expander Header="{DynamicResource Workspace.History}" Margin="0,8,0,0" Expanded="ToolExpanded">
                   <StackPanel>
