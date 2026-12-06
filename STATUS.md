@@ -1,5 +1,11 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Micro-animation proposal — UI-MOTION-01, 2026-12-06
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, base `099586e`. Phase 07 AWAITING_REVIEW. No product code changed.
+- Owner asked for professional micro-animations everywhere they fit. [Proposal](docs/spec/MOTION_SYSTEM_PROPOSAL.md): inventory of current motion (ADR-072 `MotionCue`, WPF-UI Expander/ToggleSwitch; WPF-UI Button and ContentDialog have none), principles drawn from the VMA audit, tokens 83/167/250 ms with Fluent curves, 24 catalogued effects (MO-01–24) in stages A and B, a single motion policy and a test plan. Research: Microsoft Learn motion pages, Fluent 2, WPF-UI 4.2.0 templates and Context7 docs for WPF-UI 4.2.1.
+- Tests: NOT RUN (documentation only). Next action: owner decides on the proposal and the stage A scope; a new ADR then supersedes the DESIGN.md "No new motion scheme" rule.
+
 ## Profile dialog removed — UI-PROFILE-INLINE-02, 2026-12-06
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, base `92a6126`; the commit is "ui: remove the unused profile dialog (UI-PROFILE-INLINE-02)". Not pushed, no version bump. Phase 07 AWAITING_REVIEW. Completed local task: UI-PROFILE-INLINE-02.

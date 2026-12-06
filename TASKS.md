@@ -1,5 +1,9 @@
 # Traceable task backlog
 
+## Micro-animation system — 2026-12-06
+
+- [ ] **UI-MOTION-01** — Owner request: professional micro-animations wherever they help. **AC:** owner approves the [proposal](docs/spec/MOTION_SYSTEM_PROPOSAL.md) and a new ADR replaces DESIGN.md "No new motion scheme"; one motion policy (Windows animation setting, high contrast, render tier, RDP); tokens 83/167/250 ms with Fluent curves; persistent chrome never fades; stage A (MO-01–04, 07, 11–15, 20) then stage B; unit tests for the helper, a new `--motion` ProjectUiSmoke mode and all existing modes PASS with 0 binding errors. **State:** PROPOSED, awaiting owner decision. No code changed.
+
 ## In-page profile editor — 2026-12-06
 
 - [x] **UI-PROFILE-INLINE-01** — Owner review of 1.1.14: Add Profile should not open a popup. The editor should open inside the page like Manual network settings, with Edit and Save draft using it too (ADR-084). **AC:** in-page expander editor in the Manual layout; detached draft until Keep; discard prompts on replace, cancel, tab close and exit; no JSON or apply change; unit and focused WPF modes PASS. **State:** VERIFIED_LOCAL at `87d3ee1`. 1189 unit tests PASS; 7 ProjectUiSmoke modes PASS with 0 binding errors. NOT RUN: full harness, owner check and install. [Verification and limits](STATUS.md#in-page-profile-editor--ui-profile-inline-01--adr-084-2026-12-06).
