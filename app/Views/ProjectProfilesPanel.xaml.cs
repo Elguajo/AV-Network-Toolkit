@@ -1,6 +1,8 @@
 using System;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using NetworkProfileManager.Helpers;
 using NetworkProfileManager.Models;
 using NetworkProfileManager.ViewModels;
 
@@ -14,6 +16,16 @@ public partial class ProjectProfilesPanel : UserControl
     public string TargetLabel { get => (string)GetValue(TargetLabelProperty); set => SetValue(TargetLabelProperty, value); }
     /// <summary>Profile id and whether to apply even when the adapter already matches (Apply again).</summary>
     public event Action<string, bool>? ApplyRequested;
+    public static readonly DependencyProperty ApplyOnceLabelProperty = DependencyProperty.Register(
+        nameof(ApplyOnceLabel), typeof(string), typeof(ProjectProfilesPanel), new PropertyMetadata("Apply once"));
+    /// <summary>ADR-085: "Apply once to {adapter}" in the profile editor.</summary>
+    public string ApplyOnceLabel { get => (string)GetValue(ApplyOnceLabelProperty); set => SetValue(ApplyOnceLabelProperty, value); }
+    public static readonly DependencyProperty CanApplyOnceProperty = DependencyProperty.Register(
+        nameof(CanApplyOnce), typeof(bool), typeof(ProjectProfilesPanel), new PropertyMetadata(false));
+    public bool CanApplyOnce { get => (bool)GetValue(CanApplyOnceProperty); set => SetValue(CanApplyOnceProperty, value); }
+    /// <summary>Applies frozen editor settings without storing them; true only when the apply completed.</summary>
+    internal Func<ProjectProfile, Task<bool>>? ApplyOnce { get; set; }
+    private bool _applyingOnce;
     /// <summary>Opens the in-page profile editor for a new profile (shared toolbar, ADR-078).</summary>
     public void AddProfile() => Edit(null);
     private void More_Click(object sender, RoutedEventArgs e)
@@ -29,10 +41,12 @@ public partial class ProjectProfilesPanel : UserControl
     {
         if (DataContext is ProjectViewModel vm && vm.BeginProfileDraft(profile)) ShowEditor();
     }
-    /// <summary>Opens the in-page editor for a new profile seeded from the manual settings (ADR-081).</summary>
-    public void AddProfile(ProjectProfileEditor seed)
+    /// <summary>Opens the in-page editor for a new profile with prefilled values (IP Scanner draft, ADR-085).</summary>
+    public bool AddProfile(ProjectProfileEditor seed)
     {
-        if (DataContext is ProjectViewModel vm && vm.BeginProfileDraft(null, seed)) ShowEditor();
+        if (DataContext is not ProjectViewModel vm || !vm.BeginProfileDraft(null, seed)) return false;
+        ShowEditor();
+        return true;
     }
     private DateTime _revealUntil;
     private void ShowEditor()
@@ -64,6 +78,35 @@ public partial class ProjectProfilesPanel : UserControl
         if (!vm.KeepProfileDraft() && draft.FirstInvalidField is { } field) Fields.FocusField(field);
     }
     private void CancelDraft_Click(object sender, RoutedEventArgs e) => (DataContext as ProjectViewModel)?.CancelProfileDraft();
+    private void Preset_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is ProjectViewModel { ProfileDraft: { } draft } && (sender as FrameworkElement)?.Tag is VendorPreset preset)
+            draft.ApplyPreset(preset);
+    }
+    private void PasteCidr_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ProjectViewModel { ProfileDraft: { } draft }) return;
+        if (!draft.PasteAddressAndPrefix(ClipboardHelper.ReadText()))
+        {
+            NotificationService.Warning(Loc.Get("Uxs.CidrInvalid"));
+            return;
+        }
+        NotificationService.Info(Loc.Format("Uxs.CidrFilled", draft.Address, draft.Prefix));
+        Fields.FocusField(nameof(ProjectProfileEditor.Address), scroll: false);
+    }
+    // ADR-085: apply the form once without keeping it. The editor closes only after a completed apply.
+    private async void ApplyOnce_Click(object sender, RoutedEventArgs e)
+    {
+        if (_applyingOnce || ApplyOnce == null || DataContext is not ProjectViewModel { ProfileDraft: { } draft } vm) return;
+        if (vm.ProfileDraftForApplyOnce() is not { } profile)
+        {
+            if (draft.FirstInvalidField is { } field) Fields.FocusField(field);
+            return;
+        }
+        _applyingOnce = true;
+        try { if (await ApplyOnce(profile)) vm.CloseProfileDraftAfterApply(draft); }
+        finally { _applyingOnce = false; }
+    }
     // ADR-081: the main window applies through the short path; the profile is frozen there.
     private void Apply_Click(object sender, RoutedEventArgs e)
     {

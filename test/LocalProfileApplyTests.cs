@@ -137,6 +137,55 @@ public sealed class LocalProfileApplyTests : IDisposable
         Assert.Equal(0, s.Begins + s.Executes + s.Finishes);
     }
 
+    // ADR-085 step 3: Apply once runs the row's apply path for the editor's values without storing them.
+    [Fact]
+    public async Task ApplyOnceAsksJournalsAndRecordsHistoryWithoutKeepingAProfile()
+    {
+        var s = new Surface();
+        var id = s.Current.Identity.Id.ToString();
+        var vm = new MainViewModel(() => new() { new() { Id = id, Name = "Ethernet fixture" } }, apply: s.Service());
+        var project = new ProjectViewModel(new Dialogs());
+        vm.ActiveProjectProvider = () => project;
+        Assert.True(project.BeginProfileDraft(null));
+        var draft = project.ProfileDraft!;
+        draft.IsStatic = true; draft.Address = "192.0.2.20"; draft.Prefix = "24";
+        var frozen = project.ProfileDraftForApplyOnce()!;
+        bool accept = false; int confirmations = 0;
+        vm.ConfirmHandler = (_, _) => { confirmations++; return Task.FromResult(accept); };
+
+        Assert.False(await vm.ApplyProfileOnceAsync(project, frozen));
+        Assert.Equal((1, 0, 0), (confirmations, s.Begins, s.Executes));
+        Assert.Empty(new HistoryRepository().Load(id));
+
+        accept = true;
+        Assert.True(await vm.ApplyProfileOnceAsync(project, frozen));
+        Assert.Equal((2, 1, 1), (confirmations, s.Begins, s.Executes));
+        Assert.Equal("192.0.2.20", s.Executed!.Desired.Address);
+        Assert.Equal(Loc.Get("Profiles.ApplyOnceName"), Assert.Single(new HistoryRepository().Load(id)).ProfileName);
+        Assert.Empty(project.Profiles);
+        Assert.False(project.HasUnsavedChanges);
+        Assert.False(project.IsApplying);
+
+        // Unlike a kept profile, Apply once does not skip an adapter that already matches.
+        Assert.True(await vm.ApplyProfileOnceAsync(project, frozen));
+        Assert.Equal((3, 2, 2), (confirmations, s.Begins, s.Executes));
+        Assert.True(project.CloseProfileDraftAfterApply(draft));
+        Assert.False(project.HasProfileDraft);
+    }
+
+    [Fact]
+    public async Task ApplyOnceNeedsTheSelectedAdapter()
+    {
+        var s = new Surface();
+        var vm = new MainViewModel(() => new(), apply: s.Service());
+        var project = new ProjectViewModel(new Dialogs());
+        var profile = new ProjectProfile { Name = "Once", Mode = "dhcp" };
+        int confirmations = 0;
+        vm.ConfirmHandler = (_, _) => { confirmations++; return Task.FromResult(true); };
+        Assert.False(await vm.ApplyProfileOnceAsync(project, profile));
+        Assert.Equal((0, 0), (confirmations, s.Executes));
+    }
+
     [Fact]
     public async Task ReapplyAndEditedProjectProfileStillRequireConsentAndJournalChanges()
     {

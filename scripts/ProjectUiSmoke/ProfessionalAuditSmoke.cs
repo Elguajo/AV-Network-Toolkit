@@ -146,8 +146,8 @@ internal static partial class Program
                     throw new Exception("Scanner did not stage the selected row in an editable device draft.");
                 Capture(modal, Path.Combine(output, $"scanner-device-draft-{suffix}.png"));
             });
-            if (project.Devices.Count != deviceCount || ethernet.EditIp != "192.0.2.100")
-                throw new Exception("Cancelled device draft changed the project or computer IP draft.");
+            if (project.Devices.Count != deviceCount || project.HasProfileDraft)
+                throw new Exception("Cancelled device draft changed the project or opened a computer IP draft.");
 
             var originalDevice = project.SelectedDevice;
             WithDeviceModal(scanner, add, dialogs, modal =>
@@ -159,11 +159,12 @@ internal static partial class Program
                 DeviceClick((Button)modal.FindName("KeepButton"));
             });
             if (project.Devices.Count != deviceCount + 1 || project.SelectedDevice?.Ip != row.IpAddress
-                || ethernet.EditIp != "192.0.2.100")
-                throw new Exception("Saving the device draft lost its original IP or edited the computer draft.");
+                || project.HasProfileDraft)
+                throw new Exception("Saving the device draft lost its original IP or opened a computer IP draft.");
             project.SelectedDevice = originalDevice;
             grid.SelectedItem = row; Pump();
 
+            int profiles = project.Profiles.Count;
             foreach (var action in new[] { "cancel", "switch", "confirm" })
             {
                 DeviceClick(draft);
@@ -179,14 +180,22 @@ internal static partial class Program
                 DeviceClick(action == "cancel" ? cancel : confirm);
                 AwaitUi(() => !dialog.IsVisible, "Draft review did not close.");
                 Pump();
-                if (wifi.EditIp != "198.51.100.25" || !wifi.EditIsDhcp
-                    || ethernet.EditIp != (action == "confirm" ? row.IpAddress : "192.0.2.100")
-                    || ethernet.Info.CurrentIp != "192.0.2.100")
-                    throw new Exception("Scanner applied, retargeted or changed a draft without consent.");
+                // ADR-085: Fill draft opens the profile editor for a new static profile; it never applies.
+                if (project.HasProfileDraft != (action == "confirm") || ethernet.Info.CurrentIp != "192.0.2.100"
+                    || wifi.Info.CurrentIp != "198.51.100.25" || project.Profiles.Count != profiles)
+                    throw new Exception("Scanner applied, retargeted or opened a draft without consent.");
                 if (action == "switch" && model.StatusText != Loc.Get("Scanner.DraftTargetChanged"))
                     throw new Exception("Target change was not explained.");
-                if (action == "confirm" && model.StatusText != Loc.Format("Scanner.DraftStaged", ethernet.Name))
-                    throw new Exception("Scanner did not report that only the draft changed.");
+                if (action == "confirm")
+                {
+                    var opened = project.ProfileDraft!;
+                    if (!project.ProfileDraftIsNew || opened.Name != "" || opened.Mode != "static" || opened.Address != row.IpAddress
+                        || opened.Prefix != "23" || opened.Gateway != "" || opened.DnsMode != "leave-unchanged")
+                        throw new Exception("Fill draft did not open a new static profile with the device address on the adapter prefix.");
+                    if (model.StatusText != Loc.Format("Scanner.DraftStaged", ethernet.Name))
+                        throw new Exception("Scanner did not report that only a profile draft opened.");
+                    if (!project.CancelProfileDraft()) throw new Exception("An untouched scanner draft asked before closing.");
+                }
                 vm.SelectedAdapter = ethernet;
             }
 

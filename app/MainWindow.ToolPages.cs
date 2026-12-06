@@ -106,7 +106,7 @@ public partial class MainWindow
                 }
                 if (_scannerPage == null)
                 {
-                    var view = new IpScannerView { AddDeviceDraft = ShowDeviceDraft };
+                    var view = new IpScannerView { AddDeviceDraft = ShowDeviceDraft, OpenProfileDraft = OpenScannerDraft };
                     view.Initialize(main?.SelectedAdapter, () => main == null || main.IsLoading ? null : main.SelectedAdapter, _dialogService);
                     _scannerPage = AddToolPage(view, null);
                 }
@@ -168,7 +168,7 @@ public partial class MainWindow
         if (DataContext is not MainViewModel vm) return;
         if (_toolPage == ToolPageKind.Scanner)
             new IpScannerWindow(vm.SelectedAdapter, () => vm.IsLoading ? null : vm.SelectedAdapter)
-                { Owner = this, AddDeviceDraft = ShowDeviceDraft }.Show();
+                { Owner = this, AddDeviceDraft = ShowDeviceDraft, OpenProfileDraft = OpenScannerDraft }.Show();
         else if (_toolPage == ToolPageKind.Tests && _testsPage?.DataContext is AdapterDiagnosticsViewModel tests)
             ShowNetworkTestsWindow(this, tests.CreatePeer());
     }

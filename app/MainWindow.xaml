@@ -521,116 +521,14 @@
                   </WrapPanel>
                  </StackPanel>
                  <StackPanel Style="{StaticResource SelectedAdapterSection}">
-                 <!-- ADR-081: one profile list; every profile belongs to the open project. -->
+                 <!-- ADR-081: one profile list; every profile belongs to the open project. ADR-085: no Manual section; the editor applies once. -->
                  <StackPanel x:Name="ProfileList">
                   <views:ProfilePanel/>
                   <views:ProjectProfilesPanel x:Name="ProjectProfiles" DataContext="{Binding Project, ElementName=MainRoot}"
-                    TargetLabel="{Binding DataContext.ApplyTargetLabel, ElementName=MainRoot}"/>
+                    TargetLabel="{Binding DataContext.ApplyTargetLabel, ElementName=MainRoot}"
+                    ApplyOnceLabel="{Binding DataContext.ApplyOnceLabel, ElementName=MainRoot}"
+                    CanApplyOnce="{Binding DataContext.CanTargetSelectedAdapter, ElementName=MainRoot}"/>
                  </StackPanel>
-                 <Expander Header="{DynamicResource Workspace.Manual}" Margin="0,12,0,0" Expanded="ToolExpanded">
-            <StackPanel>
-              <!-- One click fills the fields; it never applies on its own -->
-              <StackPanel Margin="0,0,0,10">
-                <TextBlock Text="{DynamicResource EditBar.Presets}"
-                           Style="{StaticResource FieldLabel}"
-                           ToolTip="{DynamicResource EditBar.PresetsTooltip}"/>
-                <ItemsControl ItemsSource="{Binding VendorPresets}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <WrapPanel/>
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <ui:Button Content="{Binding Name}" ToolTip="{Binding Description}"
-                                 FontSize="13" Padding="10,4" Margin="0,0,6,4"
-                                 Command="{Binding DataContext.ApplyPresetCommand,
-                                           RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                 CommandParameter="{Binding}"/>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
-
-              <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                <RadioButton Content="{DynamicResource EditBar.Dhcp}"
-                             IsChecked="{Binding SelectedAdapter.EditIsDhcp, FallbackValue=False}"
-                             Margin="0,0,24,0"/>
-                <RadioButton Content="{DynamicResource EditBar.Static}"
-                             IsChecked="{Binding SelectedAdapter.EditIsStatic, FallbackValue=True}"/>
-              </StackPanel>
-
-              <Grid>
-                <Grid.Resources>
-                  <!-- Address fields only apply to a static setup. -->
-                  <Style x:Key="StaticOnlyField" TargetType="StackPanel">
-                    <Setter Property="IsEnabled" Value="{Binding SelectedAdapter.EditIsStatic, FallbackValue=False}"/>
-                  </Style>
-                </Grid.Resources>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*"/>
-                  <ColumnDefinition Width="12"/>
-                  <ColumnDefinition Width="*"/>
-                  <ColumnDefinition Width="12"/>
-                  <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                  <RowDefinition Height="Auto"/>
-                  <RowDefinition Height="10"/>
-                  <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
-                <StackPanel Grid.Row="0" Grid.Column="0" Style="{StaticResource StaticOnlyField}">
-                  <TextBlock Text="{DynamicResource Ux.ComputerIp}" Style="{StaticResource FieldLabel}"/>
-                  <ui:TextBox input:Ipv4Entry.Enabled="True" Text="{Binding SelectedAdapter.EditIp, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
-                              AutomationProperties.Name="{DynamicResource Ux.ComputerIp}"/>
-                </StackPanel>
-                <StackPanel Grid.Row="0" Grid.Column="2" Style="{StaticResource StaticOnlyField}">
-                  <TextBlock Text="{DynamicResource EditBar.Subnet}" Style="{StaticResource FieldLabel}"/>
-                  <ui:TextBox input:Ipv4Entry.Enabled="True" Text="{Binding SelectedAdapter.EditSubnet, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
-                              AutomationProperties.Name="{DynamicResource EditBar.Subnet}"/>
-                </StackPanel>
-                <StackPanel Grid.Row="0" Grid.Column="4" Style="{StaticResource StaticOnlyField}">
-                  <TextBlock Text="{DynamicResource EditBar.Gateway}" Style="{StaticResource FieldLabel}"/>
-                  <ui:TextBox input:Ipv4Entry.Enabled="True" Text="{Binding SelectedAdapter.EditGateway, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
-                              AutomationProperties.Name="{DynamicResource EditBar.Gateway}"/>
-                </StackPanel>
-                <StackPanel Grid.Row="2" Grid.Column="0" Style="{StaticResource StaticOnlyField}">
-                  <TextBlock Text="{DynamicResource EditBar.PrimaryDns}" Style="{StaticResource FieldLabel}"/>
-                  <ui:TextBox input:Ipv4Entry.Enabled="True" Text="{Binding SelectedAdapter.EditPrimaryDns, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
-                              AutomationProperties.Name="{DynamicResource EditBar.PrimaryDns}"/>
-                </StackPanel>
-                <StackPanel Grid.Row="2" Grid.Column="2" Style="{StaticResource StaticOnlyField}">
-                  <TextBlock Text="{DynamicResource EditBar.SecondaryDns}" Style="{StaticResource FieldLabel}"/>
-                  <ui:TextBox input:Ipv4Entry.Enabled="True" Text="{Binding SelectedAdapter.EditSecondaryDns, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
-                              AutomationProperties.Name="{DynamicResource EditBar.SecondaryDns}"/>
-                </StackPanel>
-
-              </Grid>
-              <TextBlock Text="{DynamicResource Uxs.StaticFieldsHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
-                         Margin="0,8,0,0" Visibility="{Binding SelectedAdapter.EditIsStatic, Converter={StaticResource BoolToVis}}"/>
-              <WrapPanel Margin="0,4,0,0">
-                <ui:Button Content="{DynamicResource Uxs.PasteCidr}" Click="PasteCidr_Click" IsEnabled="{Binding SelectedAdapter.EditIsStatic}"
-                           Style="{StaticResource SubtleButton}" Margin="0,0,8,0"/>
-                <ui:Button Content="{DynamicResource Uxs.SaveDraft}" Click="SaveDraft_Click" Style="{StaticResource SubtleButton}"/>
-              </WrapPanel>
-              <TextBlock x:Name="ManualValidation" Text="{Binding SelectedAdapter.EditValidationMessage}"
-                         Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
-                         Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite">
-                <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
-                  <Style.Triggers><DataTrigger Binding="{Binding SelectedAdapter.EditValidationMessage}" Value="">
-                    <Setter Property="Visibility" Value="Collapsed"/>
-                  </DataTrigger></Style.Triggers>
-                </Style></TextBlock.Style>
-              </TextBlock>
-              <ui:Button x:Name="ManualApply" Content="{Binding ApplyTargetLabel}" Appearance="Primary"
-                         HorizontalAlignment="Right" MinWidth="96" Margin="0,8,0,0" Command="{Binding ApplyCommand}"
-                         AutomationProperties.Name="{Binding ApplyTargetLabel}"
-                         AutomationProperties.HelpText="{Binding SelectedAdapter.EditValidationMessage}">
-                <ui:Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></ui:Button.ContentTemplate>
-              </ui:Button>
-            </StackPanel>
-                 </Expander>
                 </StackPanel>
              </StackPanel>
             </ScrollViewer>
@@ -692,7 +590,8 @@
               BorderThickness="1" CornerRadius="8" Padding="24,16"
               HorizontalAlignment="Center" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal">
-          <ui:ProgressRing Width="20" Height="20" IsIndeterminate="True" Margin="0,0,12,0"/>
+          <!-- AUD-03: an indeterminate ring animates even while collapsed; spin only while shown. -->
+          <ui:ProgressRing Width="20" Height="20" IsIndeterminate="{Binding IsLoading}" Margin="0,0,12,0"/>
           <TextBlock Text="{Binding ApplyProgress}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
       </Border>

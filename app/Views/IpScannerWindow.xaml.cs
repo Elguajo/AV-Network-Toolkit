@@ -9,6 +9,7 @@ namespace NetworkProfileManager.Views
     public partial class IpScannerWindow : Wpf.Ui.Controls.FluentWindow
     {
         internal Action<Window, ProjectDevice>? AddDeviceDraft { get => View.AddDeviceDraft; init => View.AddDeviceDraft = value; }
+        internal Func<AdapterViewModel, string, bool>? OpenProfileDraft { get => View.OpenProfileDraft; init => View.OpenProfileDraft = value; }
 
         internal IpScannerWindow(AdapterViewModel? adapter, Func<AdapterViewModel?> currentDraftTarget)
         {

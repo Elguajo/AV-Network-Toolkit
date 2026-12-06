@@ -52,7 +52,7 @@ internal static partial class Program
             {
                 CheckProfilePage(output);
                 if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
-                Console.WriteLine("PASS: Last change line, History dialog, details and cancelled Clear history close the dialog first; no-history adapter; Light/Dark normal/minimum; 0 binding errors.");
+                Console.WriteLine("PASS: Last change line, History dialog, details and cancelled Clear history close the dialog first; no-history adapter; no Manual section, editor Apply once (invalid stays, Cancel keeps, Apply closes without a profile); Light/Dark normal/minimum; 0 binding errors.");
                 return 0;
             }
             if (args.Contains("--tool-pages"))

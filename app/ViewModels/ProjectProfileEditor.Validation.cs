@@ -11,16 +11,17 @@ namespace NetworkProfileManager.ViewModels;
 // Presentation-only checks. ProjectJson remains the independent authoritative gate.
 public sealed partial class ProjectProfileEditor : IDataErrorInfo
 {
-    private bool _showValidation;
+    private bool _showValidation, _nameOptional;
     private static readonly string[] Fields = { nameof(Name), nameof(Mode), nameof(Address), nameof(Prefix), nameof(Gateway), nameof(DnsMode), nameof(Dns1), nameof(Dns2) };
     public string? FirstInvalidField => Fields.FirstOrDefault(p => FieldError(p).Length != 0);
     public string Error => FirstInvalidField is { } invalidField ? FieldError(invalidField) : "";
     public string this[string property] => _showValidation ? FieldError(property) : "";
-    public void ShowValidation() { _showValidation = true; Changed(string.Empty); }
+    /// <summary>Shows field errors. Apply once (ADR-085) validates without a name; keeping a profile needs one.</summary>
+    public void ShowValidation(bool nameOptional = false) { _showValidation = true; _nameOptional = nameOptional; Changed(string.Empty); }
 
     private string FieldError(string field)
     {
-        if (field == nameof(Name)) return string.IsNullOrWhiteSpace(Name) ? Loc.Get("Ux.NameError") : "";
+        if (field == nameof(Name)) return !_nameOptional && string.IsNullOrWhiteSpace(Name) ? Loc.Get("Ux.NameError") : "";
         if (field == nameof(Mode)) return Mode is "static" or "dhcp" ? "" : Loc.Get("Ux.ModeError");
         if (!IsStatic) return "";
         var validAddress = Host(Address, out var address);

@@ -50,7 +50,7 @@ Binaries are unsigned. Verify the download against the release's `SHA256SUMS.txt
 ## Quick start
 
 1. **Select the adapter connected to your equipment.** Check its name and current IP, subnet, gateway and DNS in the workspace.
-2. **Create a network profile.** Choose **Add Profile** in the open project (or **Save as profile** from manual settings). Profiles belong to the project and apply to the adapter selected on the left. Enter the address the **computer** should use.
+2. **Create a network profile.** Choose **Add Profile** in the open project. Profiles belong to the project and apply to the adapter selected on the left. Enter the address the **computer** should use, or start from a vendor preset. To try an address without keeping it, use **Apply once** in the same form.
 3. **Apply deliberately.** Use the adapter-named Apply action, review current and requested settings, then confirm. Windows requests elevation for the change; unsupported configurations are blocked with a reason.
 4. **Add the equipment.** In **Device interfaces**, save its HTTP/HTTPS URL and optionally associate a project profile. Keep the entry, then save the project.
 5. **Open or diagnose.** Use **Open Web Interface** to open the link. Choose **Apply & Open** when the associated profile should be reviewed and applied first, or open **Network tests** to check a specific destination.

@@ -69,34 +69,16 @@ namespace NetworkProfileManager
             WorkspaceTabs.SelectedIndex = 0;
             ProjectProfiles.AddProfile();
         }
-        private void ToolExpanded(object sender, RoutedEventArgs e)
+        // ADR-085: IP Scanner "Fill draft" opens the profile editor for a new static profile with the
+        // device address. Nothing is applied; the adapter must still be the one the scanner reviewed.
+        internal bool OpenScannerDraft(AdapterViewModel adapter, string address)
         {
-            if (ReferenceEquals(sender, e.OriginalSource) && sender is FrameworkElement control) control.BringIntoView();
-        }
-
-        private async void PasteCidr_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is not MainViewModel { SelectedAdapter: { EditIsStatic: true } adapter } vm) return;
-            if (ClipboardHelper.ReadText() is not { } text || !Ipv4Entry.TryReadCidr(text, out var ip, out var mask))
-            {
-                NotificationService.Warning(Loc.Get("Uxs.CidrInvalid"));
-                return;
-            }
-            var original = (adapter.EditIp, adapter.EditSubnet);
-            if (!await ConfirmDraftAsync(Loc.Get("Uxs.PasteCidr"), Loc.Format("Uxs.CidrReview", adapter.Name, ip, mask), Loc.Get("Uxs.FillCidr"))) return;
-            if (!ReferenceEquals(vm.SelectedAdapter, adapter) || vm.IsLoading || !adapter.EditIsStatic
-                || original != (adapter.EditIp, adapter.EditSubnet))
-            { NotificationService.Warning(Loc.Get("Uxs.CidrChanged")); return; }
-            adapter.EditIp = ip;
-            adapter.EditSubnet = mask;
-            NotificationService.Info(Loc.Format("Uxs.CidrFilled", ip, mask));
-        }
-
-        private void SaveDraft_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is not MainViewModel { SelectedAdapter: { } target }) return;
-            // ADR-081: a profile saved from the manual settings goes to the active project.
-            ProjectProfiles.AddProfile(ProjectProfileConversion.ToEditor(target.CaptureDraft()));
+            if (DataContext is not MainViewModel vm || vm.IsLoading || !ReferenceEquals(vm.SelectedAdapter, adapter)) return false;
+            ShowToolPage(ToolPageKind.None);
+            WorkspaceTabs.SelectedIndex = 0;
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            Activate();
+            return ProjectProfiles.AddProfile(ProjectProfileEditor.ForScannedAddress(address, adapter.Info.CurrentSubnet));
         }
 
         public bool ConfirmApplicationExit()
@@ -178,6 +160,8 @@ namespace NetworkProfileManager
             {
                 if (DataContext is MainViewModel vm) await vm.ApplyProjectProfileAsync(Project, id, forceReapply: again);
             };
+            ProjectProfiles.ApplyOnce = profile => DataContext is MainViewModel vm
+                ? vm.ApplyProfileOnceAsync(Project, profile) : Task.FromResult(false);
             InitializeProjectTabs();
             RegisterProfileHotkeys();
             InitializeNavigation();

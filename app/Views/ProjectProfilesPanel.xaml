@@ -3,6 +3,7 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
  xmlns:converters="clr-namespace:NetworkProfileManager.Converters"
+ xmlns:models="clr-namespace:NetworkProfileManager.Models"
  xmlns:views="clr-namespace:NetworkProfileManager.Views">
  <UserControl.Resources>
   <converters:ProjectProfileSummaryConverter x:Key="ProfileSummary"/>
@@ -71,10 +72,27 @@
     </DataTemplate>
    </ItemsControl.ItemTemplate>
   </ItemsControl>
-  <!-- Add, Edit and "Save draft as profile" open here instead of a separate window. -->
+  <!-- Add, Edit and the IP Scanner draft open here instead of a separate window (ADR-085). -->
   <Expander x:Name="ProfileEditor" Header="{Binding ProfileDraftTitle}" IsExpanded="True" SizeChanged="ProfileEditor_SizeChanged" Margin="0,8,0,0" Visibility="{Binding HasProfileDraft, Converter={StaticResource BoolToVis}}">
    <StackPanel>
     <TextBlock Text="{DynamicResource Workspace.EditorHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+    <!-- ADR-085 step 3: one click fills the form; it never applies or keeps anything. -->
+    <StackPanel x:Name="DraftShortcuts" Margin="0,0,0,12">
+     <TextBlock Text="{DynamicResource EditBar.Presets}" Style="{StaticResource FieldLabel}" ToolTip="{DynamicResource EditBar.PresetsTooltip}"/>
+     <WrapPanel>
+      <ItemsControl x:Name="PresetChips" ItemsSource="{x:Static models:VendorPreset.All}">
+       <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+       <ItemsControl.ItemTemplate>
+        <DataTemplate>
+         <ui:Button Content="{Binding Name}" ToolTip="{Binding Description}" FontSize="13" Padding="10,4" Margin="0,0,6,4"
+                    Tag="{Binding}" Click="Preset_Click" AutomationProperties.HelpText="{DynamicResource EditBar.PresetsTooltip}"/>
+        </DataTemplate>
+       </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <ui:Button x:Name="PasteCidr" Content="{DynamicResource Uxs.PasteCidr}" Click="PasteCidr_Click" Style="{StaticResource SubtleButton}"
+                 Padding="10,4" Margin="0,0,0,4" ToolTip="{DynamicResource Uxs.CidrInvalid}"/>
+     </WrapPanel>
+    </StackPanel>
     <views:ProjectProfileFields x:Name="Fields" DataContext="{Binding ProfileDraft}"/>
     <TextBlock x:Name="EditorError" Text="{Binding ProfileDraftError}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
                Margin="0,8,0,0" AutomationProperties.LiveSetting="Assertive">
@@ -82,10 +100,17 @@
       <Style.Triggers><DataTrigger Binding="{Binding ProfileDraftError}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
      </Style></TextBlock.Style>
     </TextBlock>
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-     <ui:Button x:Name="CancelDraft" Content="{DynamicResource Common.Cancel}" Click="CancelDraft_Click" MinWidth="96" Margin="0,0,8,0"/>
-     <ui:Button x:Name="KeepDraft" Content="{DynamicResource Project.KeepProfile}" Appearance="Primary" Click="KeepDraft_Click" MinWidth="96"/>
-    </StackPanel>
+    <WrapPanel HorizontalAlignment="Right" Margin="0,12,0,0">
+     <ui:Button x:Name="CancelDraft" Content="{DynamicResource Common.Cancel}" Click="CancelDraft_Click" MinWidth="96" Margin="0,0,8,8"/>
+     <ui:Button x:Name="ApplyOnceDraft" Click="ApplyOnce_Click" MinWidth="96" Margin="0,0,8,8"
+                Content="{Binding ApplyOnceLabel, ElementName=PanelRoot}" IsEnabled="{Binding CanApplyOnce, ElementName=PanelRoot}"
+                ToolTip="{DynamicResource Profiles.ApplyOnceHint}"
+                AutomationProperties.Name="{Binding ApplyOnceLabel, ElementName=PanelRoot}"
+                AutomationProperties.HelpText="{DynamicResource Profiles.ApplyOnceHint}">
+      <ui:Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" MaxWidth="220"/></DataTemplate></ui:Button.ContentTemplate>
+     </ui:Button>
+     <ui:Button x:Name="KeepDraft" Content="{DynamicResource Project.KeepProfile}" Appearance="Primary" Click="KeepDraft_Click" MinWidth="96" Margin="0,0,0,8"/>
+    </WrapPanel>
    </StackPanel>
   </Expander>
  </StackPanel>

@@ -80,42 +80,15 @@ internal static partial class Program
                 window = new MainWindow(main, new ProjectViewModel(new FakeDialogs(), new FakeBrowser()), (_, _, _) => throw new Exception("Unexpected apply"))
                 { Width = minimum ? 760 : 1200, Height = minimum ? 520 : 850 };
                 window.Show(); Pump();
-                var expander = Descendants(window).OfType<Expander>().Single(e => e.Header?.ToString() == Loc.Get("Workspace.Manual"));
-                expander.IsExpanded = true; Pump();
-                var mask = BoundTextBox(window, "SelectedAdapter.EditSubnet");
-                SetText(mask, "255.0.255.0");
-                if (main.ApplyCommand.CanExecute(null) || !Validation.GetHasError(mask))
-                    throw new Exception("Manual mask passed syntactic validation without the apply semantics.");
-                SetText(mask, "255.255.255.0");
-                var primary = BoundTextBox(window, "SelectedAdapter.EditPrimaryDns");
-                var secondary = BoundTextBox(window, "SelectedAdapter.EditSecondaryDns");
-                SetText(primary, "not-an-ip");
-                if (main.ApplyCommand.CanExecute(null) || !Validation.GetHasError(primary)) throw new Exception("Manual DNS did not disable Apply or show its error.");
-                var message = (TextBlock)window.FindName("ManualValidation");
-                var applyButton = (Wpf.Ui.Controls.Button)window.FindName("ManualApply");
-                applyButton.BringIntoView(); Pump();
-                AssertWorkspaceBounds(window, applyButton);
-                if (!message.IsVisible || message.Text != main.SelectedAdapter!.EditValidationMessage
-                    || applyButton.Content?.ToString() != main.ApplyTargetLabel)
-                    throw new Exception("Manual Apply lost its target or visible validation guidance.");
-                Capture(window, Path.Combine(output, $"manual-invalid-dns-{suffix}.png"));
-                SetText(primary, "192.0.2.53"); SetText(secondary, "192.0.2.53");
-                if (main.ApplyCommand.CanExecute(null) || !Validation.GetHasError(secondary) || Validation.GetHasError(primary))
-                    throw new Exception("Cross-field duplicate DNS validation is stale.");
-                secondary.BringIntoView(); Pump();
-                Capture(window, Path.Combine(output, $"manual-duplicate-dns-{suffix}.png"));
-                SetText(primary, "");
-                if (!Validation.GetHasError(primary)) throw new Exception("Secondary-only DNS has no primary field guidance.");
-                Capture(window, Path.Combine(output, $"manual-secondary-only-{suffix}.png"));
-                main.SelectedAdapter!.EditIsDhcp = true; Pump();
-                if (!main.ApplyCommand.CanExecute(null) || Validation.GetHasError(primary) || Validation.GetHasError(secondary))
-                    throw new Exception("DHCP retained disabled static DNS errors.");
-                main.SelectedAdapter.EditIsDhcp = false; SetText(primary, "192.0.2.54");
-                if (!main.ApplyCommand.CanExecute(null) || Validation.GetHasError(primary) || Validation.GetHasError(secondary))
-                    throw new Exception("Corrected manual DNS did not restore Apply.");
-                CheckManualIpv4Input(window, main);
-                CheckSaveManualDraft(window, main);
-                Capture(window, Path.Combine(output, $"manual-ipv4-entry-{suffix}.png"));
+                // ADR-085: Manual network settings is gone; the in-page profile editor takes its shortcuts and IPv4 entry.
+                if (window.FindName("ManualApply") != null || window.FindName("ManualValidation") != null)
+                    throw new Exception("The profile page still shows Manual network settings.");
+                window.AddProjectProfile(); SettleProfileEditor();
+                var draft = window.Project.ProfileDraft ?? throw new Exception("Add profile did not open the in-page editor.");
+                CheckEditorPresets(window, draft);
+                CheckEditorIpv4Input(window, draft);
+                Capture(window, Path.Combine(output, $"editor-ipv4-entry-{suffix}.png"));
+                if (!window.Project.CancelProfileDraft() || window.Project.Profiles.Count != 0) throw new Exception("Editor cancel kept a profile.");
             }
             finally { window?.Close(); main?.Diagnostics.Dispose(); AppPaths.OverrideDataDirectory(null); Pump(); }
 
@@ -141,44 +114,46 @@ internal static partial class Program
         }
     }
 
-    private static void CheckSaveManualDraft(MainWindow window, MainViewModel main)
+    // ADR-085: a preset chip fills the form (and an empty name); it never applies or keeps anything.
+    private static void CheckEditorPresets(MainWindow window, ProjectProfileEditor draft)
     {
-        // ADR-081: "Save as profile" opens the project profile editor seeded from the manual fields.
-        var adapter = main.SelectedAdapter!;
-        int profiles = window.Project.Profiles.Count;
-        var button = Descendants(window).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Uxs.SaveDraft"));
-        DeviceClick(button); Pump();
-        // The seeded profile opens in the in-page editor, not in a window.
-        var draft = window.Project.ProfileDraft ?? throw new Exception("Save draft did not open the in-page profile editor.");
-        var prefix = IpFormat.PrefixLength(adapter.EditSubnet)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
-        if (!window.Project.ProfileDraftIsNew
-            || draft.IsStatic == adapter.EditIsDhcp || adapter.EditIsStatic && (draft.Address != adapter.EditIp || draft.Prefix != prefix
-            || draft.Gateway != adapter.EditGateway || draft.Dns1 != adapter.EditPrimaryDns || draft.Dns2 != adapter.EditSecondaryDns))
-            throw new Exception("Save draft did not copy the manual adapter fields.");
-        if (!window.Project.CancelProfileDraft() || window.Project.Profiles.Count != profiles) throw new Exception("Manual draft save/cancel failed.");
+        var chips = (ItemsControl)ProfilesPanel(window).FindName("PresetChips");
+        var paste = InlineProfileButton(window, "PasteCidr");
+        if (chips.Items.Count != VendorPreset.All.Count || !paste.IsVisible) throw new Exception("Editor lacks presets or Paste IP and prefix.");
+        var siemens = Descendants(chips).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == "Siemens S7");
+        siemens.BringIntoView(); Pump(); AssertWorkspaceBounds(window, siemens);
+        siemens.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
+        if ((draft.Name, draft.Mode, draft.Address, draft.Prefix, draft.Gateway) != ("Siemens S7", "static", "192.168.0.100", "24", "192.168.0.1")
+            || window.Project.Profiles.Count != 0)
+            throw new Exception("Preset did not fill the editor, or it kept a profile.");
+        var dhcp = Descendants(chips).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == "Office / DHCP");
+        dhcp.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
+        if (draft.Mode != "dhcp" || draft.Name != "Siemens S7") throw new Exception("DHCP preset changed more than the mode.");
     }
 
-    private static void CheckManualIpv4Input(MainWindow window, MainViewModel main)
+    private static void CheckEditorIpv4Input(MainWindow window, ProjectProfileEditor draft)
     {
+        draft.Name = "Typed network"; draft.IsStatic = true; draft.DnsMode = "static"; draft.Prefix = "24"; Pump();
+        draft.ShowValidation();
+        var panel = ProfilesPanel(window);
         foreach (var (field, typed, expected) in new[]
         {
-            ("EditIp", "1920.2.100", "192.0.2.100"),
-            ("EditSubnet", "2552552550", "255.255.255.0"),
-            ("EditGateway", "1920.2.1", "192.0.2.1"),
-            ("EditPrimaryDns", "1920.2.53", "192.0.2.53"),
-            ("EditSecondaryDns", "19851.10054", "198.51.100.54")
+            ("Address", "1920.2.100", "192.0.2.100"),
+            ("Gateway", "1920.2.1", "192.0.2.1"),
+            ("Dns1", "1920.2.53", "192.0.2.53"),
+            ("Dns2", "19851.10054", "198.51.100.54")
         })
         {
-            var text = BoundTextBox(window, "SelectedAdapter." + field);
+            var text = BoundTextBox(panel, field);
             text.BringIntoView(); text.Focus(); Pump();
             SetText(text, "");
             foreach (char character in typed) ComposeText(text, character.ToString());
             if (text.Text != expected || text.CaretIndex != expected.Length || Validation.GetHasError(text))
-                throw new Exception($"Manual IPv4 entry in {field} produced '{text.Text}' at {text.CaretIndex} instead of '{expected}'.");
+                throw new Exception($"Editor IPv4 entry in {field} produced '{text.Text}' at {text.CaretIndex} instead of '{expected}'.");
         }
-        if (!main.ApplyCommand.CanExecute(null)) throw new Exception("Formatted IPv4 drafts did not enable Apply.");
+        if (draft.FirstInvalidField != null) throw new Exception("Formatted IPv4 values did not make the editor valid.");
 
-        var ip = BoundTextBox(window, "SelectedAdapter.EditIp");
+        var ip = BoundTextBox(panel, "Address");
         ip.BringIntoView(); ip.Focus(); Pump();
         ip.Select(8, 3);
         ComposeText(ip, "20");
@@ -193,19 +168,19 @@ internal static partial class Program
         if (ip.Text != "192." || ip.CaretIndex != 4) throw new Exception("Backspace lost the caret or altered the IPv4 draft.");
         DiscardKey(window, Key.Back);
         ComposeText(ip, "0.2.20");
-        if (ip.Text != "1920.2.20" || !Validation.GetHasError(ip) || main.ApplyCommand.CanExecute(null))
-            throw new Exception("Multi-character composition was formatted or invalid IPv4 enabled Apply.");
+        if (ip.Text != "1920.2.20" || !Validation.GetHasError(ip) || draft.FirstInvalidField == null)
+            throw new Exception("Multi-character composition was formatted or invalid IPv4 passed validation.");
 
         SetText(ip, "999");
         ip.CaretIndex = 3;
         ComposeText(ip, "1");
-        if (ip.Text != "9991" || main.ApplyCommand.CanExecute(null))
-            throw new Exception("Invalid IPv4 prefix was reformatted or enabled Apply.");
+        if (ip.Text != "9991" || draft.FirstInvalidField == null)
+            throw new Exception("Invalid IPv4 prefix was reformatted or passed validation.");
 
         SetText(ip, "");
         ComposeText(ip, "192.0.2.20");
-        if (main.SelectedAdapter!.EditIp != ip.Text || !main.ApplyCommand.CanExecute(null))
-            throw new Exception("Complete IPv4 text did not reach the existing binding.");
+        if (draft.Address != ip.Text || draft.FirstInvalidField != null)
+            throw new Exception("Complete IPv4 text did not reach the editor binding.");
 
         SetText(ip, "192");
         ip.CaretIndex = 3;
@@ -213,7 +188,7 @@ internal static partial class Program
         ip.Undo();
         if (ip.Text != "192") throw new Exception("Undo did not remove the automatic dot together with its digit.");
         foreach (char character in ".0.2.20") ComposeText(ip, character.ToString());
-        if (ip.Text != "192.0.2.20" || !main.ApplyCommand.CanExecute(null))
+        if (ip.Text != "192.0.2.20" || draft.FirstInvalidField != null)
             throw new Exception("An explicit dot after a three-digit octet did not work.");
     }
 

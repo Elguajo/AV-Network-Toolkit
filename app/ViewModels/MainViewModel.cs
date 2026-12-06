@@ -85,6 +85,7 @@ namespace NetworkProfileManager.ViewModels
                 if (_selectedAdapter != null) _selectedAdapter.PropertyChanged += SelectedAdapterChanged;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(ApplyTargetLabel));
+                OnPropertyChanged(nameof(ApplyOnceLabel));
                 OnPropertyChanged(nameof(CanTargetSelectedAdapter));
             }
         }
@@ -105,6 +106,8 @@ namespace NetworkProfileManager.ViewModels
         }
 
         public string ApplyTargetLabel => Helpers.Loc.Format("Workspace.ApplyTo", SelectedAdapter?.Name ?? "—");
+        /// <summary>ADR-085: the profile editor's "Apply once to {adapter}" button.</summary>
+        public string ApplyOnceLabel => Helpers.Loc.Format("Profiles.ApplyOnceTo", SelectedAdapter?.Name ?? "—");
 
         internal async Task WarmUpApplyForAdapterAsync(AdapterViewModel adapter)
         {
@@ -132,7 +135,9 @@ namespace NetworkProfileManager.ViewModels
         public bool CanTargetSelectedAdapter => Guid.TryParse(SelectedAdapter?.Info.Id, out var id) && id != Guid.Empty;
         private void SelectedAdapterChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(AdapterViewModel.Name)) OnPropertyChanged(nameof(ApplyTargetLabel));
+            if (e.PropertyName != nameof(AdapterViewModel.Name)) return;
+            OnPropertyChanged(nameof(ApplyTargetLabel));
+            OnPropertyChanged(nameof(ApplyOnceLabel));
         }
 
         public ICommand RefreshCommand { get; }
@@ -332,19 +337,43 @@ namespace NetworkProfileManager.ViewModels
         /// </summary>
         internal async Task ApplyProjectProfileAsync(ProjectViewModel project, string profileId, bool forceReapply = false)
         {
-            var adapter = SelectedAdapter;
-            if (IsLoading || project.IsApplying) return;
-            if (adapter == null || !VisibleAdapters.Contains(adapter) || !CanTargetSelectedAdapter)
-            { NotificationService.Error(Loc.Get("Workspace.TargetMissing")); return; }
+            if (ProjectApplyTarget(project) is not { } adapter) return;
             var profile = project.ProfileForApply(profileId);
             if (profile == null) return;
+            await ApplyFrozenProfileAsync(project, adapter, profile, savedProfile: true, forceReapply);
+        }
+
+        /// <summary>
+        /// ADR-085 Apply once: applies the profile editor's frozen settings without storing them, through
+        /// the same target check, confirmation, UAC, journal and history as a profile row. It always
+        /// applies, like the old manual Apply. True only when the apply completed.
+        /// </summary>
+        internal async Task<bool> ApplyProfileOnceAsync(ProjectViewModel project, ProjectProfile profile)
+        {
+            if (ProjectApplyTarget(project) is not { } adapter) return false;
+            return await ApplyFrozenProfileAsync(project, adapter, profile, savedProfile: false, forceReapply: true);
+        }
+
+        private AdapterViewModel? ProjectApplyTarget(ProjectViewModel project)
+        {
+            var adapter = SelectedAdapter;
+            if (IsLoading || project.IsApplying) return null;
+            if (adapter == null || !VisibleAdapters.Contains(adapter) || !CanTargetSelectedAdapter)
+            { NotificationService.Error(Loc.Get("Workspace.TargetMissing")); return null; }
+            return adapter;
+        }
+
+        private async Task<bool> ApplyFrozenProfileAsync(ProjectViewModel project, AdapterViewModel adapter, ProjectProfile profile,
+            bool savedProfile, bool forceReapply)
+        {
             ApplyIntent intent;
             try { intent = ProjectApplyPolicy.FromProfile(profile); ProjectApplyPolicy.ValidateIntent(intent); }
             catch (Exception e) when (e is ProjectValidationException or InvalidOperationException)
-            { NotificationService.Error(Loc.Get("Apply.Unsupported")); return; }
+            { NotificationService.Error(Loc.Get("Apply.Unsupported")); return false; }
             project.IsApplying = true;
-            try { await ApplyCoreAsync(adapter, profile.Name, null, intent, savedProfile: true, forceReapply: forceReapply); }
+            try { await ApplyCoreAsync(adapter, profile.Name, null, intent, savedProfile: savedProfile, forceReapply: forceReapply); }
             finally { project.IsApplying = false; }
+            return LastApplyOutcome is { State: ProjectApplyState.Complete };
         }
 
         // ── Profile import ──────────────────────────────────────────

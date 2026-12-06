@@ -25,7 +25,7 @@ internal static partial class Program
             var suffix = theme + (minimum ? "-minimum" : "-normal");
             var root = Path.Combine(output, "profile-page-" + suffix + "-" + Guid.NewGuid());
             AppPaths.OverrideDataDirectory(root);
-            try { RenderProfilePage(output, suffix, minimum); }
+            try { RenderProfilePage(output, suffix, minimum); RenderApplyOnce(output, suffix, minimum); }
             finally { AppPaths.OverrideDataDirectory(null); }
         }
     }
@@ -130,6 +130,76 @@ internal static partial class Program
             Capture(window, Path.Combine(output, $"profile-page-no-history-{suffix}.png"));
         }
         finally { window.Close(); Pump(); }
+    }
+
+    // ADR-085 step 3: no Manual network settings; the profile editor applies once through the usual review
+    // (fake apply surface, nothing reaches Windows) and keeps no profile.
+    private static void RenderApplyOnce(string output, string suffix, bool minimum)
+    {
+        var f = new ApplyFixture { Fail = false };
+        f.Snapshot = f.Snapshot with { Dad = new(3, true) };
+        var service = new LocalProfileApplyService(f, f,
+            _ => Task.FromResult<IReadOnlyList<ApplyAdapterIdentity>>(new[] { f.Snapshot.Identity }), _ => throw new Exception(), 1);
+        string alias = f.Snapshot.Identity.Alias;
+        var main = new MainViewModel(() => new() { new() { Id = f.Snapshot.Identity.Id.ToString(), Name = alias,
+            CurrentIp = "192.0.2.10", CurrentSubnet = "255.255.255.0", IsConnected = true } }, apply: service);
+        var window = new MainWindow(main, new ProjectViewModel(new FakeDialogs(), new FakeBrowser()), (_, _, _) => { })
+            { Width = minimum ? 760 : 1200, Height = minimum ? 520 : 850 };
+        window.Show(); Pump();
+        try
+        {
+            WaitFor(() => main.SelectedAdapter != null && !main.IsLoading, "Apply fixture adapter did not load.");
+            if (window.FindName("ManualApply") != null || window.FindName("ManualValidation") != null)
+                throw new Exception("The profile page still shows Manual network settings.");
+            window.AddProjectProfile(); SettleProfileEditor();
+            var project = window.Project;
+            var draft = project.ProfileDraft ?? throw new Exception("Add profile did not open the editor.");
+            var once = InlineProfileButton(window, "ApplyOnceDraft");
+            var paste = InlineProfileButton(window, "PasteCidr");
+            if (once.Content?.ToString() != Loc.Format("Profiles.ApplyOnceTo", alias) || !once.IsEnabled || !once.IsVisible
+                || AutomationProperties.GetName(once) != Loc.Format("Profiles.ApplyOnceTo", alias) || !paste.IsVisible)
+                throw new Exception("Editor lacks a named Apply once or Paste IP and prefix.");
+            foreach (var control in new FrameworkElement[] { once, InlineProfileButton(window, "KeepDraft"), InlineProfileButton(window, "CancelDraft"), paste })
+            { control.BringIntoView(); Pump(); AssertWorkspaceBounds(window, control); }
+            InlineProfileEditor(window).BringIntoView(); Pump();
+            Capture(window, Path.Combine(output, $"profile-editor-{suffix}.png"));
+
+            // Invalid values: no review opens and the error stays in the form.
+            draft.IsStatic = true; draft.Address = "192.0.2.0"; draft.Prefix = "24"; Pump();
+            once.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
+            if (Descendants(window).OfType<Wpf.Ui.Controls.ContentDialog>().Any(d => d.IsVisible) || f.Executed != 0
+                || string.IsNullOrEmpty(InlineProfileError(window).Text) || main.IsLoading)
+                throw new Exception("Apply once started with invalid values or hid the error.");
+            once.BringIntoView(); Pump();
+            Capture(window, Path.Combine(output, $"profile-editor-invalid-{suffix}.png"));
+
+            // Valid values and no name: the usual review opens; Cancel keeps the editor and changes nothing.
+            draft.Address = "192.0.2.20"; Pump();
+            var review = OpenApplyOnceReview(window, once);
+            Capture(window, Path.Combine(output, $"profile-editor-review-{suffix}.png"));
+            DeviceClick(Descendants(review).OfType<Wpf.Ui.Controls.Button>().Single(b => b.IsVisible && b.Content?.ToString() == Loc.Get("Common.Cancel")));
+            WaitFor(() => !main.IsLoading && !review.IsVisible, "Cancelled Apply once did not finish.");
+            if (!ReferenceEquals(project.ProfileDraft, draft) || f.Executed != 0 || project.Profiles.Count != 0 || main.SelectedAdapter!.HasHistory)
+                throw new Exception("Cancelled Apply once closed the editor, applied or kept a profile.");
+
+            // Apply: the editor closes, nothing is kept, and the history names the manual settings.
+            review = OpenApplyOnceReview(window, once);
+            DeviceClick(Descendants(review).OfType<Wpf.Ui.Controls.Button>().Single(b => b.IsVisible && b.Content?.ToString() == Loc.Get("Common.Apply")));
+            WaitFor(() => !main.IsLoading && !project.HasProfileDraft, "Completed Apply once did not close the editor.");
+            if (f.Executed != 1 || project.Profiles.Count != 0 || project.HasUnsavedChanges
+                || main.SelectedAdapter!.LastChange?.ProfileName != Loc.Get("Profiles.ApplyOnceName"))
+                throw new Exception("Apply once did not apply exactly once without keeping a profile.");
+            Capture(window, Path.Combine(output, $"profile-editor-applied-{suffix}.png"));
+        }
+        finally { window.Close(); main.Diagnostics.Dispose(); Pump(); }
+    }
+
+    private static Wpf.Ui.Controls.ContentDialog OpenApplyOnceReview(MainWindow window, Wpf.Ui.Controls.Button once)
+    {
+        once.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        WaitFor(() => Descendants(window).OfType<Wpf.Ui.Controls.ContentDialog>().Any(d => d.IsVisible && d.Content is ApplyConfirmationContent),
+            "Apply once did not open the apply review.");
+        return Descendants(window).OfType<Wpf.Ui.Controls.ContentDialog>().Single(d => d.IsVisible);
     }
 
     private static void WaitFor(Func<bool> condition, string failure)

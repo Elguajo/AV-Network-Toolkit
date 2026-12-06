@@ -18,6 +18,8 @@ namespace NetworkProfileManager.Views
         private IpScannerViewModel _vm = null!;
         private CancellationTokenSource? _draftReview;
         internal Action<Window, ProjectDevice>? AddDeviceDraft { get; set; }
+        /// <summary>ADR-085: opens the profile editor for the adapter with the address; false when it did not open.</summary>
+        internal Func<AdapterViewModel, string, bool>? OpenProfileDraft { get; set; }
         /// <summary>The adapter whose subnet and draft this scanner was created for.</summary>
         internal AdapterViewModel? Adapter { get; private set; }
         internal IpScannerViewModel ViewModel => _vm;
@@ -62,7 +64,6 @@ namespace NetworkProfileManager.Views
                 return;
             }
 
-            var reviewedDraft = (adapter.EditIp, adapter.EditIsDhcp);
             var dialog = new ContentDialog
             {
                 Title = Loc.Get("Scanner.StageTitle"),
@@ -85,15 +86,14 @@ namespace NetworkProfileManager.Views
             {
                 if (await dialogs.ShowAsync(dialog, token) != ContentDialogResult.Primary || token.IsCancellationRequested)
                     return;
-                if (!ReferenceEquals(adapter, currentDraftTarget()) || !ReferenceEquals(row, _vm.SelectedResult)
-                    || reviewedDraft != (adapter.EditIp, adapter.EditIsDhcp))
+                if (!ReferenceEquals(adapter, currentDraftTarget()) || !ReferenceEquals(row, _vm.SelectedResult))
                 {
                     _vm.StatusText = Loc.Get("Scanner.DraftTargetChanged");
                     return;
                 }
-                adapter.EditIp = row.IpAddress;
-                adapter.EditIsStatic = true;
-                _vm.StatusText = Loc.Format("Scanner.DraftStaged", adapter.Name);
+                // The editor may ask to discard an edited draft first; a refusal keeps it and opens nothing.
+                if (OpenProfileDraft?.Invoke(adapter, row.IpAddress) == true)
+                    _vm.StatusText = Loc.Format("Scanner.DraftStaged", adapter.Name);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { }
             finally { _draftReview = null; }

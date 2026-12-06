@@ -222,8 +222,10 @@ internal static partial class Program
             dialogs.Open = true; project.OpenDeviceCommand.Execute(null);
             if (browser.Opened != 1) throw new Exception("Explicit Open did not use the fake browser.");
             tabs.SelectedIndex = 0; Pump();
-            var manual = Descendants(window).OfType<Expander>().First(); manual.IsExpanded = true; Pump();
-            Capture(window, Path.Combine(output, $"workspace-manual-{theme}-{width}.png"));
+            // ADR-085: no Manual network settings section; the profile editor applies once instead.
+            if (window.FindName("ManualApply") != null || window.FindName("ManualValidation") != null)
+                throw new Exception("The profile page still shows Manual network settings.");
+            Capture(window, Path.Combine(output, $"workspace-profiles-{theme}-{width}.png"));
             // ADR-084: in-page fields are detached. Validation failure, refused exit and Cancel retain the old record.
             var original = project.Profiles[0];
             var editor = EditProfileInPage(window, original);
@@ -231,6 +233,10 @@ internal static partial class Program
             if (project.ProfileDraftIsNew || draftEditor.Id != original.Id) throw new Exception("Edit opened a new profile instead of the selected one.");
             draftEditor.Name = "Unsaved in-page edit"; Pump();
             Capture(window, Path.Combine(output, $"workspace-editor-{theme}-{width}.png"));
+            var once = InlineProfileButton(window, "ApplyOnceDraft");
+            once.BringIntoView(); Pump(); AssertWorkspaceBounds(window, once);
+            if (once.Content?.ToString() != main.ApplyOnceLabel || !once.IsEnabled)
+                throw new Exception("Apply once does not name the selected adapter.");
             draftEditor.Address = "invalid";
             var keep = InlineProfileButton(window, "KeepDraft");
             ClickInlineProfileButton(window, "KeepDraft");

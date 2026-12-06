@@ -165,7 +165,7 @@
     <sys:String x:Key="Status.ProfilesImported">Imported {0} profile(s), skipped {1}.</sys:String>
     <sys:String x:Key="Status.ImportEmpty">No valid profiles found in the file.</sys:String>
     <sys:String x:Key="EditBar.Presets">Preset</sys:String>
-    <sys:String x:Key="EditBar.PresetsTooltip">Fills the fields for a vendor's usual subnet. You still press Apply to commit it.</sys:String>
+    <sys:String x:Key="EditBar.PresetsTooltip">Fills the form for a vendor's usual subnet. It does not apply or keep anything.</sys:String>
     <sys:String x:Key="Scanner.UseTcpProbeTooltip">TCP port probe — finds off-subnet devices and guesses the device type (Modbus, S7, RTSP…).</sys:String>
     <sys:String x:Key="Scanner.StatusOnline">Online</sys:String>
     <sys:String x:Key="Scanner.StatusOffline">Offline</sys:String>
@@ -262,11 +262,11 @@
     <sys:String x:Key="Error.ScanRangeTooLarge">Scan range is too large (max {0} addresses).</sys:String>
 
     <!-- ── Scanner status ── -->
-    <sys:String x:Key="Scanner.StageTitle">Fill the computer IP draft?</sys:String>
-    <sys:String x:Key="Scanner.StageReview">Replace the computer IP draft for {1} with {0} and select Static IP? This address was detected on a device. Assigning the same address to your computer can cause a conflict. Windows settings only change when you separately apply the draft.</sys:String>
+    <sys:String x:Key="Scanner.StageTitle">Start a profile with this IP?</sys:String>
+    <sys:String x:Key="Scanner.StageReview">Open a new static profile for {1} with IP {0}? This address was detected on a device. Assigning the same address to your computer can cause a conflict. Windows settings only change when you separately apply the profile.</sys:String>
     <sys:String x:Key="Scanner.StageConfirm">Fill draft</sys:String>
     <sys:String x:Key="Scanner.DraftTargetChanged">The target, draft or device selection changed. Review it again before filling the draft.</sys:String>
-    <sys:String x:Key="Scanner.DraftStaged">Draft updated for {0}. Review it in Manual network settings.</sys:String>
+    <sys:String x:Key="Scanner.DraftStaged">New profile opened for {0} on the Adapters page. Review it, then apply it once or keep it.</sys:String>
 
 
   <!-- Portable project storage -->
@@ -515,11 +515,13 @@
     <sys:String x:Key="Mdns.Stop">Stop listening</sys:String>
     <sys:String x:Key="Workspace.NetworkProfiles">Network profiles</sys:String>
     <sys:String x:Key="Workspace.ApplyTo">Apply to {0}</sys:String>
+    <sys:String x:Key="Profiles.ApplyOnceTo">Apply once to {0}</sys:String>
+    <sys:String x:Key="Profiles.ApplyOnceHint">Applies these settings to the selected adapter without keeping a profile. You review the change, then Windows asks for permission.</sys:String>
+    <sys:String x:Key="Profiles.ApplyOnceName">Manual settings</sys:String>
     <sys:String x:Key="Workspace.ApplyProfile">Apply network profile</sys:String>
     <sys:String x:Key="Workspace.CurrentHint">Current settings of this computer's selected adapter.</sys:String>
     <sys:String x:Key="Workspace.ManageProject">Manage project</sys:String>
-    <sys:String x:Key="Workspace.EditorHint">Enter this computer's settings, not the equipment address. Keep the profile in the project, then save the project file. This editor does not apply network settings.</sys:String>
-    <sys:String x:Key="Workspace.Manual">Manual network settings</sys:String>
+    <sys:String x:Key="Workspace.EditorHint">Enter this computer's settings, not the equipment address. Keep the profile in the project and save the project file, or apply the settings once without keeping them.</sys:String>
     <sys:String x:Key="Workspace.History">History and recovery</sys:String>
     <sys:String x:Key="Workspace.TestConnection">Test connection</sys:String>
     <sys:String x:Key="Workspace.TestConnectionTooltip">Opens Network tests with this adapter selected. Nothing is sent until you press Run test.</sys:String>
@@ -730,15 +732,10 @@
     <sys:String x:Key="Project.ErrorPassword">Enter a password of 1–1024 characters without control characters, or use Remove.</sys:String>
     <sys:String x:Key="Project.ErrorVersionCopyRequired">Choose a new, unused filename for format v2. The original project must stay unchanged.</sys:String>
     <sys:String x:Key="Project.ErrorDowngrade">A v1 project cannot replace a v2 project. Choose another filename.</sys:String>
-  <sys:String x:Key="Uxs.StaticFieldsHint">Empty gateway removes the default gateway. Empty DNS keeps the current DNS.</sys:String>
   <sys:String x:Key="Uxs.EmptyGateway">Leave empty for no default gateway on this adapter.</sys:String>
   <sys:String x:Key="Uxs.PasteCidr">Paste IP and prefix</sys:String>
   <sys:String x:Key="Uxs.CidrInvalid">Copy a full IPv4 address and a /1 to /30 prefix, for example 192.0.2.20/24.</sys:String>
-  <sys:String x:Key="Uxs.CidrFilled">Draft filled with {0} and subnet mask {1}. Review the values before applying.</sys:String>
-  <sys:String x:Key="Uxs.CidrReview">Fill the draft for {0} with IP {1} and subnet mask {2}?</sys:String>
-  <sys:String x:Key="Uxs.FillCidr">Fill draft</sys:String>
-  <sys:String x:Key="Uxs.CidrChanged">The selected adapter or draft changed. Review the paste again.</sys:String>
-  <sys:String x:Key="Uxs.SaveDraft">Save draft as local profile…</sys:String>
+  <sys:String x:Key="Uxs.CidrFilled">Filled IP {0} with prefix /{1}. Review the values before applying.</sys:String>
   <sys:String x:Key="Uxs.AddDiscoveredDevice">Add device…</sys:String>
   <sys:String x:Key="Uxs.DiscoveredAddress">Discovered IPv4: {0}. Choose the web protocol and edit the URL if needed.</sys:String>
   <sys:String x:Key="Uxs.UseHttps">Fill HTTPS URL</sys:String>

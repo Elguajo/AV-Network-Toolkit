@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - The Network tests section under the profiles is gone. **Test connection** beside the adapter name opens the Network tests page with that adapter selected, and its source IPv4 when the adapter has only one. Nothing is sent until Run test; a running test is left as it is. The rail page and the separate window are unchanged (ADR-085, UI-PROFILE-PAGE-01).
 - The History and recovery section under the profiles is gone. When the app has changed the adapter, a **Last change** line under its settings shows the newest change with **Review restore…** (the usual review and confirmation) and **History (N)**, which opens the full log with details, restore, Network recovery and Clear history in a dialog (ADR-085, UI-PROFILE-PAGE-02).
+- The Manual network settings section is gone; **Add Profile** is the one form for typed settings. It now has the vendor presets, **Paste IP and prefix** and **Apply once to {adapter}**, which applies the values through the usual review, confirmation and Windows prompt without keeping a profile, then closes the form. IP Scanner **Use as computer IP…** opens this form with the device address instead of filling a hidden draft (ADR-085, UI-PROFILE-PAGE-03).
 
 ## [1.1.17] — 2026-12-06 (local owner build, not published)
 
