@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.14] — 2026-12-06 (local owner build, not published)
+
+### Changed
+- Manual network settings and Network tests no longer draw a second card inside the expanded section; their content fills the section.
+
 ## [1.1.13] — 2026-12-06 (local owner build, not published)
 
 ### Changed
