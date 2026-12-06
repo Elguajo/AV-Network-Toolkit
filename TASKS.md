@@ -2,7 +2,7 @@
 
 ## Profile page without stacked sections — 2026-12-07
 
-- [ ] **UI-PROFILE-PAGE-01** — Replace the inline Network tests section with a **Test connection** button in the adapter header that opens the Network tests page with that adapter (and its only source) selected (ADR-085). **AC:** no inline tests section; nothing sent on open; running test untouched; rail page, separate window and activity mark unchanged; unit and focused WPF checks. **State:** IN_PROGRESS.
+- [x] **UI-PROFILE-PAGE-01** — Replace the inline Network tests section with a **Test connection** button in the adapter header that opens the Network tests page with that adapter (and its only source) selected (ADR-085). **AC:** no inline tests section; nothing sent on open; running test untouched; rail page, separate window and activity mark unchanged; unit and focused WPF checks. **State:** VERIFIED_LOCAL in `45d8d42`. App and harness Release builds 0 warnings, 0 errors; 1208 unit tests PASS (6 new `TestConnectionRequestTests`); ProjectUiSmoke `--phase07` (reworked main-window check) plus 12 related modes PASS with 0 binding errors (`--navigation` passed on the third run; two earlier runs timed out on real-pointer hover steps). Not installed; owner review pending.
 - [ ] **UI-PROFILE-PAGE-02** — History and recovery becomes a "Last change" line with Review restore and History (N) opening the full log in a Fluent dialog (ADR-085). **State:** OPEN.
 - [ ] **UI-PROFILE-PAGE-03** — Merge Manual network settings into the in-page profile editor behind **Set manually…**; remove the always-visible New profile section (ADR-085). **State:** OPEN.
 
