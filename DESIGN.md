@@ -1,5 +1,9 @@
 # Existing interface contract
 
+## Profile page without stacked sections — ADR-085, 2026-12-07
+
+Owner-approved [mockup](docs/design/profile-page/mockup.html). The Network profiles page shows the adapter header and facts, then the profile list; tool sections are not stacked below the list. This supersedes the "compact sections" placement in the ADR-026 target below and the inline Network tests placement of ADR-041. The adapter header carries a `SubtleButton` **Test connection** (pulse icon, right-aligned beside the adapter name) that opens the Network tests rail page with that adapter selected. Later steps of ADR-085 move History and recovery into a one-line "Last change" row under the facts and Manual network settings into the in-page profile editor behind **Set manually…**. Reuse existing styles; no new colors, fonts or icons.
+
 ## Full-width tool pages — ADR-083, 2026-12-06
 
 The navigation rail selects Adapters, Link-Local, IP Scanner, mDNS Discovery or Network tests. A tool fills the area to the right of the rail and uses the existing card fill, stroke, page title and fixed footer. Adapters returns to the project workspace and reveals the sidebar at its preferred width. Use the existing selected rail marker and accessible activity indicators. IP Scanner and Network tests offer a named **Open in separate window** action in the page header using the subtle button style. The separate windows use the shared tool view and their existing window chrome.

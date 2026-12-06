@@ -510,6 +510,8 @@
     <sys:String x:Key="Workspace.EditorHint">Enter this computer's settings, not the equipment address. Keep the profile in the project, then save the project file. This editor does not apply network settings.</sys:String>
     <sys:String x:Key="Workspace.Manual">Manual network settings</sys:String>
     <sys:String x:Key="Workspace.History">History and recovery</sys:String>
+    <sys:String x:Key="Workspace.TestConnection">Test connection</sys:String>
+    <sys:String x:Key="Workspace.TestConnectionTooltip">Opens Network tests with this adapter selected. Nothing is sent until you press Run test.</sys:String>
     <sys:String x:Key="Workspace.TargetMissing">The selected adapter is unavailable or cannot be identified. Refresh the adapter list and select it again. No other adapter will be used.</sys:String>
     <sys:String x:Key="Workspace.SelectAdapterToApply">Select a network adapter to use Apply &amp; Open.</sys:String>
     <sys:String x:Key="Workspace.Verified">The requested network settings were observed. Device reachability was not checked. No browser was opened.</sys:String>

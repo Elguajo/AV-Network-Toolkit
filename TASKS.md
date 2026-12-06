@@ -1,5 +1,11 @@
 # Traceable task backlog
 
+## Profile page without stacked sections — 2026-12-07
+
+- [ ] **UI-PROFILE-PAGE-01** — Replace the inline Network tests section with a **Test connection** button in the adapter header that opens the Network tests page with that adapter (and its only source) selected (ADR-085). **AC:** no inline tests section; nothing sent on open; running test untouched; rail page, separate window and activity mark unchanged; unit and focused WPF checks. **State:** IN_PROGRESS.
+- [ ] **UI-PROFILE-PAGE-02** — History and recovery becomes a "Last change" line with Review restore and History (N) opening the full log in a Fluent dialog (ADR-085). **State:** OPEN.
+- [ ] **UI-PROFILE-PAGE-03** — Merge Manual network settings into the in-page profile editor behind **Set manually…**; remove the always-visible New profile section (ADR-085). **State:** OPEN.
+
 ## Fluent confirmations — 2026-12-06
 
 - [x] **UI-DIALOGS-01** — Owner report: the profile delete confirmation is a system MessageBox that looks like old Windows. Every system MessageBox in the app UI (10 calls) now uses the Fluent `ConfirmationDialog` (UI-DISCARD-01 surface, explicit action verb, Cancel default). Kept: the update handoff worker's MessageBox (background-thread process with no window). **State:** VERIFIED_LOCAL in `6b4432d`. App Release build 0 warnings, 0 errors; 1202 unit tests PASS (1 new guard); ProjectUiSmoke `--confirmation-dialogs` PASS plus 9 related modes with 0 binding errors. Not installed. Installed as 1.1.17 (`4742fea`). NOT RUN: owner check on an installed build. [Details](STATUS.md#fluent-confirmations--ui-dialogs-01-2026-12-06).

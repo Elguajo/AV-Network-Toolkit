@@ -580,3 +580,13 @@ Owner review of 1.1.14: the Add Profile popup was unwanted; the editor should op
 - No change to project JSON, profile validation, apply, history, recovery or UAC behavior.
 
 Task UI-PROFILE-INLINE-01. Phase 07 stays AWAITING_REVIEW.
+
+## ADR-085 — Profile page without stacked tool sections, 2026-12-07
+
+Owner question on 1.1.17: why are Manual network settings, Network tests and History and recovery stacked under the profiles? After an explanation and a proposal, the owner reviewed the [mockup](../docs/design/profile-page/mockup.html) and approved the idea ("Ок нравится идея"). The page shows the adapter's state, then its profiles, and nothing else is permanently stacked below them. Every function stays; only its entry point moves. This supersedes the "compact sections" placement in ADR-026 (DESIGN.md "Approved main-window target") and the inline Network tests placement of ADR-041. It is delivered in three separately reviewed steps:
+
+1. **UI-PROFILE-PAGE-01 — Test connection.** The inline Network tests section is removed from the profile page. A subtle **Test connection** button in the adapter header opens the existing Network tests rail page with that adapter selected. The source IPv4 is selected only when the adapter offers exactly one usable source; otherwise the user chooses as before. The destination, test and Run stay explicit; opening sends nothing. A running test is not touched: the button then only shows the page. The separate window, the rail page and the rail activity mark are unchanged.
+2. **UI-PROFILE-PAGE-02 — Last change line.** History and recovery becomes one line under the adapter facts, shown only when the app has changed this adapter: time, change, profile, **Review restore…** (the existing review and confirmation) and **History (N)**, which opens the full log, Network recovery and Clear history in the existing Fluent dialog surface.
+3. **UI-PROFILE-PAGE-03 — Set manually.** Manual network settings merges into the in-page profile editor (ADR-084). **Set manually…** beside Import/Export opens it with **Apply to {adapter}** as the main action and **Save as profile…** as the secondary one; presets, Paste IP and prefix, validation and the IP Scanner draft move with it. The always-visible "New profile" section goes away: the editor appears only when opened.
+
+No change to project JSON, profile validation, apply confirmation, UAC, the recovery journal, Ctrl+1–5 or the tray. Phase 07 stays AWAITING_REVIEW.

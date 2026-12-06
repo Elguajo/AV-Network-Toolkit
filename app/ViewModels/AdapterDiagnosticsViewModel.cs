@@ -100,7 +100,26 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
         : Loc.Format("NetworkTests.Summary", _replies, _attempts, 100d * (_attempts - _replies) / _attempts,
             _minRtt, _maxRtt, _totalRtt / _replies);
     private Guid? PreferredAdapterId { get; set; }
+    // ADR-085 Test connection: the adapter the user asked to test. Its source is filled in only when it has exactly one.
+    private Guid? _requestedAdapter, _sourceHint;
     public int ProbeCount { get; set; } = 1;
+    /// <summary>
+    /// Selects this adapter after the next adapter read (the caller starts or awaits it). A running test is left alone.
+    /// The source is chosen only when the adapter offers exactly one; destination, test and Run stay with the user.
+    /// </summary>
+    internal bool RequestAdapter(Guid id)
+    {
+        if (_disposed || IsTestRunning) return false;
+        _requestedAdapter = id; PreferredAdapterId = id;
+        return true;
+    }
+    private void SelectOnlySourceForHint()
+    {
+        if (_sourceHint is not { } hint || _selected?.Id != hint || _source != null) return;
+        var sources = Sources;
+        if (sources.Count != 1) return;
+        _source = sources[0]; Changed(nameof(Source)); Changed(nameof(CanPing));
+    }
     internal AdapterDiagnosticsViewModel CreatePeer() => new(_reader, _ping, _hide, _saveFilter, _tcp, _delay)
         { PreferredAdapterId = _selected?.Id ?? PreferredAdapterId, Target = Target, Port = Port,
             SelectedTest = SelectedTest, ProbeCount = 4, ShowPresetCards = true };
@@ -111,10 +130,11 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
         {
             if (!CanSelect || _updatingDetails || ReferenceEquals(value, _selected)) return;
             _selected = value != null && Adapters.Contains(value) ? value : null;
+            if (_selected?.Id != _sourceHint) _sourceHint = null;
             _source = null; Changed(); Changed(nameof(Sources)); Changed(nameof(Source)); Changed(nameof(Details)); Changed(nameof(CanPing));
         }
     }
-    public string? Source { get => _source; set { if (!CanSelect || _updatingDetails) return; _source = value != null && Sources.Contains(value) ? value : null; Changed(); Changed(nameof(CanPing)); } }
+    public string? Source { get => _source; set { if (!CanSelect || _updatingDetails) return; _sourceHint = null; _source = value != null && Sources.Contains(value) ? value : null; Changed(); Changed(nameof(CanPing)); } }
     public string Target { get => _target; set { if (!CanSelect) return; _target = value; Changed(); Changed(nameof(CanPing)); } }
     public bool HideHyperVUplinks
     {
@@ -169,6 +189,7 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
         int version = ++_refreshVersion;
         _detailsCancellation?.Cancel(); _pendingDetails = null; DetailsNotice = "";
         var selectedId = _selected?.Id ?? PreferredAdapterId;
+        _sourceHint = null;
         _selected = null; _source = null; _all = Array.Empty<DiagnosticAdapter>();
         Changed(nameof(Adapters)); Changed(nameof(SelectedAdapter)); Changed(nameof(Sources)); Changed(nameof(Source)); Changed(nameof(Details));
         RunStatus = null;
@@ -185,7 +206,13 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
         finally
         {
             SetBusy(false);
+            if (!_disposed && _requestedAdapter is { } requested)
+            {
+                // A request made while this read was running wins over the earlier selection.
+                _requestedAdapter = null; selectedId = requested; _sourceHint = requested;
+            }
             if (!_disposed && selectedId.HasValue) SelectedAdapter = Adapters.SingleOrDefault(a => a.Id == selectedId);
+            if (!_disposed) SelectOnlySourceForHint();
         }
         if (!_disposed && _reader is IAdapterDiagnosticsDetails details && _all.Count != 0)
             DetailsCompletion = ReadDetailsAsync(details, version);
@@ -218,11 +245,13 @@ public sealed class AdapterDiagnosticsViewModel : INotifyPropertyChanged, IDispo
             _selected = selected == null ? null : Adapters.SingleOrDefault(a => a.Id == selected.Id
                 && a.Index == selected.Index && DiagnosticPingService.Mac(a.Mac) == DiagnosticPingService.Mac(selected.Mac));
             _source = source != null && Sources.Contains(source) ? source : null;
+            if (_selected?.Id != _sourceHint) _sourceHint = null;
             DetailsNotice = "";
             Changed(nameof(Adapters)); Changed(nameof(SelectedAdapter)); Changed(nameof(Sources)); Changed(nameof(Source));
             Changed(nameof(Details)); Changed(nameof(CanPing));
         }
         finally { _updatingDetails = false; }
+        SelectOnlySourceForHint();
     }
     private static DiagnosticAdapter[] SelectableAdapters(IReadOnlyList<DiagnosticAdapter> adapters)
         => adapters.Where(a => !WindowsAdapterVisibility.IsWifiDirectVirtualAdapter(a.Description)).ToArray();

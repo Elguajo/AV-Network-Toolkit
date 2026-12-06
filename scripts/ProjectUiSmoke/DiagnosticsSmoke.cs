@@ -151,36 +151,61 @@ internal static partial class Program
             var mainWindow = new MainWindow(main, new ProjectViewModel(new FakeDialogs(), new FakeBrowser()))
                 { Width = minimum ? 760 : 1200, Height = minimum ? 520 : 850 };
             mainWindow.Show(); Pump();
-            var section = Descendants(mainWindow).OfType<Expander>().Single(e => e.Header?.ToString() == Loc.Get("Diagnostics.Title"));
-            if (section.IsExpanded) throw new Exception("Network tests should start collapsed.");
-            Capture(mainWindow, Path.Combine(output, $"network-tests-collapsed-{suffix}.png"));
-            section.IsExpanded = true; SettleDiagnostics(); section.BringIntoView(); Pump();
-            var refresh = inline.RefreshAsync(); Until(() => refresh.IsCompleted); refresh.GetAwaiter().GetResult();
-            if (inline.SelectedAdapter != null || inline.Source != null || inlineFake.Sends != 0)
-                throw new Exception("Main navigation implicitly selected diagnostic adapter/source.");
-            inline.SelectedAdapter = inline.Adapters[0];
-            inline.Source = inline.Sources[0]; inline.Target = "192.0.2.229";
-            var probe = inline.PingAsync(); Until(() => probe.IsCompleted); probe.GetAwaiter().GetResult(); Pump();
-            Capture(mainWindow, Path.Combine(output, $"diagnostics-inline-{suffix}.png"));
-            var selected = inline.Presets.Single(p => p.Kind == DiagnosticTestKind.TcpPort);
-            var preset = Descendants(mainWindow).OfType<ComboBox>().Single(c => c.Name == "PresetSelector");
-            preset.SelectedItem = selected; Pump();
-            if (!inline.IsTcp || !inline.CanRun || !preset.IsVisible || inlineFake.Connects != 0)
-                throw new Exception("Inline preset selection did not reveal TCP fields, or sent traffic.");
-            var portInput = Descendants(mainWindow).OfType<Wpf.Ui.Controls.TextBox>().Single(c => c.Name == "PortInput");
+            // ADR-085: the profile page has no inline Network tests section; Test connection opens the tests page.
+            if (Descendants(mainWindow).OfType<Expander>().Any(e => e.Header?.ToString() == Loc.Get("Diagnostics.Title"))
+                || Descendants(mainWindow).OfType<AdapterDiagnosticsPanel>().Any(p => p.IsVisible))
+                throw new Exception("The profile page still shows an inline Network tests section.");
+            var testConnection = (Wpf.Ui.Controls.Button)mainWindow.FindName("TestConnection");
+            if (!testConnection.IsVisible || AutomationProperties.GetName(testConnection) != Loc.Get("Workspace.TestConnection"))
+                throw new Exception("Test connection is missing from the adapter header.");
+            Capture(mainWindow, Path.Combine(output, $"profile-page-test-connection-{suffix}.png"));
+            testConnection.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
+            var page = Descendants(mainWindow).OfType<NetworkTestsView>().Single(v => v.IsVisible);
+            var tests = (AdapterDiagnosticsViewModel)page.DataContext;
+            Until(() => tests.CanSelect && tests.SelectedAdapter != null);
+            // The fixture adapter offers two sources, so the source stays the user's choice.
+            if (tests.SelectedAdapter!.Id != inlineFake.Adapters[0].Id || tests.Source != null || tests.Sources.Count != 2
+                || inlineFake.Sends != 0 || inlineFake.Connects != 0 || inline.SelectedAdapter != null)
+                throw new Exception("Test connection did not select only the header adapter, or sent traffic.");
+            Capture(mainWindow, Path.Combine(output, $"network-tests-from-header-{suffix}.png"));
+            tests.Source = tests.Sources[0]; tests.Target = "192.0.2.229";
+            var probe = tests.PingAsync(); Until(() => probe.IsCompleted); probe.GetAwaiter().GetResult(); Pump();
+            if (inlineFake.Sends != 1) throw new Exception("Explicit ping on the tests page did not send exactly one probe.");
+            var selected = tests.Presets.Single(p => p.Kind == DiagnosticTestKind.TcpPort);
+            tests.SelectedTest = selected; Pump();
+            var portInput = Descendants(page).OfType<Wpf.Ui.Controls.TextBox>().Single(c => c.Name == "PortInput");
+            if (!tests.IsTcp || !tests.CanRun || !portInput.IsVisible || inlineFake.Connects != 0)
+                throw new Exception("Preset selection did not reveal TCP fields, or sent traffic.");
             portInput.BringIntoView(); SettleDiagnostics();
-            Capture(mainWindow, Path.Combine(output, $"network-tests-inline-tcp-{suffix}.png"));
-            section.IsExpanded = false; SettleDiagnostics(); section.IsExpanded = true; SettleDiagnostics();
-            if (inline.SelectedTest != selected || inlineFake.Connects != 0) throw new Exception("Expansion lost a draft or started a test.");
-            inline.SelectedTest = inline.Presets.Single(p => p.Kind == DiagnosticTestKind.ContinuousPing);
-            AssertDiagnosticHide(mainWindow, inline, inlineFake, inlineDelay);
-            inline.HideHyperVUplinks = true; Pump();
-            if (inline.Adapters.Count != 1 || main.Adapters.Count != 1) throw new Exception("Filter affected legacy adapter list.");
+            Capture(mainWindow, Path.Combine(output, $"network-tests-page-tcp-{suffix}.png"));
+            // Back to the profiles and Test connection again: same page, same draft, adapter read again, nothing sent.
+            ((RadioButton)mainWindow.FindName("RailAdapters")).IsChecked = true; Pump();
+            int reads = inlineFake.Reads;
+            testConnection.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
+            Until(() => tests.CanSelect && tests.SelectedAdapter != null);
+            if (Descendants(mainWindow).OfType<NetworkTestsView>().Single(v => v.IsVisible) != page || tests.SelectedTest != selected
+                || tests.Target != "192.0.2.229" || inlineFake.Reads != reads + 1 || inlineFake.Sends != 1 || inlineFake.Connects != 0)
+                throw new Exception("Reopening from the header lost the draft, skipped the adapter read or started a test.");
+            tests.Source = tests.Sources[0];
+            tests.SelectedTest = tests.Presets.Single(p => p.Kind == DiagnosticTestKind.ContinuousPing);
+            // A running test is not retargeted by Test connection.
+            inlineDelay.Entered = false; inlineDelay.Pause = true;
+            var running = tests.RunSelectedTestAsync(); Until(() => inlineDelay.Entered);
+            ((RadioButton)mainWindow.FindName("RailAdapters")).IsChecked = true; Pump();
+            testConnection.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
+            if (!tests.CanStop || !page.IsVisible || tests.SelectedAdapter?.Id != inlineFake.Adapters[0].Id)
+                throw new Exception("Test connection interrupted or retargeted a running test.");
+            tests.StopCommand.Execute(null); Until(() => running.IsCompleted); running.GetAwaiter().GetResult();
+            inlineDelay.Pause = false;
+            AssertDiagnosticHide(mainWindow, tests, inlineFake, inlineDelay);
+            tests.HideHyperVUplinks = true; Pump();
+            if (tests.Adapters.Count != 1 || main.Adapters.Count != 1) throw new Exception("Filter affected legacy adapter list.");
             inlineFake.ReadError = true;
-            var failed = inline.RefreshAsync(); Until(() => failed.IsCompleted); failed.GetAwaiter().GetResult(); Pump();
+            var failed = tests.RefreshAsync(); Until(() => failed.IsCompleted); failed.GetAwaiter().GetResult(); Pump();
             Capture(mainWindow, Path.Combine(output, $"diagnostics-unavailable-{suffix}.png"));
-            if (inline.SelectedAdapter != null || inline.Source != null) throw new Exception("Failed refresh retained sendable stale identity.");
-            mainWindow.Close(); Pump(); if (inline.CanSelect) throw new Exception("Main close did not stop diagnostics.");
+            if (tests.SelectedAdapter != null || tests.Source != null) throw new Exception("Failed refresh retained sendable stale identity.");
+            mainWindow.Close(); Pump();
+            if (inline.CanSelect || tests.CanSelect) throw new Exception("Main close did not stop diagnostics.");
         }
         finally { AppPaths.OverrideDataDirectory(null); }
     }

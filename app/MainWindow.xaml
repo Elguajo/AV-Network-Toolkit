@@ -406,8 +406,19 @@
              <StackPanel Margin="16,16,16,16">
               <StackPanel Style="{StaticResource SelectedAdapterSection}">
               <!-- ── Adapter header: name, then its live settings as plain facts ── -->
-              <TextBlock x:Name="AdapterHeading" Text="{Binding SelectedAdapter.Name}" Style="{StaticResource PageTitleText}"
-                         TextWrapping="Wrap" TextTrimming="None" AutomationProperties.HeadingLevel="Level1"/>
+              <Grid>
+               <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+               <TextBlock x:Name="AdapterHeading" Text="{Binding SelectedAdapter.Name}" Style="{StaticResource PageTitleText}"
+                          TextWrapping="Wrap" TextTrimming="None" AutomationProperties.HeadingLevel="Level1"/>
+               <!-- ADR-085: opens the Network tests page for this adapter; nothing is sent until Run test. -->
+               <ui:Button x:Name="TestConnection" Grid.Column="1" Style="{StaticResource SubtleButton}" Padding="10,6"
+                          Margin="12,0,0,0" VerticalAlignment="Top" Icon="{ui:SymbolIcon Pulse20}"
+                          Content="{DynamicResource Workspace.TestConnection}"
+                          ToolTip="{DynamicResource Workspace.TestConnectionTooltip}"
+                          AutomationProperties.Name="{DynamicResource Workspace.TestConnection}"
+                          AutomationProperties.HelpText="{DynamicResource Workspace.TestConnectionTooltip}"
+                          Click="TestConnection_Click"/>
+              </Grid>
               <TextBlock Text="{Binding SelectedAdapter.Description}"
                          TextWrapping="Wrap" ToolTip="{Binding SelectedAdapter.Description}" Margin="0,2,0,4">
                <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
@@ -592,13 +603,6 @@
                 <ui:Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></ui:Button.ContentTemplate>
               </ui:Button>
             </StackPanel>
-                 </Expander>
-                 <Expander Header="{Binding Diagnostics.SectionTitle}" Margin="0,8,0,0" Expanded="ToolExpanded">
-                  <StackPanel>
-                   <ui:Button Content="{DynamicResource NetworkTests.OpenWindow}" Click="OpenPingWindowClick"
-                    Style="{StaticResource SubtleButton}" HorizontalAlignment="Right" Margin="0,0,0,8"/>
-                   <views:AdapterDiagnosticsPanel DataContext="{Binding Diagnostics}"/>
-                  </StackPanel>
                  </Expander>
                  <Expander Header="{DynamicResource Workspace.History}" Margin="0,8,0,0" Expanded="ToolExpanded">
                   <StackPanel>

@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The Network tests section under the profiles is gone. **Test connection** beside the adapter name opens the Network tests page with that adapter selected, and its source IPv4 when the adapter has only one. Nothing is sent until Run test; a running test is left as it is. The rail page and the separate window are unchanged (ADR-085, UI-PROFILE-PAGE-01).
+
 ## [1.1.17] — 2026-12-06 (local owner build, not published)
 
 ### Changed

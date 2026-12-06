@@ -146,6 +146,22 @@ public partial class MainWindow
         return page;
     }
 
+    // ADR-085 "Test connection" in the adapter header: the Network tests page with this adapter selected.
+    // A new page reads adapters when it loads; an existing idle page reads them again so the facts are current.
+    // A running test keeps its selection; the page is only shown. Nothing is sent until Run test.
+    private void TestConnection_Click(object sender, RoutedEventArgs e) => _ = OpenTestsForSelectedAdapterAsync();
+
+    internal async Task OpenTestsForSelectedAdapterAsync()
+    {
+        if (DataContext is not MainViewModel main) return;
+        bool existed = _testsPage != null;
+        ShowToolPage(ToolPageKind.Tests);
+        if (_testsPage?.DataContext is not AdapterDiagnosticsViewModel tests
+            || !Guid.TryParse(main.SelectedAdapter?.Info.Id, out var id) || id == Guid.Empty
+            || !tests.RequestAdapter(id)) return;
+        if (existed && tests.CanSelect) await tests.RefreshAsync();
+    }
+
     // "Open in separate window": another independent copy, as the rail opened before (scanner and tests only).
     private void ToolPopOut_Click(object sender, RoutedEventArgs e)
     {

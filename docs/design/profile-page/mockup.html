@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile page — mockup (proposal, not implemented)</title>
+<style>
+  :root{
+    --win:#1d2329; --page:#2b3137; --pageStroke:#363d44; --row:#333a41; --rowHover:#3a4249;
+    --field:#262c32; --fieldStroke:#4a525a; --fieldBottom:#9aa3ab;
+    --sel:#22354a; --selStroke:#3f6f9f; --accent:#4ea1f3; --addBtn:#3c6ea3; --addStroke:#5a8cc2;
+    --text:#ffffff; --text2:#c8cdd2; --text3:#8f979f; --divider:#3d444b;
+    --btn:#3a4148; --btnStroke:#454d55; --badge:#3a4148;
+    --anno:#f5a524;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#111518;color:var(--text);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-size:14px}
+  .stage{transform-origin:top left;width:1760px;padding:20px}
+  .switcher{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .switcher .lbl{color:var(--text3);margin-right:6px;font-size:13px}
+  .switcher button{background:#232a30;color:var(--text2);border:1px solid #39414a;border-radius:6px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+  .switcher button.on{background:var(--addBtn);color:#fff;border-color:var(--addStroke)}
+  .wrap{display:flex;gap:20px;align-items:flex-start}
+
+  /* ---------- window ---------- */
+  .win{width:1300px;height:900px;background:var(--win);border:1px solid #30373e;border-radius:8px;display:grid;grid-template-rows:44px 1fr;overflow:hidden;position:relative}
+  .titlebar{display:flex;align-items:center;padding:0 0 0 18px;gap:12px;font-size:13px}
+  .titlebar .logo{width:18px;height:18px;border-radius:4px;background:linear-gradient(135deg,#3fd0ff,#2f6fe0)}
+  .titlebar .caps{margin-left:auto;display:flex}
+  .titlebar .caps span{width:46px;text-align:center;color:var(--text2);font-size:14px}
+  .body{display:grid;grid-template-columns:56px 300px 1fr;min-height:0}
+  .rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:6px;border-right:1px solid #262c32}
+  .rail .ri{width:40px;height:40px;border-radius:6px;display:grid;place-items:center;color:var(--text2);position:relative}
+  .rail .ri.on{background:#2b3137}
+  .rail .ri.on::before{content:"";position:absolute;left:-8px;top:12px;width:3px;height:16px;border-radius:2px;background:var(--accent)}
+  .rail .sep{width:28px;height:1px;background:#30373e;margin:2px 0}
+  .rail .bottom{margin-top:auto;margin-bottom:12px}
+  svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  svg.s{width:16px;height:16px}
+
+  .side{padding:6px 10px 0 12px;min-width:0}
+  .side h3{display:flex;align-items:center;font-size:15px;font-weight:600;margin:6px 4px 12px}
+  .side h3 .tools{margin-left:auto;display:flex;gap:14px;color:var(--text2)}
+  .ad{display:flex;gap:14px;align-items:center;padding:9px 14px;border-radius:6px;position:relative;margin-bottom:4px;color:var(--text2)}
+  .ad.on{background:#2b3137}
+  .ad.on::before{content:"";position:absolute;left:0;top:16px;width:3px;height:18px;border-radius:2px;background:var(--accent)}
+  .ad b{display:block;font-weight:400;color:var(--text);font-size:14.5px}
+  .ad small{font-size:13px;color:var(--text2)}
+
+  .main{padding:8px 14px 14px 6px;display:grid;grid-template-rows:auto 1fr;min-height:0}
+  .ptabs{display:flex;align-items:flex-end;gap:4px}
+  .ptab{background:var(--page);border-radius:8px 8px 0 0;padding:11px 16px;display:flex;align-items:center;gap:10px;width:250px;font-weight:600}
+  .ptab .dot{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--text2)}
+  .ptabs .plus{padding:10px 12px;color:var(--text2);font-size:20px}
+  .ptabs .more{margin-left:auto;padding:10px 14px;color:var(--text2)}
+  .ppage{background:var(--page);border-radius:0 8px 8px 8px;padding:12px 16px 16px;min-height:0;overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+  .stabs{display:flex;gap:2px}
+  .stab{padding:10px 18px;border-radius:8px 8px 0 0;color:var(--text2);display:flex;gap:10px;align-items:center}
+  .stab.on{background:#30373e;color:var(--text);font-weight:600;border:1px solid var(--pageStroke);border-bottom:none}
+  .cnt{background:var(--badge);border-radius:10px;padding:1px 8px;font-size:12px;font-weight:400;color:var(--text2)}
+  .spanel{background:#30373e;border:1px solid var(--pageStroke);border-radius:0 8px 8px 8px;padding:18px 20px;overflow:auto;position:relative}
+
+  /* adapter header */
+  .ahead{display:flex;align-items:flex-start}
+  .ahead h1{font-size:26px;font-weight:600;margin:0 0 4px}
+  .cap{font-size:13px;color:var(--text2);line-height:1.6}
+  .facts{display:flex;gap:40px;margin:14px 0 6px}
+  .facts .f span{display:block;font-size:13px;color:var(--text2);margin-bottom:6px}
+  .facts .f b{font-weight:400;font-size:16px;display:flex;align-items:center;gap:8px}
+  .subtle{display:inline-flex;align-items:center;gap:8px;color:var(--text);background:transparent;border:1px solid transparent;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+  .subtle:hover{background:#3a4148}
+  .subtle.muted{color:var(--text2)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--btn);border:1px solid var(--btnStroke);color:var(--text);border-radius:6px;padding:8px 16px;min-width:96px;font:inherit;cursor:pointer}
+  .btn.primary{background:var(--addBtn);border-color:var(--addStroke)}
+  .lastchg{display:flex;align-items:center;gap:10px;margin:10px 0 2px;padding:8px 10px 8px 12px;border-radius:6px;background:#2a3036;border:1px solid var(--pageStroke);font-size:13px;color:var(--text2)}
+  .lastchg b{color:var(--text);font-weight:600}
+  .lastchg .acts{margin-left:auto;display:flex;gap:2px}
+
+  /* profiles */
+  .phead{display:flex;align-items:center;margin:22px 0 12px}
+  .phead h2{font-size:16px;font-weight:600;margin:0}
+  .ptools{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .link{display:inline-flex;align-items:center;gap:10px;padding:8px 12px;color:var(--text2);font-size:17px;border-radius:6px;cursor:pointer}
+  .link:hover{background:#3a4148}
+  .vdiv{width:1px;height:26px;background:var(--divider)}
+  .add{display:inline-flex;align-items:center;gap:10px;background:var(--addBtn);border:1px solid var(--addStroke);border-radius:6px;height:50px;width:190px;justify-content:center;font-size:19px;cursor:pointer}
+  .prow{display:flex;align-items:center;gap:14px;background:var(--row);border:1px solid var(--pageStroke);border-radius:6px;padding:12px 14px 12px 16px;margin-bottom:8px}
+  .prow.cur{background:var(--sel);border-color:var(--selStroke)}
+  .chk{width:22px;height:22px;border-radius:50%;background:#7fb6ea;display:grid;place-items:center;color:#14324f;flex:none}
+  .nochk{width:22px;flex:none}
+  .prow .nm{font-size:16px}
+  .prow .sm{font-size:12.5px;color:var(--text2);margin-top:2px}
+  .prow .kb{margin-left:auto;font-size:12px;color:var(--text3)}
+  .prow .ap{min-width:190px}
+  .prow .sel{min-width:190px;background:#334a62;border-color:#46627f;color:var(--text2)}
+  .dots{color:var(--text2);padding:0 6px;font-size:18px;letter-spacing:1px}
+
+  /* inline editor */
+  .editor{background:#2a3036;border:1px solid var(--selStroke);border-radius:8px;margin:0 0 12px;display:none}
+  .editor .eh{display:flex;align-items:center;padding:14px 16px 4px}
+  .editor .eh h3{margin:0;font-size:16px;font-weight:600}
+  .editor .eb{padding:6px 16px 12px}
+  .presets{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+  .chip{background:var(--btn);border:1px solid var(--btnStroke);border-radius:6px;padding:4px 10px;font-size:13px}
+  .lab{font-size:13px;color:var(--text2);margin-bottom:6px}
+  .radios{display:flex;gap:26px;margin:4px 0 14px}
+  .radio{display:flex;align-items:center;gap:8px}
+  .radio i{width:18px;height:18px;border-radius:50%;border:1px solid var(--fieldBottom);display:inline-block;position:relative}
+  .radio.on i{border:5px solid var(--accent)}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .fld .in{background:var(--field);border:1px solid var(--fieldStroke);border-bottom-color:var(--fieldBottom);border-radius:5px;padding:7px 10px;font-size:14px;min-height:34px}
+  .fld .in.ph{color:var(--text3)}
+  .ef{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--pageStroke);background:#272d33;border-radius:0 0 8px 8px}
+  .ef .grow{flex:1;font-size:12.5px;color:var(--text3)}
+
+  /* dialog */
+  .scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;z-index:5}
+  .dlg{width:720px;background:#2b3137;border:1px solid #454d55;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .dlg .dt{padding:20px 24px 4px;font-size:20px;font-weight:600}
+  .dlg .dc{padding:0 24px 12px;font-size:13px;color:var(--text2)}
+  .tbl{margin:0 24px;border:1px solid var(--pageStroke);border-radius:6px;overflow:hidden}
+  .tr{display:grid;grid-template-columns:150px 1fr 160px 96px;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--pageStroke);font-size:13.5px}
+  .tr:first-child{border-top:none}
+  .tr.h{color:var(--text2);font-size:12.5px;background:#272d33}
+  .tr .ac{display:flex;gap:2px;justify-content:flex-end;color:var(--text2)}
+  .tag{font-size:11.5px;color:var(--text3);display:block}
+  .dfoot{display:flex;gap:8px;align-items:center;padding:16px 24px;margin-top:16px;background:#262c32;border-top:1px solid var(--pageStroke);border-radius:0 0 8px 8px}
+
+  /* tooltip note for Test connection */
+  .toast{position:absolute;right:24px;top:70px;background:#20262c;border:1px solid #454d55;border-radius:6px;padding:10px 12px;font-size:12.5px;color:var(--text2);width:300px;display:none;z-index:4}
+
+  /* annotations */
+  .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--anno);color:#1b1b1b;font-weight:700;font-size:12.5px;flex:none;box-shadow:0 0 0 3px rgba(245,165,36,.25)}
+  .notes{width:400px;background:#191e22;border:1px solid #2c3339;border-radius:8px;padding:18px 20px;font-size:14px;line-height:1.5;color:#d9dde1}
+  .notes h4{margin:0 0 4px;font-size:16px;color:#fff}
+  .notes .sub{color:var(--text3);font-size:12.5px;margin-bottom:14px}
+  .notes .it{display:flex;gap:12px;margin-bottom:14px}
+  .notes .it p{margin:0}
+  .notes .it em{color:var(--text3);font-style:normal}
+  .notes hr{border:none;border-top:1px solid #2c3339;margin:14px 0}
+  .notes ul{margin:6px 0 0;padding-left:18px}
+  .notes li{margin-bottom:4px}
+
+  /* state visibility */
+  body[data-s="manual"] #edManual{display:block}
+  body[data-s="add"] #edAdd{display:block}
+  body[data-s="history"] .scrim{display:grid}
+  body[data-s="clean"] .lastchg{display:none}
+  body[data-s="tests"] .toast{display:block}
+  body[data-s="clean"] .cur{background:var(--row);border-color:var(--pageStroke)}
+</style>
+</head>
+<body data-s="default">
+<div class="stage" id="stage">
+  <div class="switcher">
+    <span class="lbl">Mockup state:</span>
+    <button data-go="default" class="on">1 · Default</button>
+    <button data-go="manual">2 · Set manually…</button>
+    <button data-go="add">3 · Add Profile</button>
+    <button data-go="history">4 · History (3)</button>
+    <button data-go="tests">5 · Test connection</button>
+    <button data-go="clean">6 · No changes by the app</button>
+  </div>
+
+  <div class="wrap">
+  <div class="win">
+    <div class="titlebar"><span class="logo"></span>Demo Hall — AV Network Toolkit<span class="caps"><span>—</span><span>❐</span><span>✕</span></span></div>
+    <div class="body">
+      <!-- rail -->
+      <div class="rail">
+        <div class="ri on" title="Adapters"><svg class="i" viewBox="0 0 24 24"><path d="M14 4l6 6M9 9l6 6M7 11l6 6-2 2a4 4 0 0 1-6-6zM17 13l-6-6 2-2a4 4 0 0 1 6 6zM4 20l3-3M20 4l-3 3"/></svg></div>
+        <div class="sep"></div>
+        <div class="ri" title="Link-Local"><svg class="i" viewBox="0 0 24 24"><path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></div>
+        <div class="ri" title="IP Scanner"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v4M11 14.5v.5"/></svg></div>
+        <div class="ri" title="mDNS"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div>
+        <div class="ri" title="Network tests"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></div>
+        <div class="ri bottom" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></div>
+      </div>
+      <!-- adapters -->
+      <div class="side">
+        <h3>Network Adapters<span class="tools"><svg class="i s" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9 5v14"/></svg><svg class="i s" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg><span>···</span></span></h3>
+        <div class="ad on"><svg class="i" viewBox="0 0 24 24"><path d="M14 4l6 6M9 9l6 6M7 11l6 6-2 2a4 4 0 0 1-6-6zM17 13l-6-6 2-2a4 4 0 0 1 6 6z"/></svg><div><b>Ethernet</b><small>192.0.2.50 · Static</small></div></div>
+        <div class="ad"><svg class="i" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg><div><b>Wi-Fi</b><small>198.51.100.25 · DHCP</small></div></div>
+        <div class="ad"><svg class="i" viewBox="0 0 24 24"><path d="M14 4l6 6M9 9l6 6M7 11l6 6-2 2a4 4 0 0 1-6-6zM17 13l-6-6 2-2a4 4 0 0 1 6 6z"/></svg><div><b>Bluetooth Network Connection</b><small>Not connected</small></div></div>
+      </div>
+      <!-- workspace -->
+      <div class="main">
+        <div class="ptabs">
+          <div class="ptab"><svg class="i s" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Demo Hall<span class="dot"></span></div>
+          <span class="plus">+</span><span class="more">···</span>
+        </div>
+        <div class="ppage">
+          <div class="stabs">
+            <div class="stab on">Network profiles <span class="cnt">4</span></div>
+            <div class="stab">Device interfaces <span class="cnt">2</span></div>
+          </div>
+          <div class="spanel">
+            <!-- adapter header -->
+            <div class="ahead">
+              <div>
+                <h1>Ethernet</h1>
+                <div class="cap">Realtek PCIe GbE Family Controller<br>Link connected</div>
+              </div>
+              <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+                <span class="n">1</span>
+                <button class="subtle" data-go="tests"><svg class="i s" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>Test connection</button>
+              </div>
+            </div>
+            <div class="toast"><b style="color:#fff">Opens the Network tests page</b><br>Source: Ethernet · 192.0.2.50 is already selected. Enter a destination and press Run test. Nothing is sent until then.</div>
+            <div class="facts">
+              <div class="f"><span>IP Address</span><b>192.0.2.50 <svg class="i s" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></b></div>
+              <div class="f"><span>Subnet Mask</span><b>255.255.255.0</b></div>
+              <div class="f"><span>Gateway</span><b>—</b></div>
+              <div class="f"><span>DNS</span><b>198.51.100.53</b></div>
+              <div class="f"><span>Configuration</span><b>Static IP</b></div>
+            </div>
+            <div class="lastchg">
+              <span class="n">2</span>
+              <svg class="i s" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2"/></svg>
+              <span>Last change <b>Today 14:02</b> — DHCP → Static 192.0.2.50/24 · profile “Crestron Control”</span>
+              <span class="acts">
+                <button class="subtle">Review restore…</button>
+                <button class="subtle" data-go="history">History (3)</button>
+              </span>
+            </div>
+
+            <!-- profiles -->
+            <div class="phead">
+              <h2>Profiles</h2>
+              <div class="ptools">
+                <span class="link"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/></svg>Import</span>
+                <span class="vdiv"></span>
+                <span class="link"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/></svg>Export</span>
+                <span class="vdiv"></span>
+                <span class="n">3</span>
+                <span class="link" data-go="manual"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>Set manually…</span>
+                <span class="add" data-go="add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add Profile</span>
+              </div>
+            </div>
+
+            <!-- inline editor: Set manually -->
+            <div class="editor" id="edManual">
+              <div class="eh"><h3>Manual settings for Ethernet</h3><button class="subtle muted" style="margin-left:auto" data-go="default">✕</button></div>
+              <div class="eb">
+                <div class="lab">Preset</div>
+                <div class="presets"><span class="chip">Siemens S7</span><span class="chip">Allen-Bradley</span><span class="chip">Mitsubishi</span><span class="chip">Hikvision / Dahua</span><span class="chip">Office / DHCP</span></div>
+                <div class="radios"><span class="radio"><i></i>DHCP</span><span class="radio on"><i></i>Static IP</span></div>
+                <div class="grid3">
+                  <div class="fld"><div class="lab">Computer IP address</div><div class="in">192.0.2.60</div></div>
+                  <div class="fld"><div class="lab">Subnet mask</div><div class="in">255.255.255.0</div></div>
+                  <div class="fld"><div class="lab">Gateway</div><div class="in ph">Optional</div></div>
+                  <div class="fld"><div class="lab">Primary DNS</div><div class="in ph">Optional</div></div>
+                  <div class="fld"><div class="lab">Secondary DNS</div><div class="in ph">Optional</div></div>
+                </div>
+                <div style="margin-top:8px"><button class="subtle muted">Paste IP and prefix</button></div>
+              </div>
+              <div class="ef">
+                <span class="grow">Applies once. Nothing is saved to the project unless you choose Save as profile.</span>
+                <button class="subtle" data-go="default">Cancel</button>
+                <button class="btn">Save as profile…</button>
+                <button class="btn primary">Apply to Ethernet</button>
+              </div>
+            </div>
+
+            <!-- inline editor: Add Profile -->
+            <div class="editor" id="edAdd">
+              <div class="eh"><h3>New profile</h3><button class="subtle muted" style="margin-left:auto" data-go="default">✕</button></div>
+              <div class="eb">
+                <div class="grid3" style="margin-bottom:12px">
+                  <div class="fld" style="grid-column:span 2"><div class="lab">Profile name</div><div class="in">Biamp Tesira</div></div>
+                </div>
+                <div class="lab">Preset</div>
+                <div class="presets"><span class="chip">Siemens S7</span><span class="chip">Allen-Bradley</span><span class="chip">Mitsubishi</span><span class="chip">Hikvision / Dahua</span><span class="chip">Office / DHCP</span></div>
+                <div class="radios"><span class="radio"><i></i>DHCP</span><span class="radio on"><i></i>Static IP</span></div>
+                <div class="grid3">
+                  <div class="fld"><div class="lab">Computer IP address</div><div class="in">203.0.113.120</div></div>
+                  <div class="fld"><div class="lab">Subnet mask</div><div class="in">255.255.255.0</div></div>
+                  <div class="fld"><div class="lab">Gateway</div><div class="in ph">Optional</div></div>
+                  <div class="fld"><div class="lab">Primary DNS</div><div class="in ph">Optional</div></div>
+                  <div class="fld"><div class="lab">Secondary DNS</div><div class="in ph">Optional</div></div>
+                </div>
+              </div>
+              <div class="ef">
+                <span class="grow">Saved to the open project. Applying is a separate step.</span>
+                <button class="subtle" data-go="default">Cancel</button>
+                <button class="btn">Save and apply to Ethernet…</button>
+                <button class="btn primary">Save</button>
+              </div>
+            </div>
+
+            <div class="prow cur"><span class="chk"><svg class="i s" viewBox="0 0 24 24" style="stroke-width:2.5"><path d="M5 12l5 5 9-10"/></svg></span><div><div class="nm">Crestron Control</div><div class="sm">Computer IP: 192.0.2.50/24 · Gateway: None · DNS: 198.51.100.53</div></div><span class="kb">Ctrl+1</span><span class="btn sel">Selected</span><span class="dots">···</span></div>
+            <div class="prow"><span class="nochk"></span><div><div class="nm">Extron Control</div><div class="sm">Computer IP: 198.51.100.100/24 · Gateway: None · DNS: 198.51.100.53</div></div><span class="kb">Ctrl+2</span><span class="btn ap">Apply to Ethernet</span><span class="dots">···</span></div>
+            <div class="prow"><span class="nochk"></span><div><div class="nm">DSP / Dante</div><div class="sm">Computer IP: 203.0.113.100/24 · Gateway: None · DNS: 198.51.100.53</div></div><span class="kb">Ctrl+3</span><span class="btn ap">Apply to Ethernet</span><span class="dots">···</span></div>
+            <div class="prow"><span class="nochk"></span><div><div class="nm">Office / DHCP</div><div class="sm">Automatic IP and DNS (DHCP)</div></div><span class="kb">Ctrl+4</span><span class="btn ap">Apply to Ethernet</span><span class="dots">···</span></div>
+            <!-- nothing below the list: no New profile / Manual / Network tests / History sections -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- History dialog (existing Fluent dialog host) -->
+    <div class="scrim" data-go="default">
+      <div class="dlg" onclick="event.stopPropagation()">
+        <div class="dt">History — Ethernet</div>
+        <div class="dc">Changes this app made to the adapter. Restoring always opens the review and confirmation first.</div>
+        <div class="tbl">
+          <div class="tr h"><span>Date</span><span>Change</span><span>Profile</span><span></span></div>
+          <div class="tr"><span>Today 14:02</span><span>DHCP → Static 192.0.2.50/24</span><span>Crestron Control</span><span class="ac"><button class="subtle muted" title="View recorded changes">ⓘ</button><button class="subtle muted" title="Review restore">⟲</button></span></div>
+          <div class="tr"><span>Today 11:40</span><span>Static 203.0.113.100/24 → DHCP</span><span>Office / DHCP</span><span class="ac"><button class="subtle muted">ⓘ</button><button class="subtle muted">⟲</button></span></div>
+          <div class="tr"><span>Dec 3, 17:15</span><span>Static 198.51.100.100/24<span class="tag">Legacy · address settings only</span></span><span>—</span><span class="ac"><button class="subtle muted">ⓘ</button><button class="subtle muted">⟲</button></span></div>
+        </div>
+        <div class="dfoot">
+          <button class="subtle">Network recovery…</button>
+          <button class="subtle muted">Clear history…</button>
+          <span style="flex:1"></span>
+          <button class="btn primary" data-go="default">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- notes -->
+  <div class="notes">
+    <h4>Profile page: proposal</h4>
+    <div class="sub">Mockup, not implemented · example data, documentation IP ranges only · existing dark theme</div>
+    <div class="it"><span class="n">1</span><p><b>Test connection</b> replaces the inline <i>Network tests</i> section. It opens the existing Network tests page from the rail with this adapter preselected as the source. The separate window and the rail activity mark stay. <em>Nothing is sent before Run test.</em></p></div>
+    <div class="it"><span class="n">2</span><p><b>Last change</b> replaces <i>History and recovery</i>. It appears only when the app has changed this adapter. <b>Review restore…</b> opens the existing review and confirmation. <b>History (N)</b> opens the full log in a Fluent dialog (state 4), with Network recovery and Clear history.</p></div>
+    <div class="it"><span class="n">3</span><p><b>Set manually…</b> replaces <i>Manual network settings</i>. It opens the same in-page editor as Add Profile (state 2), with <b>Apply to Ethernet</b> as the main action and <b>Save as profile…</b> as the secondary one. Presets and Paste IP and prefix move there. IP Scanner “Fill draft” opens this editor with the fields filled.</p></div>
+    <div class="it"><span class="n" style="background:#8f979f;box-shadow:none">4</span><p>The always-visible <i>New profile</i> section is removed. The editor appears only when Add Profile or Set manually… is pressed (states 2 and 3).</p></div>
+    <hr>
+    <b>Unchanged</b>
+    <ul>
+      <li>Compact Apply confirmation, UAC, recovery journal</li>
+      <li>Ctrl+1–5, tray, profile row Apply and the “…” menu</li>
+      <li>Network recovery in the project “…” menu</li>
+      <li>Network tests page and separate window</li>
+    </ul>
+    <hr>
+    <b>Before implementation</b>
+    <ul>
+      <li>New ADR. It supersedes the “compact sections” rule of ADR-026 and the inline placement of ADR-041</li>
+      <li>DESIGN.md, README, USER_GUIDE, CHANGELOG</li>
+      <li>UI smoke tests that rely on the inline sections</li>
+    </ul>
+  </div>
+  </div>
+</div>
+<script>
+  const go = s => {
+    document.body.dataset.s = s;
+    document.querySelectorAll('.switcher button').forEach(b => b.classList.toggle('on', b.dataset.go === s));
+  };
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-go]');
+    if (t) go(t.dataset.go);
+  });
+  const fit = () => {
+    const k = Math.min(1, window.innerWidth / 1760);
+    const st = document.getElementById('stage');
+    st.style.transform = `scale(${k})`;
+    document.body.style.height = (st.scrollHeight * k + 10) + 'px';
+  };
+  addEventListener('resize', fit); fit();
+  const q = new URLSearchParams(location.search).get('s'); if (q) go(q);
+</script>
+</body>
+</html>

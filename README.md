@@ -55,7 +55,7 @@ Binaries are unsigned. Verify the download against the release's `SHA256SUMS.txt
 4. **Add the equipment.** In **Device interfaces**, save its HTTP/HTTPS URL and optionally associate a project profile. Keep the entry, then save the project.
 5. **Open or diagnose.** Use **Open Web Interface** to open the link. Choose **Apply & Open** when the associated profile should be reviewed and applied first, or open **Network tests** to check a specific destination.
 
-Opening a project, selecting a device or expanding Network tests does not apply settings or send diagnostic probes. Scans, listeners and tests have their own explicit start actions.
+Opening a project, selecting a device or opening Network tests does not apply settings or send diagnostic probes. Scans, listeners and tests have their own explicit start actions.
 
 Explore the [example project](examples/project.avnet.json) to see the file structure. Its addresses are documentation examples; replace them with your actual plan before applying a profile. See the [user guide](docs/USER_GUIDE.md) for profile scopes, diagnostics and recovery.
 
@@ -67,7 +67,7 @@ Explore the [example project](examples/project.avnet.json) to see the file struc
 | **AV projects** | Keep profiles and device entries in a versioned JSON file; several projects can be open as tabs. Unsaved tabs are kept between runs. |
 | **Device interfaces** | Search and group equipment links. Preserve full HTTP/HTTPS URLs, including ports, paths, queries and fragments; optionally link a network profile. |
 | **Apply and recovery** | Review a named adapter's current/requested state, confirm changes and verify the observed result. Supported original settings are journaled for separately confirmed recovery. |
-| **Network tests** | Run four-request, continuous or single-request Ping, or a TCP check against one port. Choose the adapter/source IPv4 explicitly; use the inline panel or an independent window. |
+| **Network tests** | Run four-request, continuous or single-request Ping, or a TCP check against one port. Open it from the rail or with **Test connection** beside the adapter name, which selects that adapter (and its source IPv4 when it has only one); otherwise choose the adapter/source explicitly. A separate window is also available. |
 | **Discovery** | Scan with ARP/ICMP/TCP options, or explicitly start a passive IPv4 mDNS listener and filter/export its advertised services. |
 | **Adapter tools** | Inspect link, IPv4, DNS, routes and Hyper-V facts. Hide confirmed system-list clutter, reveal it with Show all, and optionally filter Hyper-V uplinks in diagnostic selectors. |
 | **Desktop workflow** | Use tray profile shortcuts, history/revert and Light/Dark themes. Applying settings remains a deliberate operation with UAC. |

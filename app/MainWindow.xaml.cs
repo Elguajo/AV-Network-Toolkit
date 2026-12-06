@@ -238,9 +238,6 @@ namespace NetworkProfileManager
         }
 
         // ── Ping window ──────────────────────────────────────────────
-        private void OpenPingWindowClick(object sender, RoutedEventArgs e)
-            => ShowNetworkTests(this);
-
         internal void ShowNetworkTests(Window owner, string? target = null, int? port = null)
         {
             var vm = DataContext as MainViewModel;
