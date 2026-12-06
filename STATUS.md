@@ -1,5 +1,13 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## In-page profile editor — UI-PROFILE-INLINE-01 / ADR-084, 2026-12-06
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product and smoke source `87d3ee1`; not pushed. Phase 07 AWAITING_REVIEW. Completed local task: UI-PROFILE-INLINE-01. Owner review is pending.
+- Earlier the same day: `45de3c5` removed the nested `Card` border inside the Manual network settings and Network tests expanders (owner request). `3f11083` bumped to **1.1.14**. That build was installed: `C:\Program Files\AV Network Toolkit` = `1.1.14+3f11083` from `out/Install-3f11083/packages` (PS 5.1 runner, pinned Inno Setup 6.7.4). The first install attempt stopped with exit 7 because the app was running. After the owner closed the app, the owner-approved UAC install exited 0. All 8 installed payload files are SHA-256-identical to the payload, and the installed `--package-self-test` PASSED (1.1.14.0).
+- `87d3ee1`: Add Profile, Edit and Manual "Save draft as local profile…" open an expander editor below the profile list instead of `ProjectProfileDialog`. The editor uses the Manual layout: DHCP / Static radios and three fields per row. It scrolls to its top while it expands and focuses the name. The draft stays detached until Keep. Replace, Cancel, tab close and app exit ask before discarding edits. The dialog class remains only for direct smoke checks; removing it is a follow-up.
+- Tests: `dotnet test test/NetworkProfileManager.Tests.csproj` (Debug) PASS, 1189, 0 failed or skipped. This includes the 9 new `ProfileDraftTests`. ProjectUiSmoke Release EXE PASS with 0 binding errors in `--workspace`, `--profile-followup`, `--ux-after`, `--project-discard`, `--audit-fixes-ui`, `--project-tabs` and `--audit-fixes`; output is in `TestResults/inline-profile-editor-final`. `--workspace` now asserts that the in-page editor is visible, focused and within the window. Its Dark 1200 and Light 760 captures were inspected.
+- NOT RUN: the full 22-mode harness, a Release solution build or test, owner check, an install of this change, and Manage project window captures with the new field layout. Next action: the owner reviews the in-page editor. A version bump and install come only at owner request.
+
 ## Full-width tool pages — UI-TOOL-PAGES-01 / ADR-083, 2026-12-06
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product and smoke source `4a8bd7a3eeb18ff4a3d3755230ddce0dd3013230`, version bump `a5394d2`; pushed to `origin/main` at owner request on 2026-12-06 (through `ac8e4b2`). Phase 07 AWAITING_REVIEW. The completed local task is UI-TOOL-PAGES-01. Owner review is pending.

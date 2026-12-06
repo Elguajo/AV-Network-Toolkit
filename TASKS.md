@@ -1,5 +1,10 @@
 # Traceable task backlog
 
+## In-page profile editor — 2026-12-06
+
+- [x] **UI-PROFILE-INLINE-01** — Owner review of 1.1.14: Add Profile should not open a popup. The editor should open inside the page like Manual network settings, with Edit and Save draft using it too (ADR-084). **AC:** in-page expander editor in the Manual layout; detached draft until Keep; discard prompts on replace, cancel, tab close and exit; no JSON or apply change; unit and focused WPF modes PASS. **State:** VERIFIED_LOCAL at `87d3ee1`. 1189 unit tests PASS; 7 ProjectUiSmoke modes PASS with 0 binding errors. NOT RUN: full harness, owner check and install. [Verification and limits](STATUS.md#in-page-profile-editor--ui-profile-inline-01--adr-084-2026-12-06).
+- [ ] **UI-PROFILE-INLINE-02** — Remove the unused `ProjectProfileDialog` and migrate its direct ProjectUiSmoke checks (`AuditFixesSmoke`, `ProfileFollowupSmoke`, `ProjectDiscardSmoke`, `UxWalkthrough`, `WorkspaceSmoke`) to the in-page editor.
+
 ## Full-width tool pages — 2026-12-06
 
 - [x] **UI-TOOL-PAGES-01** — Complete the rail navigation for Link-Local, IP Scanner, mDNS Discovery and Network tests (ADR-083). **AC:** full-width pages with existing styles, independent scanner and test windows, preserved workspace and tool state on page switches, explicit starts and confirmations, safe draft and exit handling, Light/Dark normal/minimum WPF evidence. **State:** VERIFIED_LOCAL at `4a8bd7a`. Release application and harness builds 0 warnings/errors, 1180 unit PASS, 22 WPF modes PASS including 16 focused captures with 0 binding errors. [Verification and limits](STATUS.md#full-width-tool-pages--ui-tool-pages-01--adr-083-2026-12-06).
