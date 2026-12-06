@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.13] — 2026-12-06 (local owner build, not published)
+
+### Changed
+- Link-Local, IP Scanner, mDNS Discovery and Network tests open as full-width pages next to the navigation rail; Adapters returns to the project workspace (ADR-083).
+- IP Scanner and Network tests can still open in a separate window from the page header.
+- Scans, tests and listeners keep running when you return to Adapters.
+
 ## [1.1.12] — 2026-12-06 (local owner build, not published)
 
 ### Changed
