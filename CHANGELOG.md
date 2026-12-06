@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.17] — 2026-12-06 (local owner build, not published)
+
 ### Changed
 - Confirmations and notices use the app's Fluent dialog instead of the old Windows message box: deleting a profile or device, replacing a project file, saving device passwords, opening a device web page, the final Apply/recovery confirmation, update install and the "cannot start" notices. Each has a named action such as "Delete profile" and Cancel as the default, so Enter or Escape on opening changes nothing (UI-DIALOGS-01).
 
