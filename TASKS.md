@@ -1,5 +1,9 @@
 # Traceable task backlog
 
+## Fluent confirmations — 2026-12-06
+
+- [x] **UI-DIALOGS-01** — Owner report: the profile delete confirmation is a system MessageBox that looks like old Windows. Every system MessageBox in the app UI (10 calls) now uses the Fluent `ConfirmationDialog` (UI-DISCARD-01 surface, explicit action verb, Cancel default). Kept: the update handoff worker's MessageBox (background-thread process with no window). **State:** VERIFIED_LOCAL in `6b4432d`. App Release build 0 warnings, 0 errors; 1202 unit tests PASS (1 new guard); ProjectUiSmoke `--confirmation-dialogs` PASS plus 9 related modes with 0 binding errors. Not installed. NOT RUN: owner check on an installed build. [Details](STATUS.md#fluent-confirmations--ui-dialogs-01-2026-12-06).
+
 ## Smooth wheel scrolling — 2026-12-06
 
 - [x] **UI-SMOOTH-SCROLL-01** — Owner report: scrolling up and down moves in steps. Mouse-wheel and touchpad scrolling eases to the stock per-notch distance in about 150 ms on pixel-scrolled panes; adapter, project-window profile and mDNS lists scroll by pixel. Stock behavior with Windows animation off, high contrast, modifier keys or item-based scrolling (scanner grid). **State:** VERIFIED_LOCAL in `48fca2a`. App Release build 0 warnings, 0 errors; 1201 unit tests PASS (12 new); ProjectUiSmoke `--smooth-scroll` PASS plus `--workspace`, `--adapter-visibility`, `--navigation-followup`, `--profile-followup` and default mode PASS with 0 binding errors. Installed as 1.1.16 (`ad093de`). NOT RUN: owner check of the feel on the installed build. [Details](STATUS.md#smooth-wheel-scrolling--ui-smooth-scroll-01-2026-12-06).
