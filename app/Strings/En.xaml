@@ -492,7 +492,6 @@
     <sys:String x:Key="Workspace.ApplyProfile">Apply network profile</sys:String>
     <sys:String x:Key="Workspace.CurrentHint">Current settings of this computer's selected adapter.</sys:String>
     <sys:String x:Key="Workspace.ManageProject">Manage project</sys:String>
-    <sys:String x:Key="Workspace.ProfileEditor">Project network profile</sys:String>
     <sys:String x:Key="Workspace.EditorHint">Enter this computer's settings, not the equipment address. Keep the profile in the project, then save the project file. This editor does not apply network settings.</sys:String>
     <sys:String x:Key="Workspace.Manual">Manual network settings</sys:String>
     <sys:String x:Key="Workspace.History">History and recovery</sys:String>

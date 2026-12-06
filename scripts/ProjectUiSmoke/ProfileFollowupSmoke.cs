@@ -19,16 +19,18 @@ internal static partial class Program
         {
             ApplyRenderTheme(theme);
             var suffix = $"{theme}-{(minimum ? "minimum" : "normal")}";
-            foreach (var kind in new[] { "mask", "gateway", "secondary-only", "duplicate-dns", "network" })
+            // ADR-084: the in-page profile editor attaches each unusable value to its own field.
+            var editorProject = new ProjectViewModel(new FakeDialogs(), new FakeBrowser());
+            AppPaths.OverrideDataDirectory(Path.Combine(output, "profile-fixture-" + suffix));
+            var host = ShowProfileEditorHost(editorProject, minimum);
+            try
             {
-                // ADR-081: the one profile editor attaches each unusable value to its own field.
-                var seed = new ProjectProfileEditor { Name = "Equipment network", Mode = "static", Address = "192.0.2.20", Prefix = "24", DnsMode = "static", Dns1 = "192.0.2.53" };
-                var dialog = new ProjectProfileDialog(new ProjectViewModel(new FakeDialogs(), new FakeBrowser()), seed: seed)
-                { Width = minimum ? 420 : 520, Height = minimum ? 480 : 700 };
-                try
+                foreach (var kind in new[] { "mask", "gateway", "secondary-only", "duplicate-dns", "network" })
                 {
-                    dialog.Show(); Pump();
-                    var vm = (ProjectProfileEditor)dialog.DataContext;
+                    var seed = new ProjectProfileEditor { Name = "Equipment network", Mode = "static", Address = "192.0.2.20", Prefix = "24", DnsMode = "static", Dns1 = "192.0.2.53" };
+                    ProfilesPanel(host).AddProfile(seed); SettleProfileEditor();
+                    var vm = editorProject.ProfileDraft ?? throw new Exception("Seeded draft did not open the in-page editor.");
+                    var section = InlineProfileEditor(host);
                     vm.ShowValidation();
                     var field = kind switch
                     {
@@ -44,13 +46,15 @@ internal static partial class Program
                         default: vm.Address = "192.0.2.0"; break;
                     }
                     Pump();
-                    var text = BoundTextBox(dialog, field);
+                    var text = BoundTextBox(section, field);
                     if (vm.FirstInvalidField == null || !Validation.GetHasError(text) || vm[field].Length == 0)
                         throw new Exception("Profile error is not attached to its field: " + kind);
+                    var save = InlineProfileButton(host, "KeepDraft");
+                    save.BringIntoView(); Pump();
+                    AssertWorkspaceBounds(host, save);
                     text.BringIntoView(); Pump();
-                    var save = Descendants(dialog).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Project.KeepProfile"));
-                    AssertDialogActionVisible(dialog, save);
-                    Capture(dialog, Path.Combine(output, $"profile-field-{kind}-{suffix}.png"));
+                    AssertWorkspaceBounds(host, text);
+                    Capture(host, Path.Combine(output, $"profile-field-{kind}-{suffix}.png"));
                     switch (kind)
                     {
                         case "mask": vm.Prefix = "24"; break;
@@ -61,9 +65,11 @@ internal static partial class Program
                     }
                     Pump();
                     if (vm.FirstInvalidField != null || Validation.GetHasError(text)) throw new Exception("Corrected profile error did not clear: " + kind);
+                    if (!editorProject.CancelProfileDraft() || editorProject.Profiles.Count != 0) throw new Exception("Cancelled field draft changed the project: " + kind);
+                    Pump();
                 }
-                finally { dialog.Close(); Pump(); }
             }
+            finally { host.Close(); AppPaths.OverrideDataDirectory(null); Pump(); }
 
             AppPaths.OverrideDataDirectory(Path.Combine(output, "manual-fixture-" + suffix));
             MainViewModel? main = null; MainWindow? window = null;
@@ -145,7 +151,7 @@ internal static partial class Program
         // The seeded profile opens in the in-page editor, not in a window.
         var draft = window.Project.ProfileDraft ?? throw new Exception("Save draft did not open the in-page profile editor.");
         var prefix = IpFormat.PrefixLength(adapter.EditSubnet)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
-        if (!window.Project.ProfileDraftIsNew || window.OwnedWindows.OfType<ProjectProfileDialog>().Any()
+        if (!window.Project.ProfileDraftIsNew
             || draft.IsStatic == adapter.EditIsDhcp || adapter.EditIsStatic && (draft.Address != adapter.EditIp || draft.Prefix != prefix
             || draft.Gateway != adapter.EditGateway || draft.Dns1 != adapter.EditPrimaryDns || draft.Dns2 != adapter.EditSecondaryDns))
             throw new Exception("Save draft did not copy the manual adapter fields.");

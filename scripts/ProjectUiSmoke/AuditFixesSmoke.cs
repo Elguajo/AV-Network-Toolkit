@@ -15,23 +15,29 @@ internal static partial class Program
         {
             ApplyRenderTheme(theme);
             var suffix = $"{theme}-{(minimum ? "minimum" : "normal")}";
-            // ADR-081: the one profile editor keeps the draft and its footer when Keep is refused.
+            // ADR-084: the in-page profile editor keeps the draft and its actions when Keep is refused.
             var project = new ProjectViewModel(new FakeDialogs { Discard = true }, new FakeBrowser());
             var seed = new ProjectProfileEditor { Name = "Draft retained after a refused keep", Mode = "static", Address = "192.0.2.0", Prefix = "24" };
-            var dialog = new ProjectProfileDialog(project, seed: seed) { Width = minimum ? 420 : 520, Height = minimum ? 480 : 700 };
-            dialog.Show(); Pump();
-            var save = Descendants(dialog).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Project.KeepProfile"));
-            save.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
-            var draft = (ProjectProfileEditor)dialog.DataContext;
-            var error = Descendants(dialog).OfType<TextBlock>().Single(t => t.Name == "EditorError");
-            if (!dialog.IsVisible || error.Text.Length == 0 || draft.Name != "Draft retained after a refused keep" || project.Profiles.Count != 0)
-                throw new Exception("Refused keep lost the draft, closed its dialog or changed the project.");
-            var scroll = Descendants(dialog).OfType<ScrollViewer>().First(); scroll.ScrollToTop(); Pump();
-            var bounds = save.TransformToAncestor(dialog).TransformBounds(new Rect(save.RenderSize));
-            if (!save.IsEnabled || bounds.Bottom > dialog.ActualHeight) throw new Exception("Retry save footer clipped.");
-            Capture(dialog, Path.Combine(output, $"profile-save-error-{suffix}.png"));
-            dialog.Close(); Pump();
-            if (dialog.IsVisible || project.Profiles.Count != 0) throw new Exception("Discarding the refused draft did not close the editor cleanly.");
+            AppPaths.OverrideDataDirectory(Path.Combine(output, "audit-fixture-" + suffix));
+            var host = ShowProfileEditorHost(project, minimum);
+            try
+            {
+                ProfilesPanel(host).AddProfile(seed); SettleProfileEditor();
+                var section = InlineProfileEditor(host);
+                var save = InlineProfileButton(host, "KeepDraft");
+                ClickInlineProfileButton(host, "KeepDraft");
+                if (!section.IsVisible || project.ProfileDraft?.Name != "Draft retained after a refused keep"
+                    || InlineProfileError(host).Text.Length == 0 || project.Profiles.Count != 0)
+                    throw new Exception("Refused keep lost the draft, closed the in-page editor or changed the project.");
+                save.BringIntoView(); Pump();
+                if (!save.IsEnabled) throw new Exception("Retry keep action is disabled.");
+                AssertWorkspaceBounds(host, save);
+                Capture(host, Path.Combine(output, $"profile-save-error-{suffix}.png"));
+                ClickInlineProfileButton(host, "CancelDraft");
+                if (section.IsVisible || project.HasProfileDraft || project.Profiles.Count != 0)
+                    throw new Exception("Discarding the refused draft did not close the editor cleanly.");
+            }
+            finally { host.Close(); AppPaths.OverrideDataDirectory(null); Pump(); }
 
             var fixture = new ApplyFixture();
             var request = new ProjectApplyRequest(1, Guid.NewGuid(), DateTimeOffset.UtcNow.AddMinutes(1), fixture.Snapshot,

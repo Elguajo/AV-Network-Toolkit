@@ -144,7 +144,7 @@ internal static partial class Program
             addButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
             var inlineEditor = (Expander)Descendants(window).OfType<ProjectProfilesPanel>().Single().FindName("ProfileEditor");
             if (!project.HasProfileDraft || !project.ProfileDraftIsNew || !inlineEditor.IsVisible || !inlineEditor.IsExpanded
-                || project.ProfileDraft!.Name.Length != 0 || window.OwnedWindows.OfType<ProjectProfileDialog>().Any())
+                || project.ProfileDraft!.Name.Length != 0)
                 throw new Exception("Add did not open an empty in-page profile editor.");
             var settle = System.Diagnostics.Stopwatch.StartNew();
             while (settle.ElapsedMilliseconds < 400) { Pump(); System.Threading.Thread.Sleep(5); }
@@ -224,25 +224,31 @@ internal static partial class Program
             tabs.SelectedIndex = 0; Pump();
             var manual = Descendants(window).OfType<Expander>().First(); manual.IsExpanded = true; Pump();
             Capture(window, Path.Combine(output, $"workspace-manual-{theme}-{width}.png"));
-            // Modal fields are detached. Validation failure and Cancel retain the old record.
+            // ADR-084: in-page fields are detached. Validation failure, refused exit and Cancel retain the old record.
             var original = project.Profiles[0];
-            var editor = new ProjectProfileDialog(project, original) { Owner = window, Height = height < 700 ? 480 : 700 };
-            editor.Show(); Pump();
-            var draftEditor = (ProjectProfileEditor)editor.DataContext; draftEditor.Name = "Unsaved modal edit";
-            Capture(editor, Path.Combine(output, $"workspace-editor-{theme}-{width}.png"));
+            var editor = EditProfileInPage(window, original);
+            var draftEditor = project.ProfileDraft!;
+            if (project.ProfileDraftIsNew || draftEditor.Id != original.Id) throw new Exception("Edit opened a new profile instead of the selected one.");
+            draftEditor.Name = "Unsaved in-page edit"; Pump();
+            Capture(window, Path.Combine(output, $"workspace-editor-{theme}-{width}.png"));
             draftEditor.Address = "invalid";
-            var keep = Descendants(editor).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Project.KeepProfile"));
-            AssertWorkspaceBounds(editor, keep);
-            keep.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
-            if (!ReferenceEquals(project.Profiles[0], original) || !editor.IsVisible || string.IsNullOrEmpty(((TextBlock)editor.FindName("EditorError")).Text))
-                throw new Exception("Invalid modal edit replaced the retained profile.");
-            Capture(editor, Path.Combine(output, $"workspace-editor-error-{theme}-{width}.png"));
+            var keep = InlineProfileButton(window, "KeepDraft");
+            ClickInlineProfileButton(window, "KeepDraft");
+            if (!ReferenceEquals(project.Profiles[0], original) || !editor.IsVisible || !ReferenceEquals(project.ProfileDraft, draftEditor)
+                || string.IsNullOrEmpty(InlineProfileError(window).Text))
+                throw new Exception("Invalid in-page edit replaced the retained profile.");
+            keep.BringIntoView(); Pump();
+            AssertWorkspaceBounds(window, keep);
+            Capture(window, Path.Combine(output, $"workspace-editor-error-{theme}-{width}.png"));
             dialogs.Discard = false; var prompts = dialogs.DiscardPrompts;
-            if (window.ConfirmApplicationExit() || dialogs.DiscardPrompts != prompts + 1 || editor.ConfirmApplicationExit())
-                throw new Exception("Tray exit did not protect the detached modal draft.");
-            editor.Close(); Pump();
-            if (!editor.IsVisible) throw new Exception("Declined modal close discarded the draft.");
-            dialogs.Discard = true; editor.Close(); Pump();
+            if (window.ConfirmApplicationExit() || dialogs.DiscardPrompts != prompts + 1
+                || !ReferenceEquals(project.ProfileDraft, draftEditor) || draftEditor.Name != "Unsaved in-page edit")
+                throw new Exception("Tray exit did not protect the detached in-page draft.");
+            ClickInlineProfileButton(window, "CancelDraft");
+            if (!editor.IsVisible || !ReferenceEquals(project.ProfileDraft, draftEditor)) throw new Exception("Declined Cancel discarded the in-page draft.");
+            dialogs.Discard = true; ClickInlineProfileButton(window, "CancelDraft");
+            if (editor.IsVisible || project.HasProfileDraft || !ReferenceEquals(project.Profiles[0], original))
+                throw new Exception("Discarded in-page edit changed the retained profile.");
             dialogs.Discard = false;
             if (window.ConfirmApplicationExit()) throw new Exception("Main/tray exit lost the shared project draft.");
             var manage = new ProjectWindow(project) { Owner = window }; manage.Show(); Pump(); manage.Close(); Pump();

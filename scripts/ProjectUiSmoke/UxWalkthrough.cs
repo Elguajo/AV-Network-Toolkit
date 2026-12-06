@@ -50,30 +50,30 @@ internal static partial class Program
                 Capture(window, Path.Combine(output, "main-project-saved.png"));
             }
             // Exercise the actual editor controls, not an image of a proposed interface.
-            var editor = new ProjectProfileDialog(project, project.Profiles[0]) { Owner = window, Height = 480 };
-            editor.Show(); Pump();
+            // ADR-084: Edit opens the existing profile in the in-page editor.
+            var editor = EditProfileInPage(window, project.Profiles[0]);
             var fields = Descendants(editor).OfType<Wpf.Ui.Controls.TextBox>().ToList();
             var address = fields.Single(x => System.Windows.Automation.AutomationProperties.GetName(x) == Loc.Get(before ? "EditBar.Ip" : "Ux.ComputerIp"));
             address.Text = "invalid"; address.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource(); Pump();
-            var keep = Descendants(editor).OfType<Wpf.Ui.Controls.Button>().Single(x => x.Content?.ToString() == Loc.Get("Project.KeepProfile"));
-            keep.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
-            Capture(editor, Path.Combine(output, "editor-invalid-ip.png"));
-            var message = ((TextBlock)editor.FindName("EditorError")).Text;
+            ClickInlineProfileButton(window, "KeepDraft");
+            Capture(window, Path.Combine(output, "editor-invalid-ip.png"));
+            var message = InlineProfileError(window).Text;
             if (before && !message.Contains("schema", StringComparison.OrdinalIgnoreCase)) throw new Exception("Baseline generic error not reproduced.");
             if (!before && (!message.StartsWith("Computer IP", StringComparison.Ordinal) || !address.IsKeyboardFocusWithin))
                 throw new Exception("Invalid IP did not receive specific feedback/focus.");
             if (!before)
             {
                 address.Text = "192.0.2.101"; address.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource(); Pump();
-                if (((TextBlock)editor.FindName("EditorError")).Text.Length != 0) throw new Exception("Corrected field retained a stale error.");
+                if (InlineProfileError(window).Text.Length != 0) throw new Exception("Corrected field retained a stale error.");
                 address.Text = "invalid"; address.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource(); Pump();
             }
-            var prompts = dialogs.DiscardPrompts; editor.Close(); Pump();
+            var prompts = dialogs.DiscardPrompts; ClickInlineProfileButton(window, "CancelDraft");
             if (before && (editor.IsVisible || dialogs.DiscardPrompts != prompts)) throw new Exception("Baseline silent close not reproduced.");
             if (!before)
             {
-                if (!editor.IsVisible || dialogs.DiscardPrompts == prompts) throw new Exception("Declined discard did not retain editor.");
-                dialogs.Discard = true; editor.Close(); Pump(); dialogs.Discard = false;
+                if (!editor.IsVisible || !project.HasProfileDraft || dialogs.DiscardPrompts == prompts) throw new Exception("Declined discard did not retain editor.");
+                dialogs.Discard = true; ClickInlineProfileButton(window, "CancelDraft"); dialogs.Discard = false;
+                if (editor.IsVisible || project.HasProfileDraft) throw new Exception("Approved discard did not close the in-page editor.");
                 ExerciseUxAddProfile(window, project, dialogs);
             }
             main.SelectedAdapter = null; Pump();

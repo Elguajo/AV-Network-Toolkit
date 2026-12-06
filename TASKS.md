@@ -3,7 +3,7 @@
 ## In-page profile editor — 2026-12-06
 
 - [x] **UI-PROFILE-INLINE-01** — Owner review of 1.1.14: Add Profile should not open a popup. The editor should open inside the page like Manual network settings, with Edit and Save draft using it too (ADR-084). **AC:** in-page expander editor in the Manual layout; detached draft until Keep; discard prompts on replace, cancel, tab close and exit; no JSON or apply change; unit and focused WPF modes PASS. **State:** VERIFIED_LOCAL at `87d3ee1`. 1189 unit tests PASS; 7 ProjectUiSmoke modes PASS with 0 binding errors. NOT RUN: full harness, owner check and install. [Verification and limits](STATUS.md#in-page-profile-editor--ui-profile-inline-01--adr-084-2026-12-06).
-- [ ] **UI-PROFILE-INLINE-02** — Remove the unused `ProjectProfileDialog` and migrate its direct ProjectUiSmoke checks (`AuditFixesSmoke`, `ProfileFollowupSmoke`, `ProjectDiscardSmoke`, `UxWalkthrough`, `WorkspaceSmoke`) to the in-page editor.
+- [x] **UI-PROFILE-INLINE-02** — Remove the unused `ProjectProfileDialog` and migrate its direct ProjectUiSmoke checks (`AuditFixesSmoke`, `ProfileFollowupSmoke`, `ProjectDiscardSmoke`, `UxWalkthrough`, `WorkspaceSmoke`) to the in-page editor. **State:** VERIFIED_LOCAL; the commit is recorded in git history as "ui: remove the unused profile dialog (UI-PROFILE-INLINE-02)". App and harness Release builds 0 warnings, 0 errors. 1189 unit tests PASS. 7 ProjectUiSmoke modes PASS with 0 binding errors. NOT RUN: full harness and `--ux-before`. [Verification and limits](STATUS.md#profile-dialog-removed--ui-profile-inline-02-2026-12-06).
 
 ## Full-width tool pages — 2026-12-06
 

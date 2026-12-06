@@ -62,12 +62,64 @@ internal static partial class Program
                 CheckDiscardEditor(root, device, () => device.Draft.Name = "Detached device", () => device.ConfirmApplicationExit(),
                     () => device.Draft.Name == "Detached device" && vm.Devices.Count == 0);
                 parent.Close();
-                var profile = new ProjectProfileDialog(vm) { Owner = root };
-                CheckDiscardEditor(root, profile, () => ((ProjectProfileEditor)profile.DataContext).Name = "Detached profile",
-                    () => profile.ConfirmApplicationExit(), () => ((ProjectProfileEditor)profile.DataContext).Name == "Detached profile" && vm.Profiles.Count == 0);
             }
             finally { root.ApproveApplicationClose(); root.Close(); Pump(); }
+            CheckInlineProfileDiscard(output, theme, minimum);
         }
+    }
+
+    // ADR-084: the profile editor sits inside the main window. Its confirmation belongs to that
+    // window, and Cancel, Escape and a refused exit keep the detached draft and its focus.
+    private static void CheckInlineProfileDiscard(string output, string theme, bool minimum)
+    {
+        var dialogs = new WindowDiscardDialogs();
+        var project = new ProjectViewModel(dialogs, new FakeBrowser());
+        AppPaths.OverrideDataDirectory(System.IO.Path.Combine(output, $"discard-profile-fixture-{theme}-{(minimum ? "minimum" : "normal")}"));
+        var host = ShowProfileEditorHost(project, minimum); dialogs.Owner = host;
+        try
+        {
+            ProfilesPanel(host).AddProfile(); SettleProfileEditor();
+            var section = InlineProfileEditor(host);
+            var draft = project.ProfileDraft ?? throw new Exception("Add did not open the in-page profile editor.");
+            draft.Name = "Detached profile"; Pump();
+            var field = BoundTextBox(section, nameof(ProjectProfileEditor.Name));
+            field.Focus(); Pump();
+            bool preserved() => ReferenceEquals(project.ProfileDraft, draft) && draft.Name == "Detached profile" && section.IsVisible && project.Profiles.Count == 0;
+            bool approved = true;
+            WithDiscardPrompt(host, () => approved = host.ConfirmApplicationExit(), dialog =>
+            {
+                if (dialog.Owner != host) throw new Exception("Confirmation must belong to the window that shows the in-page editor.");
+                var original = Wpf.Ui.Appearance.ApplicationThemeManager.GetAppTheme().ToString();
+                ApplyRenderTheme(original == "Dark" ? "Light" : "Dark"); Pump();
+                AssertWindowTheme(dialog, original == "Dark" ? "Light" : "Dark");
+                ApplyRenderTheme(original); Pump();
+                ClickDiscardAction(dialog, "CancelButton");
+            });
+            if (approved || !preserved() || !field.IsKeyboardFocusWithin)
+                throw new Exception("Cancel lost the detached profile draft, exit guard or editor focus.");
+            var cancel = InlineProfileButton(host, "CancelDraft");
+            WithDiscardPrompt(host, () => cancel.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)), dialog => DiscardKey(dialog, Key.Escape));
+            if (!preserved()) throw new Exception("Escape allowed a dirty in-page editor to close.");
+            WithDiscardPrompt(host, () => cancel.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)), dialog => ClickDiscardAction(dialog, "DiscardButton"));
+            Pump();
+            if (project.HasProfileDraft || section.IsVisible || project.Profiles.Count != 0)
+                throw new Exception("Explicit discard did not close the in-page editor cleanly.");
+        }
+        finally { host.Close(); AppPaths.OverrideDataDirectory(null); Pump(); }
+    }
+
+    // Real Fluent discard prompt owned by the host window; every other project dialog is a safe fake.
+    private sealed class WindowDiscardDialogs : IProjectDialogs
+    {
+        public Window? Owner;
+        public string? OpenPath() => null;
+        public string? ChooseFolder() => null;
+        public string? SavePath(string? folder) => null;
+        public bool ConfirmDiscard() => new ProjectDialogs(Owner ?? throw new InvalidOperationException("No host window.")).ConfirmDiscard();
+        public bool ConfirmDelete() => false;
+        public bool ConfirmDeleteDevice() => false;
+        public bool ConfirmOpenDevice(string destination, bool isHttp, bool hostMismatch, bool unlinked) => false;
+        public bool ConfirmOverwrite(string path) => false;
     }
 
     private static void CheckDiscardEditor(Window root, Window editor, Action dirty, Func<bool> canExit, Func<bool> preserved)
