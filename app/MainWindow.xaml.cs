@@ -39,7 +39,7 @@ namespace NetworkProfileManager
             if (DataContext is not MainViewModel vm || vm.SelectedAdapter == null
                 || !Guid.TryParse(vm.SelectedAdapter.Info.Id, out var target) || target == Guid.Empty)
             {
-                System.Windows.MessageBox.Show(this, Loc.Get("Workspace.TargetMissing")); return;
+                ConfirmationDialog.Inform(this, Loc.Get("Apply.Title"), Loc.Get("Confirm.CannotStart"), Loc.Get("Workspace.TargetMissing")); return;
             }
             source.IsApplying = true;
             try
@@ -49,7 +49,7 @@ namespace NetworkProfileManager
                 window.Owner = this; window.ShowDialog();
                 vm.Refresh();
             }
-            catch { System.Windows.MessageBox.Show(this, Loc.Get("Apply.Unsupported")); }
+            catch { ConfirmationDialog.Inform(this, Loc.Get("Apply.Title"), Loc.Get("Confirm.CannotStart"), Loc.Get("Apply.Unsupported")); }
             finally { source.IsApplying = false; }
         }
 

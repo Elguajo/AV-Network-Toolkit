@@ -25,8 +25,9 @@ public partial class App
         _updates = new(new(_updateTransport, key ?? "", ApplicationUpdateService.CacheRoot), new(), key, installed,
             () => { var dialog = new OpenFolderDialog { Title = Loc.Get("Updates.ChooseFolder"), Multiselect = false }; return dialog.ShowDialog() == true ? dialog.FolderName : null; },
             PrepareUpdateExitAsync, ExitApplication,
-            message => MessageBox.Show(message, Loc.Get("Updates.Title"), MessageBoxButton.OKCancel,
-                MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.OK);
+            message => ConfirmationDialog.Confirm(_mainWindow?.IsVisible == true ? _mainWindow : null, Loc.Get("Updates.Title"),
+                Loc.Get(installed ? "Confirm.InstallHeading" : "Confirm.PrepareHeading"), message,
+                Loc.Get(installed ? "Confirm.ExitAndInstall" : "Confirm.PrepareFolder")));
         _updates.UpdateAvailable += () => NotificationService.Info(Loc.Get("Updates.Available"), Loc.Get("Updates.Title"));
         _ = _updates.CheckAutomaticallyAsync(DateTimeOffset.UtcNow);
         _updateTimer = new() { Interval = TimeSpan.FromHours(1) };

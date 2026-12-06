@@ -97,6 +97,13 @@ internal static partial class Program
                 Console.WriteLine("PASS: compact apply confirmation, Light/Dark normal/minimum; 44 captures, expired consent refresh without mutation and new independent consent, details/warnings, Cancel/Enter/Escape and explicit Apply; 0 binding errors; fake mutation boundaries.");
                 return 0;
             }
+            if (args.Contains("--confirmation-dialogs"))
+            {
+                CheckConfirmationDialogs(output);
+                if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
+                Console.WriteLine("PASS: Fluent confirmations replace system message boxes; profile delete Cancel/Enter/Escape/close keep, explicit Delete profile removes; long open-device/apply text grows, caps and scrolls; single-Close notice; Light/Dark normal/minimum; 0 binding errors.");
+                return 0;
+            }
             if (args.Contains("--project-discard"))
             {
                 CheckProjectDiscard(output);

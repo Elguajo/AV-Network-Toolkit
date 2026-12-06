@@ -41,10 +41,9 @@ public partial class ProjectApplyView : UserControl
         {
             var window = owner();
             var caption = recovery ? Loc.Get("Apply.Recovery") : title() ?? window?.Title ?? Loc.Get("Apply.Title");
-            return (window == null
-                ? System.Windows.MessageBox.Show(review, caption, MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel)
-                : System.Windows.MessageBox.Show(window, review, caption, MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel))
-                == MessageBoxResult.OK;
+            return ConfirmationDialog.Confirm(window, caption,
+                Loc.Get(recovery ? "Confirm.RecoveryHeading" : "Confirm.ApplyHeading"), review,
+                Loc.Get(recovery ? "Confirm.RestoreSettings" : "Common.Apply"));
         }
     }
 }

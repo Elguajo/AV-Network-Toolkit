@@ -22,7 +22,7 @@ public partial class ProjectWindow : Wpf.Ui.Controls.FluentWindow
         if (!_shared) vm.ApplyAndOpenRequested += (profile, device) =>
         {
             try { var window = ProjectApplyWindow.Create(profile, device, vm.ProjectName); window.Owner = this; window.ShowDialog(); }
-            catch { System.Windows.MessageBox.Show(this, Loc.Get("Apply.Unsupported"), Loc.Get("Apply.Title")); }
+            catch { ConfirmationDialog.Inform(this, Loc.Get("Apply.Title"), Loc.Get("Confirm.CannotStart"), Loc.Get("Apply.Unsupported")); }
         };
         DataContext = vm;
     }
@@ -114,32 +114,27 @@ internal sealed class ProjectDialogs(Window owner) : IProjectDialogs
         dialog.ShowDialog();
         return dialog.Choice;
     }
-    public bool ConfirmDelete() => System.Windows.MessageBox.Show(owner,
-        Loc.Get("Project.DeleteConfirm", "Delete the selected profile?"), Loc.Get("Project.Title", "Project"),
-        MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+    public bool ConfirmDelete() => ConfirmationDialog.Confirm(owner, Loc.Get("Project.Title", "Project"),
+        Loc.Get("Project.DeleteConfirm", "Delete the selected profile?"), null, Loc.Get("Confirm.DeleteProfile"));
     public bool ConfirmPasswordSave(bool initialV2, bool backupHasPassword)
     {
         var message = Loc.Get("Password.Warning");
         if (initialV2) message += "\n\n" + Loc.Get("Password.VersionCopy");
         if (backupHasPassword) message += "\n\n" + Loc.Get("Password.BackupWarning");
-        return System.Windows.MessageBox.Show(owner, message, Loc.Get("Password.Title"),
-            MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.OK;
+        return ConfirmationDialog.Confirm(owner, Loc.Get("Password.Title"), Loc.Get("Confirm.SavePasswordsHeading"),
+            message, Loc.Get("Confirm.SaveWithPasswords"));
     }
-    public bool ConfirmOverwrite(string path) => System.Windows.MessageBox.Show(owner,
-        Loc.Get("Project.Overwrite", "Replace this file and retain a backup?") + "\n\n" + path,
-        Loc.Get("Project.Title", "Project"), MessageBoxButton.YesNo, MessageBoxImage.Question,
-        MessageBoxResult.No) == MessageBoxResult.Yes;
-    public bool ConfirmDeleteDevice() => System.Windows.MessageBox.Show(owner,
-        Loc.Get("Device.DeleteConfirm"), Loc.Get("Device.Header"), MessageBoxButton.YesNo,
-        MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+    public bool ConfirmOverwrite(string path) => ConfirmationDialog.Confirm(owner, Loc.Get("Project.Title", "Project"),
+        Loc.Get("Project.Overwrite", "Replace this file and retain a backup?"), path, Loc.Get("Confirm.ReplaceFile"));
+    public bool ConfirmDeleteDevice() => ConfirmationDialog.Confirm(owner, Loc.Get("Device.Header"),
+        Loc.Get("Device.DeleteConfirm"), null, Loc.Get("Confirm.DeleteDevice"));
     public bool ConfirmOpenDevice(string destination, bool isHttp, bool hostMismatch, bool unlinked)
     {
-        var message = Loc.Get("Device.OpenConfirm") + "\n\n" + destination + "\n\n" + Loc.Get("Device.BrowserOwnsTls");
+        var message = destination + "\n\n" + Loc.Get("Device.BrowserOwnsTls");
         if (isHttp) message += "\n\n" + Loc.Get("Device.HttpWarning");
         if (hostMismatch) message += "\n\n" + Loc.Get("Device.HostWarning");
         if (unlinked) message += "\n\n" + Loc.Get("Device.UnlinkedWarning");
-        return System.Windows.MessageBox.Show(owner, message, Loc.Get("Device.Open"), MessageBoxButton.OKCancel,
-            isHttp || hostMismatch ? MessageBoxImage.Warning : MessageBoxImage.Question,
-            MessageBoxResult.Cancel) == MessageBoxResult.OK;
+        return ConfirmationDialog.Confirm(owner, Loc.Get("Device.Open"), Loc.Get("Device.OpenConfirm"), message,
+            Loc.Get("Confirm.OpenInBrowser"));
     }
 }
