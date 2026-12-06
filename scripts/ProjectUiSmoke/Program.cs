@@ -48,6 +48,13 @@ internal static partial class Program
                 Console.WriteLine("PASS: wheel glides on the workspace page, adapter list and grouped device list; 0 binding errors.");
                 return 0;
             }
+            if (args.Contains("--profile-page"))
+            {
+                CheckProfilePage(output);
+                if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
+                Console.WriteLine("PASS: Last change line, History dialog, details and cancelled Clear history close the dialog first; no-history adapter; Light/Dark normal/minimum; 0 binding errors.");
+                return 0;
+            }
             if (args.Contains("--tool-pages"))
             {
                 CheckToolPages(output);

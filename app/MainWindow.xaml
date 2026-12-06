@@ -480,6 +480,33 @@
                 </StackPanel>
               </WrapPanel>
 
+              <!-- ADR-085: the newest change this app made to the adapter, shown only when there is one. -->
+              <Border x:Name="LastChangeRow" Padding="12,4,4,4" Margin="0,0,0,4" CornerRadius="{DynamicResource ControlCornerRadius}"
+                      Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                      Visibility="{Binding SelectedAdapter.HasHistory, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
+               <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                 <ui:Button x:Name="ReviewRestoreLast" Style="{StaticResource SubtleButton}" Padding="10,6"
+                            Content="{DynamicResource History.ReviewRestore}"
+                            Command="{Binding RevertCommand}" CommandParameter="{Binding SelectedAdapter.LastChange}"
+                            ToolTip="{DynamicResource History.ReviewRestoreHint}"
+                            AutomationProperties.Name="{DynamicResource History.ReviewRestore}"
+                            AutomationProperties.HelpText="{DynamicResource History.ReviewRestoreHint}"/>
+                 <ui:Button x:Name="OpenHistory" Style="{StaticResource SubtleButton}" Padding="10,6" Margin="4,0,0,0"
+                            Content="{Binding SelectedAdapter.HistoryButtonText}"
+                            ToolTip="{DynamicResource History.OpenHint}"
+                            AutomationProperties.Name="{Binding SelectedAdapter.HistoryButtonText}"
+                            AutomationProperties.HelpText="{DynamicResource History.OpenHint}"
+                            Click="OpenHistory_Click"/>
+                </StackPanel>
+                <ui:SymbolIcon Symbol="History20" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                <TextBlock x:Name="LastChangeText" Text="{Binding SelectedAdapter.LastChangeText}" Style="{StaticResource CaptionText}"
+                           VerticalAlignment="Center" TextWrapping="Wrap" TextTrimming="None"
+                           ToolTip="{DynamicResource History.LastChangeTooltip}"/>
+               </DockPanel>
+              </Border>
+
               </StackPanel>
                  <StackPanel Margin="0,16,0,0">
                   <StackPanel.Style><Style TargetType="StackPanel">
@@ -603,12 +630,6 @@
                 <ui:Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></ui:Button.ContentTemplate>
               </ui:Button>
             </StackPanel>
-                 </Expander>
-                 <Expander Header="{DynamicResource Workspace.History}" Margin="0,8,0,0" Expanded="ToolExpanded">
-                  <StackPanel>
-                   <ui:Button Content="{DynamicResource Apply.Recovery}" Click="Recovery_Click" HorizontalAlignment="Left" Margin="0,8"/>
-                   <views:HistoryPanel/>
-                  </StackPanel>
                  </Expander>
                 </StackPanel>
              </StackPanel>

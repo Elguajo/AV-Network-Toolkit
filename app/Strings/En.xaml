@@ -96,6 +96,17 @@
     <sys:String x:Key="History.RevertTooltip">Review restore</sys:String>
     <sys:String x:Key="History.ClearTooltip">Clear history</sys:String>
     <sys:String x:Key="History.Empty">No changes yet.</sys:String>
+    <sys:String x:Key="History.LastChange">Last change {0:dd.MM HH:mm} — {1} → {2}</sys:String>
+    <sys:String x:Key="History.LastChangeProfile">Last change {0:dd.MM HH:mm} — {1} → {2} · profile “{3}”</sys:String>
+    <sys:String x:Key="History.LastChangeTooltip">The newest change this app made to the adapter.</sys:String>
+    <sys:String x:Key="History.ReviewRestore">Review restore…</sys:String>
+    <sys:String x:Key="History.ReviewRestoreHint">Review restoring the settings from before this change. Nothing changes until you confirm.</sys:String>
+    <sys:String x:Key="History.Open">History ({0})</sys:String>
+    <sys:String x:Key="History.OpenHint">All changes this app made to the adapter, with restore, details, Network recovery and Clear history.</sys:String>
+    <sys:String x:Key="History.DialogTitle">History — {0}</sys:String>
+    <sys:String x:Key="History.DialogIntro">Changes this app made to the adapter. Restoring always opens the review and confirmation first.</sys:String>
+    <sys:String x:Key="History.Clear">Clear history…</sys:String>
+    <sys:String x:Key="History.RecoveryButton">Network recovery…</sys:String>
 
     <!-- ── Edit bar ── -->
     <sys:String x:Key="EditBar.Dhcp">DHCP</sys:String>

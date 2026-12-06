@@ -85,6 +85,8 @@ The profile-switching changes above are a **local correction after published 1.1
 
 [SWITCH-03](testing/PROFILE_SWITCHING_AUDIT_2026-11-02.md) adds disconnected ordinary IPv4/DHCP configuration in a later local correction. A Deprecated or absent active address does not prevent saving a known persistent policy. The same audit records remaining manual Link-Local→static, editor-validation and recovery-warning issues; they are not claimed fixed.
 
+When the app has changed the selected adapter, a **Last change** line under its settings shows the newest change. **Review restore…** opens the usual review for restoring the settings from before that change; **History (N)** opens every change with details, restore, **Network recovery…** and **Clear history…**. Network recovery is also in the project "…" menu.
+
 New local history identifies the exact private recovery journal, including the supported original DNS policy. Recovery requires a new deliberate review and confirmation. A missing, invalid or wrong-adapter journal blocks full recovery. Older history explicitly offers only its limited recorded state or DHCP policy, not complete historical restoration.
 
 Recovery is **best effort, non-atomic and can fail**. Restoring DHCP restores policy, not the previous lease. Preserve journals and backups until you no longer need them. Never treat the old Revert history as a complete backup of arbitrary DNS, routes or additional addresses.

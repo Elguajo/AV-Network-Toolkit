@@ -362,6 +362,48 @@ namespace NetworkProfileManager
             }, System.Threading.CancellationToken.None);
         }
 
+        // ADR-085: "History (N)" in the Last change line opens the full log in the Fluent dialog host.
+        private void OpenHistory_Click(object sender, RoutedEventArgs e) => _ = ShowHistoryAsync();
+
+        internal ContentDialog? HistoryDialog { get; private set; }
+
+        internal async Task ShowHistoryAsync()
+        {
+            if (DataContext is not MainViewModel { SelectedAdapter: { } adapter } vm || vm.IsLoading
+                || !IsVisible || RootDialogHost.Content != null) return;
+            Func<Task>? next = null;
+            ContentDialog? dialog = null;
+            // The host shows one dialog at a time, so an action closes this one first and runs afterwards.
+            ICommand Then(Func<object?, bool> canRun, Func<object?, Task> run) => new Commands.RelayCommand(parameter =>
+            {
+                if (dialog == null || next != null || !canRun(parameter)) return;
+                next = () => run(parameter); dialog.Hide(ContentDialogResult.None);
+            }, canRun);
+            var model = new HistoryDialogModel(adapter,
+                Then(vm.RevertCommand.CanExecute, parameter => { vm.RevertCommand.Execute(parameter); return Task.CompletedTask; }),
+                Then(parameter => parameter is HistoryEntry, parameter => ShowHistoryDetailsAsync((HistoryEntry)parameter!)),
+                Then(vm.ClearHistoryCommand.CanExecute, _ => { vm.ClearHistoryCommand.Execute(null); return Task.CompletedTask; }));
+            dialog = new ContentDialog
+            {
+                Title = Loc.Format("History.DialogTitle", adapter.Name),
+                Content = new HistoryPanel { DataContext = model },
+                DialogMaxWidth = 720,
+                SecondaryButtonText = Loc.Get("History.RecoveryButton"),
+                CloseButtonText = Loc.Get("Common.Close"),
+                DefaultButton = ContentDialogButton.Close
+            };
+            HistoryDialog = dialog;
+            ContentDialogResult result;
+            try { result = await _dialogService.ShowAsync(dialog, System.Threading.CancellationToken.None); }
+            finally { HistoryDialog = null; }
+            if (result == ContentDialogResult.Secondary) { Recovery_Click(this, new RoutedEventArgs()); return; }
+            if (next == null) return;
+            // Let the host release the closed dialog before the action opens its own confirmation.
+            for (int i = 0; i < 50 && RootDialogHost.Content != null; i++)
+                await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+            await next();
+        }
+
         private async Task<bool> ConfirmAsync(string title, string message)
         {
             var dialog = new ContentDialog

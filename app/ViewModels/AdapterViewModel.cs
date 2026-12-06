@@ -28,6 +28,11 @@ namespace NetworkProfileManager.ViewModels
         {
             _info    = info;
             History  = history;
+            History.CollectionChanged += (_, _) =>
+            {
+                OnPropertyChanged(nameof(LastChange)); OnPropertyChanged(nameof(HasHistory));
+                OnPropertyChanged(nameof(LastChangeText)); OnPropertyChanged(nameof(HistoryButtonText));
+            };
             LoadFromInfo();
         }
 
@@ -77,6 +82,23 @@ namespace NetworkProfileManager.ViewModels
 
         // ── Collections ─────────────────────────────────────────────
         public ObservableCollection<HistoryEntry> History { get; }
+
+        // ADR-085 "Last change" line: the newest entry (history is kept newest first).
+        public HistoryEntry? LastChange => History.Count == 0 ? null : History[0];
+        public bool HasHistory => History.Count != 0;
+        public string HistoryButtonText => Loc.Format("History.Open", History.Count);
+        public string LastChangeText
+        {
+            get
+            {
+                if (LastChange is not { } entry) return "";
+                string before = !string.IsNullOrEmpty(entry.OldIp) ? entry.OldIp : entry.WasDhcp ? "DHCP" : "—";
+                string after = string.IsNullOrEmpty(entry.NewIp) ? "—" : entry.NewIp;
+                return string.IsNullOrWhiteSpace(entry.ProfileName)
+                    ? Loc.Format("History.LastChange", entry.Timestamp, before, after)
+                    : Loc.Format("History.LastChangeProfile", entry.Timestamp, before, after, entry.ProfileName);
+            }
+        }
 
         // ── Edit form ────────────────────────────────────────────────
         public string EditIp
