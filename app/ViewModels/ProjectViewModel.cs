@@ -148,10 +148,10 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
     public string? SavedPath => _snapshot?.Path;
     public bool IsSaved => _snapshot != null;
     /// <summary>An untouched new project: a tab that may be reused by Open.</summary>
-    public bool IsPristine => _snapshot == null && !HasUnsavedChanges && Profiles.Count == 0 && Devices.Count == 0;
+    public bool IsPristine => _snapshot == null && !HasUnsavedChanges && !HasProfileDraftChanges && Profiles.Count == 0 && Devices.Count == 0;
     /// <summary>True while an apply started from this project is running; the tab cannot be closed.</summary>
     public bool IsApplying { get => _isApplying; internal set { if (_isApplying == value) return; _isApplying = value; Changed(); } }
-    internal bool HasInlineEdits => _editorDirty || _deviceEditorDirty;
+    internal bool HasInlineEdits => _editorDirty || _deviceEditorDirty || HasProfileDraftChanges;
     public string TabAccessibleName => HasUnsavedChanges ? Loc.Format("Tabs.UnsavedName", ProjectName) : ProjectName;
     public string TabCloseName => Loc.Format("Tabs.CloseName", ProjectName);
     internal string? Revision => _snapshot?.Revision;
@@ -365,6 +365,7 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
         _updatingProfiles = true;
         try { Profiles.Remove(_selected); }
         finally { _updatingProfiles = false; }
+        CloseProfileDraftFor(_selected.Id);
         _selected = null;
         SetEditor(new ProjectProfile());
         Changed(nameof(SelectedProfile));
@@ -379,6 +380,7 @@ public sealed partial class ProjectViewModel : INotifyPropertyChanged
         _selected = null;
         _project = project;
         _snapshot = snapshot;
+        SetProfileDraft(null, isNew: false);
         Profiles.Clear();
         foreach (var profile in project.Profiles) Profiles.Add(profile);
         LoadDevices(project.Devices);
@@ -451,7 +453,7 @@ public sealed partial class ProjectProfileEditor : INotifyPropertyChanged
     }
     public string Id => _id;
     public string Name { get => _name; set => Set(ref _name, value); }
-    public string Mode { get => _mode; set { if (_mode == value) return; Set(ref _mode, value); Changed(nameof(IsStatic)); } }
+    public string Mode { get => _mode; set { if (_mode == value) return; Set(ref _mode, value); Changed(nameof(IsStatic)); Changed(nameof(IsDhcp)); } }
     public string Alias { get => _alias; set => Set(ref _alias, value); }
     public string Address { get => _address; set => Set(ref _address, value); }
     public string Prefix { get => _prefix; set => Set(ref _prefix, value); }
@@ -459,7 +461,9 @@ public sealed partial class ProjectProfileEditor : INotifyPropertyChanged
     public string DnsMode { get => _dnsMode; set { if (_dnsMode == value) return; Set(ref _dnsMode, value); Changed(nameof(IsDnsStatic)); } }
     public string Dns1 { get => _dns1; set => Set(ref _dns1, value); }
     public string Dns2 { get => _dns2; set => Set(ref _dns2, value); }
-    public bool IsStatic => Mode == "static";
+    // Radio-button views: checking one sets the mode; unchecking never clears it.
+    public bool IsStatic { get => Mode == "static"; set { if (value) Mode = "static"; } }
+    public bool IsDhcp { get => Mode == "dhcp"; set { if (value) Mode = "dhcp"; } }
     public bool IsDnsStatic => DnsMode == "static";
     public ProjectProfile Build()
     {

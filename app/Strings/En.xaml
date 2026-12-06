@@ -67,6 +67,7 @@
     <!-- ── ProfilePanel ── -->
     <sys:String x:Key="Profiles.Header">Profiles</sys:String>
     <sys:String x:Key="Profiles.AddButton">Add Profile</sys:String>
+    <sys:String x:Key="Profiles.EditHeader">Edit profile</sys:String>
     <sys:String x:Key="Profiles.Active">Active</sys:String>
     <sys:String x:Key="Profiles.NoProfiles">No profiles yet.</sys:String>
     <sys:String x:Key="Profiles.NoAdapterSelected">Select an adapter from the list on the left.</sys:String>

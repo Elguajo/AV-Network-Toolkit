@@ -568,3 +568,15 @@ The owner asked to finish the interrupted tool navigation work. The rail selects
 IP Scanner and Network tests can open another independent window. A Network tests window receives the current test draft and requires explicit source selection before probing. Link-Local and mDNS each have one selectable page in the main window. Returning to Adapters leaves active scans, tests and listeners running. Closing the app stops owned diagnostics and discovery and retains the busy Link-Local cancellation and exit guard. A pending scanner draft review is cancelled when its page becomes hidden. Accepted device drafts open the project's Device interfaces section.
 
 Opening a tool can read local adapter facts. Scanning, listening, running diagnostics and changing settings each keep their explicit start or confirmation. Project JSON, network policy, history and recovery formats have no changes. Task UI-TOOL-PAGES-01. Phase 07 stays AWAITING_REVIEW.
+
+## ADR-084 — Profile editor opens inside the workspace page, 2026-12-06
+
+Owner review of 1.1.14: the Add Profile popup was unwanted; the editor should open inside the page like Manual network settings. The owner approved a mockup and chose the same in-page editor for Add, Edit and Manual settings "Save draft as local profile…" ("Да, везде встроенно").
+
+- The editor is an expander section below the profile list ("New profile" / "Edit profile") with Cancel and Keep profile in project. It opens scrolled to its top with the name focused, and closes after Keep or Cancel.
+- Fields use the Manual network settings layout: DHCP / Static IP radio buttons, then three fields per row. The same field layout appears in Manage project.
+- The draft is detached as before: the project changes only on Keep. Replacing or cancelling an edited draft, closing its project tab and exiting the app ask before discarding it. Deleting the edited profile or loading another document into the tab closes the editor.
+- `ProjectProfileDialog` is no longer opened by the app; the UI smoke harness still exercises it directly. Removing it and migrating those harness checks is a follow-up.
+- No change to project JSON, profile validation, apply, history, recovery or UAC behavior.
+
+Task UI-PROFILE-INLINE-01. Phase 07 stays AWAITING_REVIEW.

@@ -14,7 +14,7 @@ public partial class ProjectProfilesPanel : UserControl
     public string TargetLabel { get => (string)GetValue(TargetLabelProperty); set => SetValue(TargetLabelProperty, value); }
     /// <summary>Profile id and whether to apply even when the adapter already matches (Apply again).</summary>
     public event Action<string, bool>? ApplyRequested;
-    /// <summary>Opens the project profile editor for a new profile (shared toolbar, ADR-078).</summary>
+    /// <summary>Opens the in-page profile editor for a new profile (shared toolbar, ADR-078).</summary>
     public void AddProfile() => Edit(null);
     private void More_Click(object sender, RoutedEventArgs e)
     {
@@ -27,9 +27,43 @@ public partial class ProjectProfilesPanel : UserControl
     private void Edit_Click(object sender, RoutedEventArgs e) => Edit((sender as FrameworkElement)?.Tag as ProjectProfile);
     private void Edit(ProjectProfile? profile)
     {
-        if (DataContext is ProjectViewModel vm)
-            new ProjectProfileDialog(vm, profile) { Owner = Window.GetWindow(this) }.ShowDialog();
+        if (DataContext is ProjectViewModel vm && vm.BeginProfileDraft(profile)) ShowEditor();
     }
+    /// <summary>Opens the in-page editor for a new profile seeded from the manual settings (ADR-081).</summary>
+    public void AddProfile(ProjectProfileEditor seed)
+    {
+        if (DataContext is ProjectViewModel vm && vm.BeginProfileDraft(null, seed)) ShowEditor();
+    }
+    private DateTime _revealUntil;
+    private void ShowEditor()
+    {
+        ProfileEditor.IsExpanded = true;
+        // The section expands with an animation; keep its top at the top of the page while it grows.
+        _revealUntil = DateTime.UtcNow.AddMilliseconds(600);
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
+        {
+            RevealEditor();
+            Fields.FocusField(nameof(ProjectProfileEditor.Name), scroll: false);
+        }));
+    }
+    private void ProfileEditor_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (DateTime.UtcNow < _revealUntil) RevealEditor();
+    }
+    private void RevealEditor()
+    {
+        if (!ProfileEditor.IsVisible) return;
+        DependencyObject? parent = System.Windows.Media.VisualTreeHelper.GetParent(ProfileEditor);
+        while (parent != null && parent is not ScrollViewer) parent = System.Windows.Media.VisualTreeHelper.GetParent(parent);
+        if (parent is not ScrollViewer page) { ProfileEditor.BringIntoView(); return; }
+        page.ScrollToVerticalOffset(page.VerticalOffset + ProfileEditor.TranslatePoint(new Point(0, 0), page).Y);
+    }
+    private void KeepDraft_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ProjectViewModel vm || vm.ProfileDraft is not { } draft) return;
+        if (!vm.KeepProfileDraft() && draft.FirstInvalidField is { } field) Fields.FocusField(field);
+    }
+    private void CancelDraft_Click(object sender, RoutedEventArgs e) => (DataContext as ProjectViewModel)?.CancelProfileDraft();
     // ADR-081: the main window applies through the short path; the profile is frozen there.
     private void Apply_Click(object sender, RoutedEventArgs e)
     {

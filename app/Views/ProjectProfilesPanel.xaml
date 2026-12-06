@@ -2,7 +2,8 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
- xmlns:converters="clr-namespace:NetworkProfileManager.Converters">
+ xmlns:converters="clr-namespace:NetworkProfileManager.Converters"
+ xmlns:views="clr-namespace:NetworkProfileManager.Views">
  <UserControl.Resources>
   <converters:ProjectProfileSummaryConverter x:Key="ProfileSummary"/>
   <converters:ProfileShortcutConverter x:Key="ProfileShortcut"/>
@@ -70,5 +71,22 @@
     </DataTemplate>
    </ItemsControl.ItemTemplate>
   </ItemsControl>
+  <!-- Add, Edit and "Save draft as profile" open here instead of a separate window. -->
+  <Expander x:Name="ProfileEditor" Header="{Binding ProfileDraftTitle}" IsExpanded="True" SizeChanged="ProfileEditor_SizeChanged" Margin="0,8,0,0" Visibility="{Binding HasProfileDraft, Converter={StaticResource BoolToVis}}">
+   <StackPanel>
+    <TextBlock Text="{DynamicResource Workspace.EditorHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+    <views:ProjectProfileFields x:Name="Fields" DataContext="{Binding ProfileDraft}"/>
+    <TextBlock x:Name="EditorError" Text="{Binding ProfileDraftError}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
+               Margin="0,8,0,0" AutomationProperties.LiveSetting="Assertive">
+     <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+      <Style.Triggers><DataTrigger Binding="{Binding ProfileDraftError}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+     </Style></TextBlock.Style>
+    </TextBlock>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+     <ui:Button x:Name="CancelDraft" Content="{DynamicResource Common.Cancel}" Click="CancelDraft_Click" MinWidth="96" Margin="0,0,8,0"/>
+     <ui:Button x:Name="KeepDraft" Content="{DynamicResource Project.KeepProfile}" Appearance="Primary" Click="KeepDraft_Click" MinWidth="96"/>
+    </StackPanel>
+   </StackPanel>
+  </Expander>
  </StackPanel>
 </UserControl>

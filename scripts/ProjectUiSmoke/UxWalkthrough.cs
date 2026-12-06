@@ -129,29 +129,22 @@ internal static partial class Program
 
     private static void ExerciseUxAddProfile(MainWindow window, ProjectViewModel project, UxDialogs dialogs)
     {
-        var count = project.Profiles.Count; Exception? failure = null; var kept = false;
-        // ContextIdle runs in ShowDialog's nested dispatcher after the real Add click opens it.
-        window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
-        {
-            var dialog = Application.Current.Windows.OfType<ProjectProfileDialog>().Single(w => w.IsVisible);
-            try
-            {
-                var name = Descendants(dialog).OfType<Wpf.Ui.Controls.TextBox>().Single(b => System.Windows.Automation.AutomationProperties.GetName(b) == Loc.Get("AddProfile.NameLabel"));
-                name.Text = "DSP control"; name.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
-                var mode = Descendants(dialog).OfType<ComboBox>().Single(c => c.Name == "ModeField"); mode.SelectedValue = "static"; Pump();
-                var ip = Descendants(dialog).OfType<Wpf.Ui.Controls.TextBox>().Single(b => b.Name == "AddressField");
-                ip.Text = "203.0.113.100"; ip.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
-                var keep = Descendants(dialog).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Project.KeepProfile"));
-                InvokeUxButton(keep); kept = !dialog.IsVisible;
-                if (!kept) throw new Exception("Valid modal did not close after Keep.");
-            }
-            catch (Exception ex) { failure = ex; dialogs.Discard = true; dialog.Close(); dialogs.Discard = false; }
-        }));
-        // ADR-081: the toolbar's Add Profile opens the project editor directly.
+        var count = project.Profiles.Count;
+        // ADR-081: the toolbar's Add Profile opens the project editor inside the page.
         var addProject = (Wpf.Ui.Controls.Button)Descendants(window).OfType<ProfilePanel>().Single().FindName("AddButton");
         addProject.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
-        if (failure != null) throw new Exception("Actual Add/Keep dialog failed.", failure);
-        if (!kept || project.Profiles.Count != count + 1 || !project.HasUnsavedChanges || project.FileFeedback.Length == 0)
+        var section = (Expander)Descendants(window).OfType<ProjectProfilesPanel>().Single().FindName("ProfileEditor");
+        if (!section.IsVisible) throw new Exception("Add did not show the in-page profile editor.");
+        var name = Descendants(section).OfType<Wpf.Ui.Controls.TextBox>().Single(b => System.Windows.Automation.AutomationProperties.GetName(b) == Loc.Get("AddProfile.NameLabel"));
+        name.Text = "DSP control"; name.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
+        var staticMode = Descendants(section).OfType<RadioButton>().Single(r => r.Content?.ToString() == Loc.Get("EditBar.Static"));
+        staticMode.IsChecked = true; Pump();
+        var ip = Descendants(section).OfType<Wpf.Ui.Controls.TextBox>().Single(b => b.Name == "AddressField");
+        ip.Text = "203.0.113.100"; ip.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
+        var keep = Descendants(section).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Project.KeepProfile"));
+        InvokeUxButton(keep);
+        if (project.HasProfileDraft || section.IsVisible) throw new Exception("Valid in-page profile did not close after Keep.");
+        if (project.Profiles.Count != count + 1 || !project.HasUnsavedChanges || project.FileFeedback.Length == 0)
             throw new Exception("Actual Add/Keep did not retain a detached profile as an unsaved project change.");
     }
 

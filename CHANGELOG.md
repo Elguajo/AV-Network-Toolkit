@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Add Profile, Edit and "Save draft as local profile…" open the profile editor inside the page instead of a separate window (ADR-084). The editor uses the Manual network settings layout: DHCP / Static IP radio buttons and three fields per row.
+
 ## [1.1.14] — 2026-12-06 (local owner build, not published)
 
 ### Changed

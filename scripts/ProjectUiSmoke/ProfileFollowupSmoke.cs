@@ -141,23 +141,15 @@ internal static partial class Program
         var adapter = main.SelectedAdapter!;
         int profiles = window.Project.Profiles.Count;
         var button = Descendants(window).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Uxs.SaveDraft"));
-        Exception? failure = null;
-        window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
-        {
-            var editor = window.OwnedWindows.OfType<ProjectProfileDialog>().Single(w => w.IsVisible);
-            try
-            {
-                var draft = (ProjectProfileEditor)editor.DataContext;
-                var prefix = IpFormat.PrefixLength(adapter.EditSubnet)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
-                if (draft.IsStatic == adapter.EditIsDhcp || adapter.EditIsStatic && (draft.Address != adapter.EditIp || draft.Prefix != prefix
-                    || draft.Gateway != adapter.EditGateway || draft.Dns1 != adapter.EditPrimaryDns || draft.Dns2 != adapter.EditSecondaryDns))
-                    throw new Exception("Save draft did not copy the manual adapter fields.");
-            }
-            catch (Exception error) { failure = error; }
-            finally { editor.Close(); }
-        }));
         DeviceClick(button); Pump();
-        if (failure != null || window.Project.Profiles.Count != profiles) throw new Exception("Manual draft save/cancel failed.", failure);
+        // The seeded profile opens in the in-page editor, not in a window.
+        var draft = window.Project.ProfileDraft ?? throw new Exception("Save draft did not open the in-page profile editor.");
+        var prefix = IpFormat.PrefixLength(adapter.EditSubnet)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+        if (!window.Project.ProfileDraftIsNew || window.OwnedWindows.OfType<ProjectProfileDialog>().Any()
+            || draft.IsStatic == adapter.EditIsDhcp || adapter.EditIsStatic && (draft.Address != adapter.EditIp || draft.Prefix != prefix
+            || draft.Gateway != adapter.EditGateway || draft.Dns1 != adapter.EditPrimaryDns || draft.Dns2 != adapter.EditSecondaryDns))
+            throw new Exception("Save draft did not copy the manual adapter fields.");
+        if (!window.Project.CancelProfileDraft() || window.Project.Profiles.Count != profiles) throw new Exception("Manual draft save/cancel failed.");
     }
 
     private static void CheckManualIpv4Input(MainWindow window, MainViewModel main)

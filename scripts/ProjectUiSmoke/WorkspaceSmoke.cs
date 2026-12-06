@@ -140,21 +140,21 @@ internal static partial class Program
             var saveAsPrompts = dialogs.SavePrompts;
             export.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
             if (dialogs.SavePrompts != saveAsPrompts + 1) throw new Exception("Export did not ask where to save the project file.");
-            Exception? addFailure = null; var addOpened = false;
-            window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
-            {
-                var created = window.OwnedWindows.OfType<ProjectProfileDialog>().SingleOrDefault(w => w.IsVisible);
-                try
-                {
-                    addOpened = created != null;
-                    if (created != null && ((ProjectProfileEditor)created.DataContext).Name.Length != 0) throw new Exception("Add opened a filled editor.");
-                    if (created != null) Capture(created, Path.Combine(output, $"toolbar-add-editor-{theme}-{width}.png"));
-                }
-                catch (Exception error) { addFailure = error; }
-                finally { created?.Close(); }
-            }));
+            // Add opens the in-page profile editor; no profile window appears.
             addButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
-            if (addFailure != null || !addOpened) throw new Exception("Add did not open the project profile editor.", addFailure);
+            var inlineEditor = (Expander)Descendants(window).OfType<ProjectProfilesPanel>().Single().FindName("ProfileEditor");
+            if (!project.HasProfileDraft || !project.ProfileDraftIsNew || !inlineEditor.IsVisible || !inlineEditor.IsExpanded
+                || project.ProfileDraft!.Name.Length != 0 || window.OwnedWindows.OfType<ProjectProfileDialog>().Any())
+                throw new Exception("Add did not open an empty in-page profile editor.");
+            var settle = System.Diagnostics.Stopwatch.StartNew();
+            while (settle.ElapsedMilliseconds < 400) { Pump(); System.Threading.Thread.Sleep(5); }
+            var nameField = (FrameworkElement)Descendants(inlineEditor).OfType<ProjectProfileFields>().Single().FindName("NameField");
+            if (!nameField.IsKeyboardFocusWithin) throw new Exception("Add did not focus the new profile's name. Focused: " + System.Windows.Input.Keyboard.FocusedElement + " nameVisible=" + nameField.IsVisible + " active=" + window.IsActive);
+            Capture(window, Path.Combine(output, $"toolbar-add-editor-{theme}-{width}.png"));
+            AssertWorkspaceBounds(window, nameField);
+            if (!project.CancelProfileDraft()) throw new Exception("Cancel did not close an untouched in-page editor.");
+            Pump();
+            if (inlineEditor.IsVisible) throw new Exception("Cancelled in-page editor stayed visible.");
             Capture(window, Path.Combine(output, $"toolbar-focus-{theme}-{width}.png"));
             if (project.Profiles.Count != 4) throw new Exception("Toolbar actions changed the project's profiles.");
             var selectedProject = Descendants(projectSource).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Profiles.Selected"));

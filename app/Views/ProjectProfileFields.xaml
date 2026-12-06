@@ -3,39 +3,55 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:input="clr-namespace:NetworkProfileManager.Helpers"
  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+ <!-- Same layout as Manual network settings: mode radios, then three fields per row. -->
  <StackPanel>
-          <TextBlock Text="{DynamicResource AddProfile.NameLabel}" Style="{StaticResource FieldLabel}" Margin="0,8,0,4"/>
-          <ui:TextBox x:Name="NameField" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{DynamicResource AddProfile.NameLabel}"/>
-          <TextBlock Text="{DynamicResource Adapter.Mode}" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
-          <ComboBox x:Name="ModeField" SelectedValue="{Binding Mode, ValidatesOnDataErrors=True}" SelectedValuePath="Tag" AutomationProperties.Name="{DynamicResource Adapter.Mode}">
-            <ComboBoxItem Tag="dhcp" Content="{DynamicResource EditBar.Dhcp}"/>
-            <ComboBoxItem Tag="static" Content="{DynamicResource EditBar.Static}"/>
-          </ComboBox>
-          <StackPanel IsEnabled="{Binding IsStatic}">
-            <TextBlock Text="{DynamicResource Ux.ComputerIp}" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
-            <ui:TextBox x:Name="AddressField" input:Ipv4Entry.Enabled="True" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{DynamicResource Ux.ComputerIp}"/>
-            <TextBlock Text="{DynamicResource Project.Prefix}" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
-            <ui:TextBox x:Name="PrefixField" Text="{Binding Prefix, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{DynamicResource Project.Prefix}"/>
-            <TextBlock Text="{DynamicResource Project.Gateway}" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
-            <ui:TextBox x:Name="GatewayField" input:Ipv4Entry.Enabled="True" Text="{Binding Gateway, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{DynamicResource Project.Gateway}"/>
-            <TextBlock Text="{DynamicResource Uxs.EmptyGateway}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>
-            <TextBlock Text="{DynamicResource Project.DnsMode}" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
-            <ComboBox x:Name="DnsModeField" SelectedValue="{Binding DnsMode, ValidatesOnDataErrors=True}" SelectedValuePath="Tag" AutomationProperties.Name="{DynamicResource Project.DnsMode}">
-              <ComboBoxItem Tag="leave-unchanged" Content="{DynamicResource Project.DnsUnchanged}"/>
-              <ComboBoxItem Tag="automatic" Content="{DynamicResource Project.DnsAutomatic}"/>
-              <ComboBoxItem Tag="static" Content="{DynamicResource EditBar.Static}"/>
-            </ComboBox>
-            <StackPanel IsEnabled="{Binding IsDnsStatic}">
-              <TextBlock Text="{DynamicResource EditBar.PrimaryDns}" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
-              <ui:TextBox x:Name="Dns1Field" input:Ipv4Entry.Enabled="True" Text="{Binding Dns1, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{DynamicResource EditBar.PrimaryDns}"/>
-              <TextBlock Text="{DynamicResource AddProfile.SecondaryDnsLabel}" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
-              <ui:TextBox x:Name="Dns2Field" input:Ipv4Entry.Enabled="True" Text="{Binding Dns2, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{DynamicResource AddProfile.SecondaryDnsLabel}"/>
-            </StackPanel>
-          </StackPanel>
+  <TextBlock Text="{DynamicResource AddProfile.NameLabel}" Style="{StaticResource FieldLabel}"/>
+  <ui:TextBox x:Name="NameField" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{DynamicResource AddProfile.NameLabel}"/>
+  <StackPanel Orientation="Horizontal" Margin="0,12,0,10" AutomationProperties.Name="{DynamicResource Adapter.Mode}">
+   <RadioButton x:Name="ModeField" Content="{DynamicResource EditBar.Dhcp}" IsChecked="{Binding IsDhcp, Mode=TwoWay}" Margin="0,0,24,0"/>
+   <RadioButton Content="{DynamicResource EditBar.Static}" IsChecked="{Binding IsStatic, Mode=TwoWay}"/>
+  </StackPanel>
+  <Grid IsEnabled="{Binding IsStatic}">
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/>
+   </Grid.ColumnDefinitions>
+   <Grid.RowDefinitions>
+    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="10"/><RowDefinition Height="Auto"/>
+   </Grid.RowDefinitions>
+   <StackPanel Grid.Row="0" Grid.Column="0">
+    <TextBlock Text="{DynamicResource Ux.ComputerIp}" Style="{StaticResource FieldLabel}"/>
+    <ui:TextBox x:Name="AddressField" input:Ipv4Entry.Enabled="True" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{DynamicResource Ux.ComputerIp}"/>
+   </StackPanel>
+   <StackPanel Grid.Row="0" Grid.Column="2">
+    <TextBlock Text="{DynamicResource Project.Prefix}" Style="{StaticResource FieldLabel}"/>
+    <ui:TextBox x:Name="PrefixField" Text="{Binding Prefix, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{DynamicResource Project.Prefix}"/>
+   </StackPanel>
+   <StackPanel Grid.Row="0" Grid.Column="4">
+    <TextBlock Text="{DynamicResource Project.Gateway}" Style="{StaticResource FieldLabel}"/>
+    <ui:TextBox x:Name="GatewayField" input:Ipv4Entry.Enabled="True" Text="{Binding Gateway, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{DynamicResource Project.Gateway}"/>
+   </StackPanel>
+   <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="5" Text="{DynamicResource Uxs.EmptyGateway}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+   <StackPanel Grid.Row="3" Grid.Column="0">
+    <TextBlock Text="{DynamicResource Project.DnsMode}" Style="{StaticResource FieldLabel}"/>
+    <ComboBox x:Name="DnsModeField" SelectedValue="{Binding DnsMode, ValidatesOnDataErrors=True}" SelectedValuePath="Tag" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource Project.DnsMode}">
+     <ComboBoxItem Tag="leave-unchanged" Content="{DynamicResource Project.DnsUnchanged}"/>
+     <ComboBoxItem Tag="automatic" Content="{DynamicResource Project.DnsAutomatic}"/>
+     <ComboBoxItem Tag="static" Content="{DynamicResource EditBar.Static}"/>
+    </ComboBox>
+   </StackPanel>
+   <StackPanel Grid.Row="3" Grid.Column="2" IsEnabled="{Binding IsDnsStatic}">
+    <TextBlock Text="{DynamicResource EditBar.PrimaryDns}" Style="{StaticResource FieldLabel}"/>
+    <ui:TextBox x:Name="Dns1Field" input:Ipv4Entry.Enabled="True" Text="{Binding Dns1, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{DynamicResource EditBar.PrimaryDns}"/>
+   </StackPanel>
+   <StackPanel Grid.Row="3" Grid.Column="4" IsEnabled="{Binding IsDnsStatic}">
+    <TextBlock Text="{DynamicResource AddProfile.SecondaryDnsLabel}" Style="{StaticResource FieldLabel}"/>
+    <ui:TextBox x:Name="Dns2Field" input:Ipv4Entry.Enabled="True" Text="{Binding Dns2, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{DynamicResource AddProfile.SecondaryDnsLabel}"/>
+   </StackPanel>
+  </Grid>
   <Expander Header="{DynamicResource Ux.Advanced}" Margin="0,12,0,0"><StackPanel>
-          <TextBlock Text="{DynamicResource Project.AdapterHint}" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
-          <ui:TextBox Text="{Binding Alias, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Project.AdapterHint}"/>
-  <TextBlock Text="{Binding Id}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>
+   <TextBlock Text="{DynamicResource Project.AdapterHint}" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
+   <ui:TextBox Text="{Binding Alias, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{DynamicResource Project.AdapterHint}"/>
+   <TextBlock Text="{Binding Id}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>
   </StackPanel></Expander>
  </StackPanel>
 </UserControl>

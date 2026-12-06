@@ -150,6 +150,12 @@ public sealed class ProjectTabsViewModel : INotifyPropertyChanged, IProjectTabHo
             tab.ReportError(Loc.Get("Tabs.CloseBlocked"));
             return false;
         }
+        // The in-page profile editor is not part of the document; closing its tab asks first.
+        if (tab.HasProfileDraftChanges)
+        {
+            Active = tab;
+            if (!_dialogs.ConfirmDiscard()) return false;
+        }
         if (tab.HasUnsavedChanges && !tab.IsPristine)
         {
             Active = tab;

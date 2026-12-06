@@ -96,8 +96,7 @@ namespace NetworkProfileManager
         {
             if (DataContext is not MainViewModel { SelectedAdapter: { } target }) return;
             // ADR-081: a profile saved from the manual settings goes to the active project.
-            var seed = ProjectProfileConversion.ToEditor(target.CaptureDraft());
-            new ProjectProfileDialog(Project, seed: seed) { Owner = this }.ShowDialog();
+            ProjectProfiles.AddProfile(ProjectProfileConversion.ToEditor(target.CaptureDraft()));
         }
 
         public bool ConfirmApplicationExit()
