@@ -2,7 +2,7 @@
 
 ## Smooth wheel scrolling — 2026-12-06
 
-- [x] **UI-SMOOTH-SCROLL-01** — Owner report: scrolling up and down moves in steps. Mouse-wheel and touchpad scrolling eases to the stock per-notch distance in about 150 ms on pixel-scrolled panes; adapter, project-window profile and mDNS lists scroll by pixel. Stock behavior with Windows animation off, high contrast, modifier keys or item-based scrolling (scanner grid). **State:** VERIFIED_LOCAL in `48fca2a`. App Release build 0 warnings, 0 errors; 1201 unit tests PASS (12 new); ProjectUiSmoke `--smooth-scroll` PASS plus `--workspace`, `--adapter-visibility`, `--navigation-followup`, `--profile-followup` and default mode PASS with 0 binding errors. NOT RUN: owner check of the feel on an installed build. [Details](STATUS.md#smooth-wheel-scrolling--ui-smooth-scroll-01-2026-12-06).
+- [x] **UI-SMOOTH-SCROLL-01** — Owner report: scrolling up and down moves in steps. Mouse-wheel and touchpad scrolling eases to the stock per-notch distance in about 150 ms on pixel-scrolled panes; adapter, project-window profile and mDNS lists scroll by pixel. Stock behavior with Windows animation off, high contrast, modifier keys or item-based scrolling (scanner grid). **State:** VERIFIED_LOCAL in `48fca2a`. App Release build 0 warnings, 0 errors; 1201 unit tests PASS (12 new); ProjectUiSmoke `--smooth-scroll` PASS plus `--workspace`, `--adapter-visibility`, `--navigation-followup`, `--profile-followup` and default mode PASS with 0 binding errors. Installed as 1.1.16 (`ad093de`). NOT RUN: owner check of the feel on the installed build. [Details](STATUS.md#smooth-wheel-scrolling--ui-smooth-scroll-01-2026-12-06).
 
 ## Micro-animation system — 2026-12-06
 
