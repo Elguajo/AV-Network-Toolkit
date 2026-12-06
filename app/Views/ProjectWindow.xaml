@@ -34,7 +34,7 @@
         <TextBlock Text="{DynamicResource Profiles.Header}" Style="{StaticResource SectionHeaderText}" Margin="0,0,0,8"/>
         <ListBox Grid.Row="1" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}"
                  ItemContainerStyle="{StaticResource NavigationListItem}" Background="Transparent" BorderThickness="0" Padding="0"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.ScrollUnit="Pixel"
                  AutomationProperties.Name="{DynamicResource Profiles.Header}">
           <ListBox.ItemTemplate>
             <DataTemplate>

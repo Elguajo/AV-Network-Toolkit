@@ -56,6 +56,7 @@ namespace NetworkProfileManager
             }
 
             base.OnStartup(e);
+            Helpers.SmoothWheelScrolling.Register();
 
             // Debug-only screenshot fixture: invented data in a throwaway folder,
             // and nothing below may touch the user's real data or Run entry.

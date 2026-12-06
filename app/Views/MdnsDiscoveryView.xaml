@@ -28,7 +28,7 @@
         <TextBlock Text="{Binding EmptyResults}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
         <ui:Button Content="{DynamicResource Uxs.ClearFilter}" Click="ClearFilter_Click" IsEnabled="{Binding HasFilter}" Style="{StaticResource SubtleButton}" Margin="0,4,0,4"/>
         <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedService}" Height="320" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizing="True"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
                  AutomationProperties.Name="{DynamicResource Mdns.Results}" ItemContainerStyle="{StaticResource NavigationListItem}">
           <ListBox.ItemTemplate><DataTemplate>
             <StackPanel>

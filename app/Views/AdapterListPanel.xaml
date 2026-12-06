@@ -40,7 +40,7 @@
              PreviewMouseLeftButtonDown="AdapterList_PreviewMouseLeftButtonDown"
              Background="Transparent" BorderThickness="0" Padding="0"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-             ScrollViewer.VerticalScrollBarVisibility="Auto">
+             ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.ScrollUnit="Pixel">
 
 
       <ListBox.ItemTemplate>

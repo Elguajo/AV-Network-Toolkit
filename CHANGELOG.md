@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Mouse-wheel and touchpad scrolling glides smoothly instead of jumping in steps: the workspace page, adapter list, device list, project window and other scrolling panes ease to the same position as before over about 150 ms. Small touchpad movements scroll proportionally. Stock scrolling remains when Windows animations are off or high contrast is on (UI-SMOOTH-SCROLL-01).
+
 ## [1.1.15] — 2026-12-06 (local owner build, not published)
 
 ### Changed

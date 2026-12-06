@@ -41,6 +41,13 @@ internal static partial class Program
         ApplyRenderTheme("Dark");
         try
         {
+            if (args.Contains("--smooth-scroll"))
+            {
+                CheckSmoothScroll(output);
+                if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
+                Console.WriteLine("PASS: wheel glides on the workspace page, adapter list and grouped device list; 0 binding errors.");
+                return 0;
+            }
             if (args.Contains("--tool-pages"))
             {
                 CheckToolPages(output);
