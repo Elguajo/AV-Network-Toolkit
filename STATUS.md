@@ -1,11 +1,23 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Projects sidebar — UI-PROJECT-SIDEBAR-01 / ADR-087, 2026-12-07
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, base `723f3f9`, product commit `cdcb0c2`; not pushed, no version bump, not installed. Phase 07 AWAITING_REVIEW. Owner approved the mockup ("Да ок нравится"); ADR-087 records the decision.
+- The left pane is now **Projects**: the open projects (the former tab strip as a vertical list, with every tab behavior kept: session restore, unsaved dot, × on hover or focus, F2 rename, drag and Ctrl+Shift+PageUp/Down reorder, item menu, Ctrl+Tab/Ctrl+W, limit 10, file drop) and a **Recent** group (the existing 5 recent paths minus open ones, missing files marked "File not found"). Header: Projects, hide, New project; footer: Open…. Rail button Projects replaces Adapters.
+- The project tab row is gone; the page starts with a project header (name, unsaved state, path, Save, "…"). The adapter list moved into a **Network adapter** picker in the page header (same list, Refresh, Show all adapters), visible with no adapter selected. One adapter choice for the whole app, as before.
+- Files: `app/MainWindow.xaml`, `MainWindow.ProjectTabs.cs`, `MainWindow.Navigation.cs`, `MainWindow.ToolPages.cs`, `MainWindow.xaml.cs`, new `MainWindow.AdapterPicker.cs`, `Views/AdapterListPanel.*`, new `ViewModels/RecentProjectItem.cs`, new `Converters/ProjectSidebarSummaryConverter.cs`, `App.xaml`, `Strings/En.xaml`; harness modes in `scripts/ProjectUiSmoke/`; docs `DESIGN.md`, `README.md`, `docs/USER_GUIDE.md`, `CHANGELOG.md`. No change to project JSON, apply, UAC, history, recovery, Ctrl+1–5 or tray.
+- Tests (`TestResults/project-sidebar/run.log`, serial): `dotnet build app/NetworkProfileManager.csproj -c Release` and `dotnet build scripts/ProjectUiSmoke/ProjectUiSmoke.csproj -c Release` 0 warnings, 0 errors. `dotnet test test/NetworkProfileManager.Tests.csproj -c Release` PASS 1254, 0 failed or skipped (10 new `ProjectSidebarTests`). ProjectUiSmoke Release: all 25 modes PASS with 0 binding errors (`--project-tabs` and `--adapter-visibility` rewritten for the sidebar and picker; `--navigation`, `--navigation-followup`, `--workspace`, `--smooth-scroll`, `--ux-after`, `--tool-pages`, `--audit-fixes-ui`, `--phase07`, default and 14 more).
+- First full run failed 4 modes, all fixed before the commit: `--navigation` and `--navigation-followup` (the sidebar's outer margin made it 16 px narrower than its column; now a padded Border), `--ux-after` (looked for the adapter list in the window; it now lives in the picker flyout), `--project-tabs` (stale fixture file from an earlier run in the reused output folder; the runner now clears each mode's folder).
+- Deviations from the mockup: no search box and recent list stays at 5 (ADR-087 deferred); the footer New project button was dropped (clipped at the 200 px minimum width; New project stays in the header, Ctrl+N and double-click on empty list space); file drop now targets the sidebar only.
+- NOT RUN: a real UAC apply, screen reader pass, and the owner's check on an installed build. Risk: the picker flyout is a Popup, so UI automation tools see its list only while it is open.
+- Next action: owner reviews the sidebar in the app; an install needs a version bump first.
+
 ## Projects sidebar proposal — UI-PROJECT-SIDEBAR-01, 2026-12-07
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, base `b137a10`. Phase 07 AWAITING_REVIEW. No product code changed.
 - Owner, with a screenshot of the mostly empty Network Adapters pane, proposed moving the left pane to Projects and asked for advice. Recommendation: Projects replaces the project tab row, not added beside it; the adapter becomes a picker in the page header. [Mockup](docs/design/project-sidebar/mockup.html) with five states: default, adapter picker, project menu, new project, sidebar hidden. Rendered headless with Microsoft Edge at 1760×960; all five states inspected.
 - Open decisions for the owner: one adapter choice for the app (proposed) or per project; keep the 10-project limit; recent list length.
-- Tests: NOT RUN (documentation only). Next action: owner reviews the mockup; implementation needs a new ADR first.
+- Tests: NOT RUN (documentation only). Superseded by the implementation section above.
 
 ## Audit milestone M1 — AUD-05 / AUD-03 / AUD-01 / AUD-02, ADR-086, 2026-12-07
 
