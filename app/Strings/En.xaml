@@ -211,6 +211,7 @@
     <sys:String x:Key="Notify.Info">Info</sys:String>
     <sys:String x:Key="Notify.Warning">Warning</sys:String>
     <sys:String x:Key="Notify.Error">Error</sys:String>
+    <sys:String x:Key="Diagnostics.UnexpectedError">Something went wrong, but the app kept running. Details were saved to the diagnostic log in the app's data folder.</sys:String>
     <sys:String x:Key="Notify.InvalidInput">Invalid input</sys:String>
 
     <!-- ── Status messages ── -->

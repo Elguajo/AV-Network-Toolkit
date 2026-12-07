@@ -24,6 +24,7 @@ namespace NetworkProfileManager
         private MainWindow? _mainWindow;
         private TrayPopupWindow? _trayPopup;
         private NetworkMonitorService? _networkMonitor;
+        private SingleInstance? _instance;
         private DateTime _popupLastClosed = DateTime.MinValue;
         private bool _trayHintShown;
 
@@ -55,6 +56,21 @@ namespace NetworkProfileManager
                 return;
             }
 
+            // AUD-01: one ordinary instance per user. A second launch shows the running copy
+            // (unless it is the --minimized autostart) and exits before touching any data.
+            bool startMinimized = Array.Exists(e.Args, a => a == "--minimized");
+            bool demoRequested = false;
+#if DEBUG
+            demoRequested = Array.IndexOf(e.Args, "--demo") >= 0;
+#endif
+            _instance = SingleInstance.TryAcquire(SingleInstance.CurrentUserName(demoRequested), showExisting: !startMinimized);
+            if (_instance == null)
+            {
+                Shutdown();
+                return;
+            }
+
+            RegisterFaultHandlers();
             base.OnStartup(e);
             Helpers.SmoothWheelScrolling.Register();
 
@@ -75,6 +91,8 @@ namespace NetworkProfileManager
                 AppPaths.Initialize(storage);
                 ShutdownMode = shutdownMode;
             }
+            DiagnosticLog.Initialize(Path.Combine(AppPaths.DataDirectory, "logs"));
+            DiagnosticLog.Write("App.Start", "version=" + typeof(App).Assembly.GetName().Version);
 
             // Localization must initialize BEFORE any window is constructed so
             // DynamicResource lookups resolve to the right culture.
@@ -85,8 +103,6 @@ namespace NetworkProfileManager
             // re-enable startup the user disabled.
             if (!demo)
                 StartupHelper.RefreshIfEnabled();
-
-            bool startMinimized = Array.Exists(e.Args, a => a == "--minimized");
 
             var savedTheme = LoadSavedTheme();
             ApplyTheme(savedTheme);
@@ -126,6 +142,7 @@ namespace NetworkProfileManager
 
             if (!startMinimized)
                 _mainWindow.Show();
+            _instance.Listen(() => Dispatcher.BeginInvoke(ShowMainWindow));
             InitializeApplicationUpdates();
         }
 
@@ -148,7 +165,44 @@ namespace NetworkProfileManager
             _trayIcon?.Dispose();
             // Closing the pipe ends an idle session-lived elevated worker (ADR-077).
             ElevatedApplySession.Shared.Close();
+            // Release the instance name last, so an update installer or a new launch starts cleanly.
+            _instance?.Dispose();
             base.OnExit(e);
+        }
+
+        // ── Unexpected faults (AUD-02, ADR-086) ──────────────────────
+        private int _uiFaults;
+        private DateTime _lastUiFault = DateTime.MinValue;
+
+        private void RegisterFaultHandlers()
+        {
+            DispatcherUnhandledException += OnDispatcherUnhandledException;
+            AppDomain.CurrentDomain.UnhandledException += (_, e) => DiagnosticLog.Exception(
+                e.IsTerminating ? "Fault.Fatal" : "Fault.Background",
+                e.ExceptionObject as Exception ?? new InvalidOperationException("Non-exception object thrown."));
+            System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) =>
+            {
+                DiagnosticLog.Exception("Fault.UnobservedTask", e.Exception);
+                e.SetObserved();
+            };
+        }
+
+        // A failing command or event handler is recorded and the app keeps running with a
+        // notice, instead of closing and losing unsaved work. A fault that repeats in a
+        // tight loop is left unhandled so the process ends instead of spinning.
+        private void OnDispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+        {
+            DiagnosticLog.Exception("Fault.Ui", e.Exception);
+            var now = DateTime.UtcNow;
+            _uiFaults = now - _lastUiFault < TimeSpan.FromSeconds(10) ? _uiFaults + 1 : 1;
+            _lastUiFault = now;
+            if (_uiFaults > 20)
+            {
+                DiagnosticLog.Write("Fault.UiRepeated");
+                return;
+            }
+            e.Handled = true;
+            if (_uiFaults == 1) NotificationService.Error(Loc.Get("Diagnostics.UnexpectedError"));
         }
 
         // First time the window is hidden to the tray, tell the user it's still

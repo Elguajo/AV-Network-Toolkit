@@ -265,6 +265,7 @@ namespace NetworkProfileManager.ViewModels
                     : await _apply.RunAsync(adapterId, profile ?? new IpProfile(), recovery, confirmText, cancellation.Token, confirmSummary, skipMatching);
                 if (result.Outcome == null) return;
                 LastApplyOutcome = result.Outcome;
+                DiagnosticLog.Write("Apply.Outcome", $"operation={result.Request.OperationId} state={result.Outcome.State} stage={result.Outcome.Stage}");
                 if (result.AlreadyMatched)
                 {
                     NotificationService.Info(Loc.Get(result.Outcome.Stage switch
@@ -316,7 +317,11 @@ namespace NetworkProfileManager.ViewModels
             catch (LocalApplyBlockedException error) { NotificationService.Error(Loc.Get(error.Code)); }
             catch (ApplyObservationException) { NotificationService.Error(Loc.Get("Apply.ObservationFailed")); }
             catch (OperationCanceledException) { NotificationService.Info(Loc.Get("Apply.State.Cancelled")); }
-            catch { NotificationService.Error(Loc.Get("Apply.Unsupported")); }
+            catch (Exception error)
+            {
+                DiagnosticLog.Exception("Apply.Unexpected", error);
+                NotificationService.Error(Loc.Get("Apply.Unsupported"));
+            }
             finally { _applyCancellation = null; IsLoading = false; }
         }
 

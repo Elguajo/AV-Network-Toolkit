@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The History and recovery section under the profiles is gone. When the app has changed the adapter, a **Last change** line under its settings shows the newest change with **Review restore…** (the usual review and confirmation) and **History (N)**, which opens the full log with details, restore, Network recovery and Clear history in a dialog (ADR-085, UI-PROFILE-PAGE-02).
 - The Manual network settings section is gone; **Add Profile** is the one form for typed settings. It now has the vendor presets, **Paste IP and prefix** and **Apply once to {adapter}**, which applies the values through the usual review, confirmation and Windows prompt without keeping a profile, then closes the form. IP Scanner **Use as computer IP…** opens this form with the device address instead of filling a hidden draft (ADR-085, UI-PROFILE-PAGE-03).
 
+### Fixed
+- Starting the app while it is already running now brings the running window forward instead of opening a second copy. Two copies could delete each other's unsaved project drafts and showed two tray icons. Autostart (`--minimized`) leaves the running copy alone (AUD-01, ADR-086).
+- The open window no longer uses CPU while idle: the hidden "applying" spinner kept animating. Idle CPU with the window visible fell from roughly 2–11% of one core to 0% in a 60-second measurement; the spinner still turns while settings are applied (AUD-03).
+- An unexpected error in a button or page no longer closes the app silently. The app keeps running, shows a notice once and writes the details to a local diagnostic log (`logs` in the app's data folder, at most about 1.3 MB). Passwords, tokens and web-address credentials and queries are removed before anything is written, and nothing is sent anywhere (AUD-02, ADR-086).
+
 ## [1.1.17] — 2026-12-06 (local owner build, not published)
 
 ### Changed

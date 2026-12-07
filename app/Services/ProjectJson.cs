@@ -39,7 +39,8 @@ public static class ProjectJson
         return JsonSchema.FromText(document.RootElement.GetRawText());
     });
     private static readonly object SchemaEvaluationGate = new();
-    private static readonly HashSet<string> SecretKeys = new(StringComparer.OrdinalIgnoreCase)
+    // Also used by DiagnosticLog redaction (AUD-02).
+    internal static readonly HashSet<string> SecretKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "password", "passwd", "pwd", "token", "access_token", "refresh_token", "id_token",
         "api_key", "apikey", "secret", "authorization", "auth", "session", "sessionid",
