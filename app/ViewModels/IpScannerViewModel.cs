@@ -292,18 +292,23 @@ namespace NetworkProfileManager.ViewModels
 
             _cts = new CancellationTokenSource();
             string start = StartIp, end = EndIp;
-            var prog = new Progress<ScanProgress>(p =>
+            // AUD-10: workers fill a buffer; the UI takes what arrived every 100 ms and at the end,
+            // instead of one dispatcher callback per scanned address.
+            var prog = new ScanProgressBatch();
+            int shown = -1;
+            void ShowProgress()
             {
-                Application.Current.Dispatcher.Invoke(() =>
-                {
-                    Progress = p.Current;
-                    Total    = p.Total;
-                    if (p.Result != null && p.Result.IsOnline)
-                        Results.Add(p.Result);
-                    int online = Results.Count;
-                    StatusText = Loc.Format("Status.ScanProgress", p.Current, p.Total, online);
-                });
-            });
+                var (online, current, total, changed) = prog.Drain(shown);
+                if (!changed) return;
+                shown = current;
+                foreach (var result in online) Results.Add(result);
+                Progress = current;
+                Total    = total;
+                StatusText = Loc.Format("Status.ScanProgress", current, total, Results.Count);
+            }
+            var progressTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(100) };
+            progressTimer.Tick += (_, _) => ShowProgress();
+            progressTimer.Start();
 
             try
             {
@@ -314,7 +319,8 @@ namespace NetworkProfileManager.ViewModels
                     UseArp      = UseArp,
                     UseTcpProbe = UseTcpProbe
                 };
-                await _svc.ScanRangeAsync(start, end, options, prog, _cts.Token);
+                try { await _svc.ScanRangeAsync(start, end, options, prog, _cts.Token); }
+                finally { progressTimer.Stop(); ShowProgress(); } // results and counts are complete before the summary
                 var methods = Loc.Get("Uxs.ScanIcmp") + (options.UseArp ? Loc.Get("Uxs.ScanArp") : "")
                     + (options.UseTcpProbe ? Loc.Get("Uxs.ScanTcp") : "");
                 StatusText = Loc.Format(Results.Count == 0 ? "Uxs.ScanNoReplies" : "Uxs.ScanReplies", Results.Count, start, end, methods);
