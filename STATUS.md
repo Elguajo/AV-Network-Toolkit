@@ -1,5 +1,18 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Audit milestone M1 — AUD-05 / AUD-03 / AUD-01 / AUD-02, ADR-086, 2026-12-07
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, commits `1e4163b` (AUD-05 test) and `fa71b32` (AUD-01, AUD-02, ADR-086), committed with owner approval; not pushed, no version bump, not installed. Phase 07 AWAITING_REVIEW. Source: application audit `docs/audit/` (baseline `16f939c`, committed with this status), owner "Ок начнем с М1".
+- Done locally: AUD-03 (in `88bb94c`, see below), AUD-01, AUD-02, and the test half of AUD-05. Open: AUD-05 CI runs and push trigger (needs a push, owner approval), AUD-02b (netsh detail through the elevated wire, separate review).
+- AUD-05: `test/ElevatedApplySessionTests.cs` only. CI run 47504986666 failed because the fake `EndIdle()` disposed the worker's pipe mid-flush; the test now waits for the worker's next read. 40/40 class runs under full CPU load, then 160/160 runs of the test.
+- AUD-03: the collapsed apply overlay's indeterminate `ProgressRing` animated forever; `IsIndeterminate` now binds to `IsLoading`. The concurrent UI-PROFILE-PAGE-03 session staged all of `app/MainWindow.xaml` and committed this line inside `88bb94c`; history was not rewritten. Demo A/B: 1.7/7.3/7.0% → 0.00/0.00/0.00% of one core; 60 s visible 0.00%, 30 s minimized 0.00%; overlay forced on: 60 frames/s on the ring's `Arc`.
+- AUD-01: `app/Helpers/SingleInstance.cs`, `app/App.xaml.cs`. Second launch exits 0 in 460 ms and shows the hidden first window; `--minimized` exits without showing it.
+- AUD-02: `app/Helpers/DiagnosticLog.cs`, fault handlers in `app/App.xaml.cs`, two log lines in `app/ViewModels/MainViewModel.cs`, `ProjectJson.SecretKeys` internal, one string in `app/Strings/En.xaml`. Crash injection on a scratch demo copy: both faults logged and redacted, app alive, notice shown.
+- Tests: `dotnet build AVNetworkToolkit.sln -c Release` 0 warnings, 0 errors; `dotnet test AVNetworkToolkit.sln -c Release --no-build` PASS 1244, 0 failed or skipped (new: 5 `SingleInstanceTests`, 6 `DiagnosticLogTests`). ProjectUiSmoke Release (built out-of-tree): default, `--project-tabs`, `--workspace`, `--profile-page`, `--apply-confirmation`, `--confirmation-dialogs`, `--tool-pages` PASS in one serial batch; `--project-discard` failed in the batch on initial Cancel focus (known focus-timing flakiness, see UI-PROFILE-PAGE-02) and passed 2/2 alone. NOT RUN: the other harness modes, a real UAC apply, and the owner's check on an installed build.
+- Live-network tests: NOT RUN (not needed; no network code changed). Measurements used the Debug `--demo` build and its throwaway data folder only.
+- Risks: a UI fault is now marked handled, so the app continues after an unknown error (bounded at 20 per 10 s); foreground activation of the existing window is unconfirmed (owner check); two Windows sessions of one user can still run two copies. AUD-13 (tests that need the in-tree `.sln`) still applies.
+- Next action: owner reviews M1; then a push for AUD-05's CI runs (owner approval), or M2.
+
 ## Profile editor replaces Manual network settings — UI-PROFILE-PAGE-03 / ADR-085, 2026-12-07
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, product commit `88bb94c` "ui: profile editor replaces Manual network settings (UI-PROFILE-PAGE-03)"; not pushed, no version bump, not installed. Phase 07 AWAITING_REVIEW. Completed local tasks: UI-PROFILE-PAGE-01, -02, -03 (all three ADR-085 steps). Nothing open in this section.
