@@ -43,7 +43,12 @@
           <Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
          </Style></Border.Style>
         </Border>
-        <TextBlock x:Name="Shortcut" VerticalAlignment="Center" Margin="0,0,12,0" Style="{StaticResource CaptionText}" Foreground="{DynamicResource TextFillColorTertiaryBrush}">
+        <!-- AUD-07: in a narrow row the shortcut hint gives its width to the name and summary (the shortcut still works). -->
+        <TextBlock x:Name="Shortcut" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource TextFillColorTertiaryBrush}">
+         <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+          <Style.Triggers><DataTrigger Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}, Converter={StaticResource ToolbarNarrow}, ConverterParameter=600}" Value="True">
+           <Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+         </Style></TextBlock.Style>
          <TextBlock.Text><MultiBinding Converter="{StaticResource ProfileShortcut}">
           <Binding/>
           <Binding Path="DataContext.Profiles" ElementName="PanelRoot"/>
@@ -52,7 +57,23 @@
         </TextBlock>
        </StackPanel>
        <ui:Button Grid.Column="3" Click="Apply_Click" Tag="{Binding}" HorizontalAlignment="Stretch" MaxWidth="200">
-        <ui:Button.Style><Style TargetType="ui:Button" BasedOn="{StaticResource ProfileApply}"><Setter Property="Content" Value="{Binding TargetLabel, ElementName=PanelRoot}"/></Style></ui:Button.Style>
+        <ui:Button.Style><Style TargetType="ui:Button" BasedOn="{StaticResource ProfileApply}"><Setter Property="Content" Value="{Binding TargetLabel, ElementName=PanelRoot}"/>
+         <!-- AUD-07: a narrow row sizes the button to "Apply"; the full "Apply to {adapter}" stays in its tooltip and accessible name. -->
+         <Style.Triggers>
+          <DataTrigger Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}, Converter={StaticResource ToolbarNarrow}, ConverterParameter=600}" Value="True">
+           <Setter Property="Width" Value="Auto"/>
+          </DataTrigger>
+          <MultiDataTrigger>
+           <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}, Converter={StaticResource ToolbarNarrow}, ConverterParameter=600}" Value="True"/>
+            <Condition Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="False"/>
+           </MultiDataTrigger.Conditions>
+           <Setter Property="Content" Value="{DynamicResource Common.Apply}"/>
+           <Setter Property="ToolTip" Value="{Binding TargetLabel, ElementName=PanelRoot}"/>
+           <Setter Property="AutomationProperties.Name" Value="{Binding TargetLabel, ElementName=PanelRoot}"/>
+          </MultiDataTrigger>
+         </Style.Triggers>
+        </Style></ui:Button.Style>
         <ui:Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" FontSize="16" TextWrapping="Wrap" MaxWidth="170"/></DataTemplate></ui:Button.ContentTemplate>
        </ui:Button>
        <ui:Button Grid.Column="4" Icon="{ui:SymbolIcon MoreHorizontal20}" Click="More_Click" Tag="{Binding}" Style="{StaticResource SubtleButton}" Padding="6" Margin="4,0,0,0"

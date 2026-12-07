@@ -164,6 +164,7 @@ internal static partial class Program
             if (targets.LastOrDefault() != id || requested != 0 || fixture.Executed != 0) throw new Exception("Current profile's explicit reapply was lost.");
             if (width < 1000) Descendants(window).OfType<ProjectProfilesPanel>().Single().BringIntoView();
             Pump();
+            AssertReadableProfileRows(window, $"{theme}-{width}");
             Capture(window, Path.Combine(output, $"workspace-project-{theme}-{width}.png"));
             // File operations remain available through the actual overflow menu.
             projectBar.BringIntoView(); Pump();
@@ -182,7 +183,16 @@ internal static partial class Program
             var manager = window.OwnedWindows.OfType<ProjectWindow>().Single(w => w.IsVisible);
             if (!ReferenceEquals(manager.DataContext, project)) throw new Exception("Manage project opened another document.");
             manager.Close(); menu.IsOpen = false; Pump();
-            var apply = Descendants(window).OfType<Wpf.Ui.Controls.Button>().First(b => b.Tag is ProjectProfile && b.Content?.ToString() == "Apply to Ethernet");
+            // AUD-07: below 600 px the button reads "Apply"; its target stays in the tooltip and automation name.
+            static string TargetOf(Wpf.Ui.Controls.Button b)
+            {
+                string content = b.Content?.ToString() ?? "";
+                if (content != Loc.Get("Common.Apply")) return content;
+                string name = AutomationProperties.GetName(b);
+                if (name != b.ToolTip?.ToString()) throw new Exception("Compact Apply lost its target in the tooltip or automation name.");
+                return name;
+            }
+            var apply = Descendants(window).OfType<Wpf.Ui.Controls.Button>().First(b => b.Tag is ProjectProfile && TargetOf(b) == "Apply to Ethernet");
             apply.BringIntoView(); Pump();
             AssertWorkspaceBounds(window, apply);
             apply.Focus(); Pump();
@@ -193,7 +203,7 @@ internal static partial class Program
             if (targets.LastOrDefault() != id || requested != 0 || browser.Opened != 0 || fixture.Executed != 0)
                 throw new Exception("Profile Apply did not retain its explicit target, used the detailed window or launched a browser.");
             main.SelectedAdapter = main.Adapters[1]; Pump();
-            if (apply.Content?.ToString() != "Apply to USB Ethernet") throw new Exception("Apply label retained the old target.");
+            if (TargetOf(apply) != "Apply to USB Ethernet") throw new Exception("Apply label retained the old target.");
             apply.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             AwaitUi(() => reviews == 3 && !main.IsLoading, "Apply to the second adapter did not reach the review.");
             if (targets.LastOrDefault().ToString() != main.Adapters[1].Info.Id) throw new Exception("Apply target was guessed from a profile hint.");
@@ -204,7 +214,7 @@ internal static partial class Program
             main.SelectedAdapter.UpdateInfo(longInfo);
             // Refreshing the existing object preserves selection; labels must follow its name.
             Pump();
-            if (!apply.Content!.ToString()!.Contains("Control room")) throw new Exception("Renamed NIC did not update the target label.");
+            if (!TargetOf(apply).Contains("Control room")) throw new Exception("Renamed NIC did not update the target label.");
             apply.BringIntoView(); Pump(); AssertWorkspaceBounds(window, apply);
             main.SelectedAdapter.UpdateInfo(originalInfo); Pump();
             var tabs = (TabControl)window.FindName("WorkspaceTabs"); tabs.SelectedIndex = 1; Pump();
@@ -294,6 +304,34 @@ internal static partial class Program
             window.Close(); Pump();
         }
         finally { AppPaths.OverrideDataDirectory(null); }
+    }
+
+    // AUD-07: at every width each profile row shows at least 16 characters of its name, a summary
+    // of at most two lines, and no address split across lines.
+    private static void AssertReadableProfileRows(Window window, string label)
+    {
+        static double TextWidth(TextBlock block, string text) => new System.Windows.Media.FormattedText(text,
+            System.Globalization.CultureInfo.InvariantCulture, block.FlowDirection,
+            new System.Windows.Media.Typeface(block.FontFamily, block.FontStyle, block.FontWeight, block.FontStretch),
+            block.FontSize, block.Foreground, 1.0).Width;
+        var items = (ItemsControl)Descendants(window).OfType<ProjectProfilesPanel>().Single().FindName("ProfileItems");
+        foreach (var item in items.Items)
+        {
+            var row = (DependencyObject)items.ItemContainerGenerator.ContainerFromItem(item);
+            var texts = Descendants(row).OfType<StackPanel>().First(panel => Grid.GetColumn(panel) == 1).Children.OfType<TextBlock>().ToArray();
+            var (name, summary) = (texts[0], texts[1]);
+            var shown = name.Text[..Math.Min(16, name.Text.Length)];
+            if (name.ActualWidth + 0.5 < TextWidth(name, shown))
+                throw new Exception($"{label}: profile name '{name.Text}' has {name.ActualWidth:N0} px, less than its first {shown.Length} characters.");
+            var layout = new System.Windows.Media.FormattedText(summary.Text, System.Globalization.CultureInfo.InvariantCulture, summary.FlowDirection,
+                new System.Windows.Media.Typeface(summary.FontFamily, summary.FontStyle, summary.FontWeight, summary.FontStretch),
+                summary.FontSize, summary.Foreground, 1.0) { MaxTextWidth = summary.ActualWidth };
+            var lines = (int)Math.Round(layout.Height / (summary.FontSize * summary.FontFamily.LineSpacing));
+            if (lines > 2) throw new Exception($"{label}: summary of '{name.Text}' wraps onto {lines} lines.");
+            var longest = summary.Text.Split(' ').OrderByDescending(word => TextWidth(summary, word)).First();
+            if (TextWidth(summary, longest) > summary.ActualWidth + 0.5)
+                throw new Exception($"{label}: '{longest}' in the summary of '{name.Text}' is wider than its {summary.ActualWidth:N0} px line.");
+        }
     }
 
     private static void AssertWorkspaceBounds(Window window, FrameworkElement element)
