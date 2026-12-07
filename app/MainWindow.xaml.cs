@@ -200,7 +200,7 @@ namespace NetworkProfileManager
                 NotificationService.Info(Loc.Format("Status.Copied", ip));
             }
             else
-                NotificationService.Warning(Loc.Get("Status.CopyFailed", "Panoya kopyalanamadı."));
+                NotificationService.Warning(Loc.Get("Status.CopyFailed"));
         }
 
         // ── Theme settings ───────────────────────────────────────────
@@ -383,8 +383,8 @@ namespace NetworkProfileManager
             {
                 Title             = title,
                 Content           = message,
-                PrimaryButtonText = Loc.Get("Common.Yes", "Evet"),
-                CloseButtonText   = Loc.Get("Common.Cancel", "İptal")
+                PrimaryButtonText = Loc.Get("Common.Yes"),
+                CloseButtonText   = Loc.Get("Common.Cancel")
             };
             var result = await _dialogService.ShowAsync(dialog, System.Threading.CancellationToken.None);
             return result == ContentDialogResult.Primary;

@@ -106,7 +106,6 @@ namespace NetworkProfileManager.Services
             return result;
         }
 
-        /// <summary>Applies a static IP configuration. Optionally sets DNS servers.</summary>
         // ── Validation (public for testability + defense-in-depth) ─────
 
         /// <summary>
@@ -150,19 +149,19 @@ namespace NetworkProfileManager.Services
         {
             if (string.IsNullOrWhiteSpace(name))
                 throw new ArgumentException(
-                    Loc.Get("Error.AdapterNameEmpty", "Adaptör adı boş olamaz."), nameof(name));
+                    Loc.Get("Error.AdapterNameEmpty"), nameof(name));
 
             foreach (var ch in name)
             {
                 if (ch < 0x20 || ch == '"' || ch == '\r' || ch == '\n' || ch == '\0')
                     throw new ArgumentException(
-                        Loc.Get("Error.AdapterNameInvalidChar", "Adaptör adı geçersiz karakter içeriyor."),
+                        Loc.Get("Error.AdapterNameInvalidChar"),
                         nameof(name));
             }
 
             if (name.Length > 256)
                 throw new ArgumentException(
-                    Loc.Get("Error.AdapterNameTooLong", "Adaptör adı çok uzun."), nameof(name));
+                    Loc.Get("Error.AdapterNameTooLong"), nameof(name));
         }
 
         public async Task<(bool reachable, long ms)> PingAsync(string host)
@@ -214,16 +213,6 @@ namespace NetworkProfileManager.Services
             {
                 return ("", "", "", true);
             }
-        }
-
-        private static string PrefixToMask(int prefix)
-        {
-            if (prefix == 0)  return "0.0.0.0";
-            if (prefix == 32) return "255.255.255.255";
-            uint mask  = ~(uint.MaxValue >> prefix);
-            var  bytes = BitConverter.GetBytes(mask);
-            if (BitConverter.IsLittleEndian) Array.Reverse(bytes);
-            return string.Join(".", bytes);
         }
     }
 }

@@ -49,7 +49,7 @@ namespace NetworkProfileManager.Views
         {
             ItemsPanel.Children.Clear();
 
-            AddAction(Helpers.Loc.Get("Tray.OpenMain", "Pencereyi aç"), SymbolRegular.WindowNew20, openMain);
+            AddAction(Helpers.Loc.Get("Tray.OpenMain"), SymbolRegular.WindowNew20, openMain);
 
             // ADR-081: the tray lists the active project's profiles; each applies to the adapter selected in the main window.
             var project = vm?.ActiveProjectProvider?.Invoke();
@@ -67,9 +67,9 @@ namespace NetworkProfileManager.Views
             }
 
             AddSeparator();
-            AddAction(Helpers.Loc.Get("Tray.OpenSettings", "Ayarlar"), SymbolRegular.Settings20, openSettings);
+            AddAction(Helpers.Loc.Get("Tray.OpenSettings"), SymbolRegular.Settings20, openSettings);
             AddSeparator();
-            AddAction(Helpers.Loc.Get("Tray.Exit", "Çıkış"), SymbolRegular.Dismiss20, exit);
+            AddAction(Helpers.Loc.Get("Tray.Exit"), SymbolRegular.Dismiss20, exit);
         }
 
         private static string TrayAddress(Models.ProjectProfile profile) =>

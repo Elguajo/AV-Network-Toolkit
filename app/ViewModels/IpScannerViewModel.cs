@@ -67,7 +67,7 @@ namespace NetworkProfileManager.ViewModels
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private int    _progress;
         private int    _total;
-        private string _statusText = Loc.Get("Common.Ready", "Hazır");
+        private string _statusText = Loc.Get("Common.Ready");
 
         public string StartIp
         {
@@ -326,8 +326,8 @@ namespace NetworkProfileManager.ViewModels
             }
             catch (Exception ex)
             {
-                NotificationService.Error(ex.Message, Loc.Get("Notify.ScanError", "Tarama Hatası"));
-                StatusText = Loc.Get("Status.ScanError", "Hata oluştu.");
+                NotificationService.Error(ex.Message, Loc.Get("Notify.ScanError"));
+                StatusText = Loc.Get("Status.ScanError");
             }
             finally
             {
@@ -339,7 +339,7 @@ namespace NetworkProfileManager.ViewModels
         private void StopScan()
         {
             _cts?.Cancel();
-            StatusText = Loc.Get("Status.ScanStopping", "Durduruluyor…");
+            StatusText = Loc.Get("Status.ScanStopping");
         }
 
         // ── Monitoring ─────────────────────────────────────────────────────────
@@ -364,7 +364,7 @@ namespace NetworkProfileManager.ViewModels
                     var detail = string.IsNullOrEmpty(r.DeviceType) ? r.MacAddress : r.DeviceType;
                     NotificationService.Info(
                         string.IsNullOrEmpty(detail) ? r.IpAddress : $"{r.IpAddress} — {detail}",
-                        Loc.Get("Monitor.NewDeviceTitle", "Yeni cihaz bulundu"));
+                        Loc.Get("Monitor.NewDeviceTitle"));
                 }
             }
 
@@ -418,10 +418,10 @@ namespace NetworkProfileManager.ViewModels
         {
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
-                Title      = Loc.Get("Csv.SaveTitle", "CSV Olarak Kaydet"),
+                Title      = Loc.Get("Csv.SaveTitle"),
                 FileName   = $"scan_{DateTime.Now:yyyyMMdd_HHmm}.csv",
                 DefaultExt = ".csv",
-                Filter     = Loc.Get("Csv.Filter", "CSV dosyası|*.csv")
+                Filter     = Loc.Get("Csv.Filter")
             };
             if (dlg.ShowDialog() != true) return;
 
@@ -445,8 +445,8 @@ namespace NetworkProfileManager.ViewModels
             }
             catch (Exception ex)
             {
-                NotificationService.Error(ex.Message, Loc.Get("Csv.ExportError", "Dışa aktarma başarısız"));
-                StatusText = Loc.Get("Csv.ExportError", "Dışa aktarma başarısız");
+                NotificationService.Error(ex.Message, Loc.Get("Csv.ExportError"));
+                StatusText = Loc.Get("Csv.ExportError");
             }
         }
 

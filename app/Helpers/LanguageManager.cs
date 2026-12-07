@@ -26,15 +26,14 @@ namespace NetworkProfileManager.Helpers
         /// <summary>Fired after a successful language swap.</summary>
         public static event Action? LanguageChanged;
 
-        /// <summary>All preferences, including legacy tr and unsupported OS cultures,
+        /// <summary>All preferences, including retired and unsupported OS cultures,
         /// resolve to English. No OS language lookup or settings write is needed.</summary>
         public static string ResolveEffective(string preference) => English;
 
         internal static string NormalizePreference(string preference) => preference switch
         {
             English or SystemDefault => preference,
-            "tr" => English, // Compatibility with the retired UI language; read-only at startup.
-            _ => SystemDefault
+            _ => SystemDefault // any other saved value, including a retired language, means the default (English)
         };
 
         /// <summary>Call once at startup, before any window opens.</summary>

@@ -28,14 +28,20 @@ namespace NetworkProfileManager.Services
             });
         }
 
-        public void Clear(string adapterId)
+        // AUD-15: report a failed delete so the UI never says "History cleared" when it is not.
+        public bool Clear(string adapterId)
         {
             try
             {
                 var file = FilePath(adapterId);
                 if (File.Exists(file)) File.Delete(file);
+                return true;
             }
-            catch { }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                DiagnosticLog.Exception("History.ClearFailed", error);
+                return false;
+            }
         }
 
         private string FilePath(string adapterId)

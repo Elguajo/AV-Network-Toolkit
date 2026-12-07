@@ -67,7 +67,7 @@ namespace NetworkProfileManager.Services
 
                 if (!wasUp && isUp)
                 {
-                    Show(Loc.Get("Tray.ConnectionUp", "Bağlantı Kuruldu"),
+                    Show(Loc.Get("Tray.ConnectionUp"),
                          string.IsNullOrEmpty(now.IP)
                              ? now.Name
                              : $"{now.Name}  —  {now.IP}",
@@ -75,12 +75,12 @@ namespace NetworkProfileManager.Services
                 }
                 else if (wasUp && !isUp)
                 {
-                    Show(Loc.Get("Tray.ConnectionDown", "Bağlantı Kesildi"),
+                    Show(Loc.Get("Tray.ConnectionDown"),
                          now.Name, ToolTipIcon.Warning);
                 }
                 else if (isUp && ipDiff && !string.IsNullOrEmpty(now.IP))
                 {
-                    Show(Loc.Get("Tray.IpChanged", "IP Adresi Değişti"),
+                    Show(Loc.Get("Tray.IpChanged"),
                          $"{now.Name}\n{prev.IP}  →  {now.IP}",
                          ToolTipIcon.Info);
                 }

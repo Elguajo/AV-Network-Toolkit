@@ -22,19 +22,19 @@ namespace NetworkProfileManager.Helpers
         public static void Initialize(ISnackbarService snackbar) => _snackbar = snackbar;
 
         public static void Success(string message, string? title = null)
-            => Show(title ?? Loc.Get("Notify.Success", "Başarılı"), message, ControlAppearance.Success,
+            => Show(title ?? Loc.Get("Notify.Success"), message, ControlAppearance.Success,
                    SymbolRegular.CheckmarkCircle20);
 
         public static void Info(string message, string? title = null)
-            => Show(title ?? Loc.Get("Notify.Info", "Bilgi"), message, ControlAppearance.Info,
+            => Show(title ?? Loc.Get("Notify.Info"), message, ControlAppearance.Info,
                    SymbolRegular.Info20);
 
         public static void Warning(string message, string? title = null)
-            => Show(title ?? Loc.Get("Notify.Warning", "Uyarı"), message, ControlAppearance.Caution,
+            => Show(title ?? Loc.Get("Notify.Warning"), message, ControlAppearance.Caution,
                    SymbolRegular.Warning20);
 
         public static void Error(string message, string? title = null)
-            => Show(title ?? Loc.Get("Notify.Error", "Hata"), message, ControlAppearance.Danger,
+            => Show(title ?? Loc.Get("Notify.Error"), message, ControlAppearance.Danger,
                    SymbolRegular.DismissCircle20);
 
         private static void Show(string title, string message,

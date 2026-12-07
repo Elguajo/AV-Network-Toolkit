@@ -19,7 +19,7 @@ public class LanguageManagerTests
 
     [Theory]
     [InlineData("en", "en")]
-    [InlineData("tr", "en")]
+    [InlineData("tr", "System")] // retired UI language: no special case left, still English
     [InlineData("System", "System")]
     [InlineData("ru", "System")]
     [InlineData("garbage", "System")]

@@ -32,7 +32,8 @@ public class NetworkServiceValidationTests
     public void EnsureValidAdapterName_RejectsDangerousCharacters(string name)
     {
         var ex = Assert.Throws<ArgumentException>(() => NetworkService.EnsureValidAdapterName(name));
-        Assert.Contains("geçersiz karakter", ex.Message, StringComparison.OrdinalIgnoreCase);
+        // The invalid-character message, not the empty or too-long one (AUD-15: the Turkish fallback text is gone).
+        Assert.StartsWith(NetworkProfileManager.Helpers.Loc.Get("Error.AdapterNameInvalidChar"), ex.Message);
     }
 
     [Fact]

@@ -394,9 +394,9 @@ namespace NetworkProfileManager.ViewModels
 
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
-                Title      = Helpers.Loc.Get("Profiles.ImportTitle", "Profilleri İçe Aktar"),
+                Title      = Helpers.Loc.Get("Profiles.ImportTitle"),
                 DefaultExt = ".json",
-                Filter     = Helpers.Loc.Get("Profiles.JsonFilter", "JSON dosyası|*.json")
+                Filter     = Helpers.Loc.Get("Profiles.JsonFilter")
             };
             if (dlg.ShowDialog() != true) return;
             await ImportProfilesFromFileAsync(dlg.FileName);
@@ -544,14 +544,17 @@ namespace NetworkProfileManager.ViewModels
             if (adapter == null) return;
 
             if (!await ConfirmAsync(
-                    Helpers.Loc.Get("Confirm.ClearHistoryTitle", "Geçmişi Temizle"),
-                    Helpers.Loc.Get("Confirm.ClearHistoryMessage",
-                        "Bu adaptörün tüm geçmiş kayıtları silinecek. Devam edilsin mi?")))
+                    Helpers.Loc.Get("Confirm.ClearHistoryTitle"),
+                    Helpers.Loc.Get("Confirm.ClearHistoryMessage")))
                 return;
 
-            _historyRepo.Clear(adapter.Info.Id);
+            if (!_historyRepo.Clear(adapter.Info.Id))
+            {
+                Helpers.StorageFeedback.Report(); // the saved history is unchanged, so the list stays
+                return;
+            }
             adapter.History.Clear();
-            var cleared = Helpers.Loc.Get("Status.HistoryCleared", "Geçmiş temizlendi.");
+            var cleared = Helpers.Loc.Get("Status.HistoryCleared");
             NotificationService.Info(cleared);
         }
 

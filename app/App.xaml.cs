@@ -213,9 +213,8 @@ namespace NetworkProfileManager
             _trayHintShown = true;
 
             _trayIcon.BalloonTipIcon  = ToolTipIcon.Info;
-            _trayIcon.BalloonTipTitle = Loc.Get("Tray.HintTitle", "Arka planda çalışıyor");
-            _trayIcon.BalloonTipText  = Loc.Get("Tray.HintText",
-                "Uygulama sistem tepsisinde çalışmaya devam ediyor. Çıkmak için tepsi simgesine sağ tıklayıp Çıkış'ı seçin.");
+            _trayIcon.BalloonTipTitle = Loc.Get("Tray.HintTitle");
+            _trayIcon.BalloonTipText  = Loc.Get("Tray.HintText");
             _trayIcon.ShowBalloonTip(4000);
         }
 
@@ -379,7 +378,7 @@ namespace NetworkProfileManager
 
         public static void ShowThemeSettings()
         {
-            // Zaten açık olan ThemeSettingsWindow varsa öne getir
+            // Bring an already open ThemeSettingsWindow to the front.
             foreach (Window w in Current.Windows)
             {
                 if (w is ThemeSettingsWindow existing)
@@ -391,12 +390,12 @@ namespace NetworkProfileManager
 
             var win = new ThemeSettingsWindow();
 
-            // MainWindow sadece görünürse owner ata — gizliyse owner'sız aç
+            // Use MainWindow as owner only while it is visible; otherwise open without an owner.
             var app = Current as App;
             if (app?._mainWindow != null && app._mainWindow.IsVisible)
                 win.Owner = app._mainWindow;
 
-            win.Show(); // ShowDialog değil — tray popup kapanınca dialog da kapanmasın
+            win.Show(); // Not ShowDialog: the window must stay open when the tray popup closes.
         }
 
         internal void ShowMainWindow()

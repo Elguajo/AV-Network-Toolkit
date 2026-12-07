@@ -62,8 +62,23 @@ public class HistoryRepositoryTests : IDisposable
         repo.Append(id, new HistoryEntry { ProfileName = "X" });
         Assert.Single(repo.Load(id));
 
-        repo.Clear(id);
+        Assert.True(repo.Clear(id));
 
         Assert.Empty(repo.Load(id));
+        Assert.True(repo.Clear(id)); // nothing to delete is still a clean history
+    }
+
+    [Fact]
+    public void Clear_ReportsAFailedDeleteAndKeepsTheHistory()
+    {
+        var repo = new HistoryRepository();
+        var id = NewId();
+        repo.Append(id, new HistoryEntry { ProfileName = "X" });
+        var file = System.IO.Path.Combine(NetworkProfileManager.Helpers.AppPaths.DataDirectory, $"history_{id}.json");
+
+        using (new System.IO.FileStream(file, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.Read))
+            Assert.False(repo.Clear(id));
+
+        Assert.Single(repo.Load(id));
     }
 }
