@@ -1,5 +1,12 @@
 # Current implementation status — PHASE_07_AWAITING_REVIEW
 
+## Projects sidebar proposal — UI-PROJECT-SIDEBAR-01, 2026-12-07
+
+- Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, base `b137a10`. Phase 07 AWAITING_REVIEW. No product code changed.
+- Owner, with a screenshot of the mostly empty Network Adapters pane, proposed moving the left pane to Projects and asked for advice. Recommendation: Projects replaces the project tab row, not added beside it; the adapter becomes a picker in the page header. [Mockup](docs/design/project-sidebar/mockup.html) with five states: default, adapter picker, project menu, new project, sidebar hidden. Rendered headless with Microsoft Edge at 1760×960; all five states inspected.
+- Open decisions for the owner: one adapter choice for the app (proposed) or per project; keep the 10-project limit; recent list length.
+- Tests: NOT RUN (documentation only). Next action: owner reviews the mockup; implementation needs a new ADR first.
+
 ## Audit milestone M1 — AUD-05 / AUD-03 / AUD-01 / AUD-02, ADR-086, 2026-12-07
 
 - Fork https://github.com/Elguajo/AV-Network-Toolkit, branch `main`, commits `1e4163b` (AUD-05 test) and `fa71b32` (AUD-01, AUD-02, ADR-086), committed with owner approval; not pushed, no version bump, not installed. Phase 07 AWAITING_REVIEW. Source: application audit `docs/audit/` (baseline `16f939c`, committed with this status), owner "Ок начнем с М1".
