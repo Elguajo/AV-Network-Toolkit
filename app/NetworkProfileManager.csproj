@@ -20,6 +20,10 @@
     <!-- The supported UI is English; skip unused dependency language resources. -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <ReleaseChannel Condition="'$(ReleaseChannel)' == ''">Preview</ReleaseChannel>
+    <!-- AUD-11: restore exactly the locked package graph; CI restores in locked mode. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- The installer publishes for win-x64; restoring that runtime always keeps one lock file for both. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
   </PropertyGroup>
   <!-- Publishing for a runtime, as the release zip does (self-contained win-x64), produces one
        .exe plus WPF's five native DLLs. They stay beside the exe on purpose: bundling them

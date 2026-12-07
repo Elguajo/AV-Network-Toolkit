@@ -109,7 +109,7 @@ public sealed class ProfileFollowupTests : IDisposable
             var local = LocalProfileApplyService.Intent(profile);
             var project = ProjectApplyPolicy.FromProfile(ProjectProfileConversion.TryFromIpProfile(profile)!);
             Assert.Equal(local with { DnsServers = default }, project with { DnsServers = default });
-            Assert.Equal(local.DnsServers, project.DnsServers);
+            Assert.Equal(local.DnsServers.ToArray(), project.DnsServers.ToArray()); // contents: xunit 2.9 compares ImmutableArray by reference
         }
         if (!valid)
             Assert.True(manual[nameof(manual.EditPrimaryDns)].Length > 0 || manual[nameof(manual.EditSecondaryDns)].Length > 0);

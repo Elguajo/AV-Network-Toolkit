@@ -18,8 +18,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: AVNetworkToolkit-package-candidates-${{ github.sha }}
           path: candidates
@@ -29,8 +29,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_SHA: ${{ github.sha }}
         run: |
+          # AUD-19: the version comes from the project file and must have its own release notes.
+          $version = ([xml](Get-Content app/NetworkProfileManager.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Unexpected project version '$version'" }
+          $notes = "docs/releases/v$version.md"
+          if (-not (Test-Path -LiteralPath $notes -PathType Leaf)) { throw "Release notes $notes are missing" }
+          $title = "AV Network Toolkit $version — Preview"
           $manifest = Get-Content candidates/package-manifest.json -Raw | ConvertFrom-Json
-          if ($manifest.SourceCommit -ne $env:RELEASE_SHA -or $manifest.Version -ne '1.1.7') { throw 'Unexpected release source/version' }
+          if ($manifest.SourceCommit -ne $env:RELEASE_SHA -or $manifest.Version -ne $version) { throw 'Unexpected release source/version' }
           $assets = @()
           $checksums = @()
           foreach ($file in $manifest.Files) {
@@ -49,10 +55,10 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             $tagSha = gh api "repos/$env:GITHUB_REPOSITORY/commits/$tag" --jq .sha
             if ($LASTEXITCODE -ne 0 -or $tagSha -ne $env:RELEASE_SHA) { throw 'Existing release/tag targets another source; no tag rewrite' }
-            gh release edit $tag --title 'AV Network Toolkit 1.1.7 — Preview' --notes-file docs/releases/v1.1.7.md --prerelease
+            gh release edit $tag --title $title --notes-file $notes --prerelease
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             gh release upload $tag @assets --clobber
           } else {
-            gh release create $tag @assets --target $env:RELEASE_SHA --title 'AV Network Toolkit 1.1.7 — Preview' --notes-file docs/releases/v1.1.7.md --prerelease
+            gh release create $tag @assets --target $env:RELEASE_SHA --title $title --notes-file $notes --prerelease
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

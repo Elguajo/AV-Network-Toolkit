@@ -360,7 +360,7 @@ public sealed class LocalProfileApplyTests : IDisposable
         var entry = new HistoryEntry { AdapterId = before.Identity.Id.ToString(), RecoveryOperationId = result.Request.OperationId };
         var recovered = await s.Service().RunAsync(before.Identity.Id.ToString(), new(), entry, _ => Task.FromResult(true), default);
         Assert.Equal(ProjectApplyState.Complete, recovered.Outcome!.State); Assert.True(recovered.Request.Recovery);
-        Assert.Equal(before.DnsServers, s.Current.DnsServers); Assert.Equal(before.Addresses, s.Current.Addresses);
+        Assert.Equal(before.DnsServers.ToArray(), s.Current.DnsServers.ToArray()); Assert.Equal(before.Addresses.ToArray(), s.Current.Addresses.ToArray());
     }
     [Fact]
     public async Task OldHistoryRequiresExplicitIncompleteRecoveryWarningAndLeavesDnsUntouched()

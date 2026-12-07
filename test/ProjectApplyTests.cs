@@ -262,7 +262,7 @@ public sealed class ProjectApplyTests
         Assert.Equal(0, b.Calls); Assert.True(recovery.Request.Recovery); Assert.Null(recovery.Destination);
         var result = await c.ExecuteAsync(recovery);
         Assert.Equal(ProjectApplyState.Complete, result.State); Assert.Equal("RecoveryVerified", result.Stage);
-        Assert.Equal(original.Addresses, result.Observed!.Addresses); Assert.Null(web.Destination);
+        Assert.Equal(original.Addresses.ToArray(), result.Observed!.Addresses.ToArray()); Assert.Null(web.Destination);
     }
     [Fact]
     public async Task DhcpRequiresPreferredDhcpAddressAndAutomaticPolicyNotReachabilityOrOldLease()

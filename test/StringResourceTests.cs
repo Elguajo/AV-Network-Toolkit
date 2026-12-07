@@ -50,7 +50,7 @@ public class StringResourceTests
                                   .Select(m => m.Groups[1].Value))
             .Distinct();
 
-        Assert.Empty(used.Where(k => !keys.Contains(k)));
+        Assert.Equal(Array.Empty<string>(), used.Where(k => !keys.Contains(k)).ToArray()); // lists any missing keys
     }
 
     [Fact]
@@ -64,6 +64,6 @@ public class StringResourceTests
                                   .Select(m => m.Groups[1].Value))
             .Distinct();
 
-        Assert.Empty(used.Where(k => !keys.Contains(k)));
+        Assert.Equal(Array.Empty<string>(), used.Where(k => !keys.Contains(k)).ToArray()); // lists any missing keys
     }
 }

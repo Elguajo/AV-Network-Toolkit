@@ -16,22 +16,22 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           dotnet-version: 10.0.x
 
-      - name: Restore
-        run: dotnet restore
+      - name: Restore (locked)
+        run: dotnet restore --locked-mode
 
       - name: Build (Release)
         run: dotnet build --configuration Release --no-restore
 
       - name: Test
         run: dotnet test test/NetworkProfileManager.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=ci-unit.trx" --results-directory TestResults/CI
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
       - name: Validate durable planning and schema
@@ -44,7 +44,7 @@ jobs:
           python -B scripts/test_validate_plan.py
       - name: Retain unit evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: unit-results-${{ github.sha }}
           path: TestResults/CI/*.trx
@@ -55,8 +55,8 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           dotnet-version: 10.0.x
       - name: Build self-contained installer and portable ZIP
@@ -72,7 +72,7 @@ jobs:
         run: ./scripts/test_packages_on_runner.ps1 -PackageDirectory out/packages
       - name: Retain package candidates and verification evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: AVNetworkToolkit-package-candidates-${{ github.sha }}
           path: |
