@@ -38,6 +38,7 @@ internal static partial class Program
         { Source = new Uri("pack://application:,,,/NetworkProfileManager;component/Strings/En.xaml") });
         app.Resources.Add("BoolToVis", new NetworkProfileManager.Converters.BoolToVisibilityConverter());
         app.Resources.Add("AdapterTypeToSymbol", new NetworkProfileManager.Converters.AdapterTypeToSymbolConverter());
+        app.Resources.Add("ProjectSidebarSummary", new NetworkProfileManager.Converters.ProjectSidebarSummaryConverter());
         ApplyRenderTheme("Dark");
         try
         {
@@ -178,7 +179,7 @@ internal static partial class Program
                     RenderProjectTabs(output, theme, 760, 520);
                 }
                 if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
-                Console.WriteLine("PASS: project tabs Light/Dark normal/minimum: new tab, per-tab state, unsaved dot, trimmed names, Ctrl+Tab, apply source/close guard, tab menu, 10-tab limit/overflow, reorder, close others, last tab, window title, narrow-tab ×, file drop, F2 rename, reopen after Don't save as a copy, notice bar; 0 binding errors.");
+                Console.WriteLine("PASS: Projects sidebar (ADR-087) Light/Dark normal/minimum: open projects listed vertically with summary, header name/count, new project, per-project state, unsaved dot, trimmed names, Ctrl+Tab, apply source/close guard, item menu, 10-project limit with list scrolling, x on hover only, reorder, close others, last project, window title, file drop, F2 rename, reopen after Don't save as a copy, notice bar, Recent group (closed files only, missing file marked, click opens, no network change); 0 binding errors.");
                 return 0;
             }
             if (args.Contains("--workspace"))
@@ -217,7 +218,7 @@ internal static partial class Program
             {
                 RenderAdapterVisibility(output);
                 if (errors.ToString().Length != 0) throw new Exception("WPF binding errors: " + errors);
-                Console.WriteLine("PASS: adapter filtering, Show all menu/automation, selection/draft preservation, 20 captures, fake network, 0 binding errors.");
+                Console.WriteLine("PASS: adapter picker (ADR-087): page-header picker named and in bounds, flyout list with focus, Show all check box keeps the flyout open, Enter chooses and closes, Escape keeps the choice, hidden selected filter clears the target with the picker still visible; selection/draft preservation; Light/Dark normal/minimum; fake network, 0 binding errors.");
                 return 0;
             }
             if (args.Contains("--themes"))
@@ -623,6 +624,9 @@ internal static partial class Program
         public bool ConfirmDeleteDevice() => true;
         public bool ConfirmOpenDevice(string destination, bool isHttp, bool hostMismatch, bool unlinked) { OpenPrompts++; return Open; }
         public bool ConfirmOverwrite(string path) => true;
+        public List<string> Recent = new();
+        public IReadOnlyList<string> ReadRecentProjects() => Recent.ToList();
+        public void ClearRecentProjects() => Recent.Clear();
     }
     private sealed class FakeBrowser : IBrowserLauncher
     {

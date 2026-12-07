@@ -5,6 +5,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using NetworkProfileManager;
 using NetworkProfileManager.Helpers;
 using NetworkProfileManager.Models;
@@ -39,52 +40,76 @@ internal static partial class Program
                 var project = new ProjectViewModel(new FakeDialogs(), new FakeBrowser());
                 var window = new MainWindow(main, project) { Width = minimum ? 760 : 1200, Height = minimum ? 520 : 900 };
                 window.Show(); Pump();
-                var panel = Descendants(window).OfType<AdapterListPanel>().Single();
+                // ADR-087: the adapter list lives in the page-header picker; Show all is a check box inside it.
+                var picker = (ToggleButton)window.FindName("AdapterPicker");
+                var popup = (Popup)window.FindName("AdapterPickerPopup");
+                var panel = (AdapterListPanel)window.FindName("AdapterPickerList");
+                var heading = (TextBlock)window.FindName("AdapterHeading");
+                var testConnection = (FrameworkElement)window.FindName("TestConnection");
+                if (!picker.IsVisible || popup.IsOpen || heading.Text != "Ethernet" || AutomationProperties.GetName(picker) != "Ethernet"
+                    || string.IsNullOrWhiteSpace(AutomationProperties.GetHelpText(picker)))
+                    throw new Exception("Adapter picker is hidden, open, or unnamed at start.");
+                AssertWorkspaceBounds(window, picker);
+                CaptureToolbar((FrameworkElement)window.FindName("AdapterHeader"), window, Path.Combine(output, $"adapter-header-{theme}-{minimum}.png"));
+                void OpenPicker()
+                {
+                    picker.IsChecked = true; Pump(); Pump();
+                    if (!popup.IsOpen) throw new Exception("Adapter picker did not open.");
+                }
+                OpenPicker();
                 var list = Descendants(panel).OfType<ListBox>().Single();
-                var options = (Wpf.Ui.Controls.Button)panel.FindName("AdapterListOptions");
-                var menu = options.ContextMenu!;
-                var toggle = (MenuItem)menu.Items[0];
-                options.Focus(); Pump();
-                if (!options.IsKeyboardFocusWithin || AutomationProperties.GetName(options) != Loc.Get("Adapters.ListOptions"))
-                    throw new Exception("Adapter list options is unnamed or cannot receive keyboard focus.");
-                AssertWorkspaceBounds(window, options);
-                CaptureToolbar((FrameworkElement)options.Parent, window, Path.Combine(output, $"adapter-header-{theme}-{minimum}.png"));
-                options.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
-                if (!menu.IsOpen || !ReferenceEquals(menu.DataContext, main)) throw new Exception("Adapter list options lost its view model or did not open.");
-                if (list.Items.Count != 5 || toggle.IsChecked != false || main.SelectedAdapter?.Info.Id != "ethernet")
+                var showAll = (CheckBox)panel.FindName("ShowAllAdapters");
+                if (list.Items.Count != 5 || showAll.IsChecked != false || main.SelectedAdapter?.Info.Id != "ethernet")
                     throw new Exception("Default list hid a working adapter or showed plumbing.");
-                if (AutomationProperties.GetName(toggle) != Loc.Get("Adapters.ShowAll")) throw new Exception("Missing toggle accessible name.");
-                toggle.Focus(); Pump();
-                if (!toggle.IsKeyboardFocusWithin) throw new Exception("Adapter toggle cannot receive keyboard focus.");
-                menu.IsOpen = false; Pump();
+                if (AutomationProperties.GetName(showAll) != Loc.Get("Adapters.ShowAll")) throw new Exception("Missing Show all accessible name.");
+                if (!list.IsKeyboardFocusWithin) throw new Exception("Opening the picker did not move focus to the adapter list.");
+                showAll.Focus(); Pump();
+                if (!showAll.IsKeyboardFocusWithin) throw new Exception("Show all cannot receive keyboard focus.");
                 var selected = main.SelectedAdapter;
                 selected.EditIp = "192.0.2.42";
-                Capture(window, Path.Combine(output, $"adapters-default-{theme}-{minimum}.png"));
-                options.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
-                ((IInvokeProvider)new MenuItemAutomationPeer(toggle).GetPattern(PatternInterface.Invoke)).Invoke(); Pump();
-                if (list.Items.Count != 7 || !main.ShowAllAdapters || !ReferenceEquals(main.SelectedAdapter, selected)
-                    || selected.EditIp != "192.0.2.42" || reads != 1) throw new Exception("Show all reloaded/dropped drafts or changed target.");
-                Capture(window, Path.Combine(output, $"adapters-all-{theme}-{minimum}.png"));
+                CapturePopup(panel, Path.Combine(output, $"adapter-picker-{theme}-{minimum}.png"));
+                ((IToggleProvider)new CheckBoxAutomationPeer(showAll).GetPattern(PatternInterface.Toggle)).Toggle(); Pump();
+                if (list.Items.Count != 7 || !main.ShowAllAdapters || !ReferenceEquals(main.SelectedAdapter, selected) || !popup.IsOpen
+                    || selected.EditIp != "192.0.2.42" || reads != 1) throw new Exception("Show all closed the picker, reloaded, dropped drafts or changed target.");
+                CapturePopup(panel, Path.Combine(output, $"adapter-picker-all-{theme}-{minimum}.png"));
+
+                // Enter on an adapter chooses it and closes the picker; choosing changes no settings.
+                list.SelectedItem = main.Adapters.Single(a => a.Info.Id == "wifi"); Pump();
+                list.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(list)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent }); Pump();
+                if (popup.IsOpen || picker.IsChecked == true || main.SelectedAdapter?.Info.Id != "wifi" || heading.Text != "Wi-Fi")
+                    throw new Exception("Enter did not choose the adapter and close the picker.");
+                // Escape closes without changing the choice.
+                OpenPicker();
+                list.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(list)!, 0, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent }); Pump();
+                if (popup.IsOpen || main.SelectedAdapter?.Info.Id != "wifi") throw new Exception("Escape did not close the picker, or changed the adapter.");
+
+                // Hiding the selected filter clears the target; the picker stays visible and says so.
+                OpenPicker();
                 list.SelectedItem = main.Adapters.Single(a => a.Info.Id == "filter"); Pump();
-                options.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
-                if (!toggle.IsChecked) throw new Exception("Reopened menu lost the Show all checkmark.");
-                // Let the existing popup opening animation reach its final layout before capturing.
-                var menuAnimation = System.Diagnostics.Stopwatch.StartNew();
-                while (menuAnimation.ElapsedMilliseconds < 300) { Pump(); System.Threading.Thread.Sleep(10); }
-                Pump();
-                var popupRoot = (FrameworkElement)PresentationSource.FromVisual(menu).RootVisual;
-                var menuBitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(popupRoot.ActualWidth), (int)Math.Ceiling(popupRoot.ActualHeight), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
-                menuBitmap.Render(popupRoot);
-                var menuPng = new System.Windows.Media.Imaging.PngBitmapEncoder();
-                menuPng.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(menuBitmap));
-                using (var stream = File.Create(Path.Combine(output, $"adapter-options-menu-{theme}-{minimum}.png"))) menuPng.Save(stream);
-                ((IInvokeProvider)new MenuItemAutomationPeer(toggle).GetPattern(PatternInterface.Invoke)).Invoke(); Pump();
+                ((IToggleProvider)new CheckBoxAutomationPeer(showAll).GetPattern(PatternInterface.Toggle)).Toggle(); Pump();
                 if (main.SelectedAdapter != null || list.SelectedItem != null || list.Items.Count != 5 || reads != 1)
                     throw new Exception("Hiding a selected filter silently switched targets.");
+                picker.IsChecked = false; Pump();
+                if (!picker.IsVisible || heading.Text != Loc.Get("Adapters.PickerNone") || testConnection.IsVisible)
+                    throw new Exception("Without an adapter the picker is hidden, unlabeled, or Test connection stays.");
                 Capture(window, Path.Combine(output, $"adapters-cleared-{theme}-{minimum}.png"));
                 window.Close(); main.Diagnostics.Dispose(); Pump();
             }
         }
         finally { AppPaths.OverrideDataDirectory(null); }
+    }
+
+    private static void CapturePopup(FrameworkElement content, string path)
+    {
+        // Let a popup's opening layout settle before capturing its own visual root.
+        var settle = System.Diagnostics.Stopwatch.StartNew();
+        while (settle.ElapsedMilliseconds < 200) { Pump(); System.Threading.Thread.Sleep(10); }
+        var root = (FrameworkElement)PresentationSource.FromVisual(content).RootVisual;
+        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth), (int)Math.Ceiling(root.ActualHeight), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        bitmap.Render(root);
+        var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+        using var stream = File.Create(path);
+        png.Save(stream);
     }
 }

@@ -19,6 +19,7 @@
 
       <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
       <conv:AdapterTypeToSymbolConverter x:Key="AdapterTypeToSymbol"/>
+      <conv:ProjectSidebarSummaryConverter x:Key="ProjectSidebarSummary"/>
     </ResourceDictionary>
   </Application.Resources>
 </Application>

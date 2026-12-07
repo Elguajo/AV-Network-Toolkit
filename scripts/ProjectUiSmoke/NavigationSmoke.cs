@@ -46,14 +46,16 @@ internal static partial class Program
                 var window = new MainWindow(main, project) { Width = 1200, Height = 850 };
                 window.Show(); Pump();
                 var layout = (Grid)window.FindName("NavigationLayout");
-                var sidebar = (AdapterListPanel)window.FindName("AdapterSidebar");
-                var splitter = (GridSplitter)window.FindName("AdapterSplitter");
-                var hide = (ButtonBase)sidebar.FindName("HideSidebarButton");
-                var location = (RadioButton)window.FindName("RailAdapters");
+                // ADR-087: the sidebar lists projects; its hide button, splitter and rail button keep their behavior.
+                var sidebar = (FrameworkElement)window.FindName("ProjectSidebar");
+                var splitter = (GridSplitter)window.FindName("ProjectSplitter");
+                var hide = (ButtonBase)window.FindName("HideSidebarButton");
+                var location = (RadioButton)window.FindName("RailProjects");
                 var rail = (FrameworkElement)window.FindName("NavigationRail");
                 var settings = (FrameworkElement)window.FindName("RailSettings");
-                var list = Descendants(sidebar).OfType<ListBox>().Single();
-                var listScroll = Descendants(list).OfType<ScrollViewer>().First();
+                var list = (ScrollViewer)window.FindName("ProjectSidebarScroll");
+                var listScroll = list;
+                var strip = (TabControl)window.FindName("ProjectTabStrip");
                 var tabs = (TabControl)window.FindName("WorkspaceTabs");
                 // Hide lives in the sidebar header; the rail's Adapters button brings the sidebar back.
                 void Hide() => ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(hide)!.GetPattern(PatternInterface.Invoke)).Invoke();
@@ -114,7 +116,8 @@ internal static partial class Program
                 listScroll.ScrollToVerticalOffset(8); Pump();
                 var offset = listScroll.VerticalOffset;
                 var before = sidebar.ActualWidth;
-                list.Focus(); Pump();
+                ((TabItem)strip.ItemContainerGenerator.ContainerFromItem(window.Project)).Focus(); Pump();
+                if (!sidebar.IsKeyboardFocusWithin) throw new Exception("Active project row did not take keyboard focus.");
                 Hide(); Pump();
                 if (window.IsSidebarExpanded || sidebar.IsVisible || splitter.IsVisible || layout.ColumnDefinitions[1].ActualWidth > 0
                     || layout.ColumnDefinitions[2].ActualWidth > 0 || !rail.IsVisible || !location.IsKeyboardFocused
@@ -123,7 +126,7 @@ internal static partial class Program
                     throw new Exception("Collapse did not release both columns or recover keyboard focus/state.");
                 Capture(window, Path.Combine(output, $"navigation-hidden-{theme}.png"));
                 Show(); Pump();
-                if (location.ToolTip as string != Loc.Get("Adapters.Header")) throw new Exception("Rail hint did not return after showing the sidebar.");
+                if (location.ToolTip as string != Loc.Get("Projects.Header")) throw new Exception("Rail hint did not return after showing the sidebar.");
                 if (Math.Abs(sidebar.ActualWidth - before) > 1 || Math.Abs(listScroll.VerticalOffset - offset) > 0.1
                     || !ReferenceEquals(main.SelectedAdapter, selected) || selected.EditIp != "192.0.2.42" || reads != 1
                     || tabs.SelectedIndex != 1 || project.DeviceEditor.Name != "Unstored device draft")
@@ -265,7 +268,7 @@ internal static partial class Program
     [DllImport("user32.dll", EntryPoint = "SendMessageW")]
     private static extern IntPtr NavigationSendMessage(IntPtr window, uint message, IntPtr parameter, IntPtr data);
 
-    private static void CheckNavigationHover(MainWindow window, GridSplitter splitter, ToggleButton toggle, ListBox list, string output, string theme)
+    private static void CheckNavigationHover(MainWindow window, GridSplitter splitter, ToggleButton toggle, ScrollViewer list, string output, string theme)
     {
         if (!NavigationGetCursorPos(out var original)) throw new Exception("Cannot save cursor position for hover verification.");
         try
@@ -285,7 +288,7 @@ internal static partial class Program
             if (marker.Opacity != 0 || scrollbar.Opacity != 0) throw new Exception("Idle divider or scrollbar remains visible.");
             Capture(window, Path.Combine(output, $"navigation-idle-{theme}.png"));
             MoveTo(list, new Point(60, 40)); Until(() => list.IsMouseOver);
-            if (scrollbar.Opacity != 1) throw new Exception("Adapter scrollbar did not reveal on pointer hover.");
+            if (scrollbar.Opacity != 1) throw new Exception("Project list scrollbar did not reveal on pointer hover.");
             MoveTo(splitter, new Point(3, 120)); Until(() => splitter.IsMouseOver);
             if (marker.Opacity != 1 || splitter.Cursor != Cursors.SizeWE) throw new Exception("Resize target did not reveal/highlight with a resize cursor.");
             Capture(window, Path.Combine(output, $"navigation-hover-{theme}.png"));

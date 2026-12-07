@@ -70,24 +70,20 @@ internal static partial class Program
             if (!shortcuts.SequenceEqual(new[] { "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4" }))
                 throw new Exception("Project rows lost their Ctrl+N labels: " + string.Join(",", shortcuts));
             var projectBar = (FrameworkElement)window.FindName("ProjectBar");
-            if (projectBar.ActualHeight > 52) throw new Exception("Compact project bar expanded beyond one row.");
+            if (projectBar.ActualHeight > 52) throw new Exception("Project header expanded beyond one row.");
+            // ADR-087: New project and Open… are in the Projects sidebar; the project header has Save and "…".
             var newProject = (Wpf.Ui.Controls.Button)window.FindName("NewProject");
-            // Browser-like bar (owner request): tabs, "+" and "…"; Open/Save moved into "…" and Ctrl+O / Ctrl+S.
             var barMore = (Wpf.Ui.Controls.Button)window.FindName("ProjectMore");
+            var saveButton = (Wpf.Ui.Controls.Button)window.FindName("SaveProjectButton");
+            var openFile = (Wpf.Ui.Controls.Button)window.FindName("OpenProjectFile");
+            var sidebarPanel = (FrameworkElement)window.FindName("ProjectSidebar");
             if (!ReferenceEquals(newProject.Command, project.NewCommand) || !newProject.IsVisible || !newProject.IsEnabled
-                || AutomationProperties.GetName(newProject) != Loc.Get("Project.New"))
-                throw new Exception("Visible New project action lost its existing command or accessible name.");
-            if (Descendants(projectBar).OfType<Wpf.Ui.Controls.Button>().Any(b => b.IsVisible && (b.Command == project.OpenCommand || b.Command == project.SaveCommand)))
-                throw new Exception("Open/Save buttons are still shown in the browser-like project bar.");
-            foreach (var action in new FrameworkElement[] { newProject, barMore }) AssertWorkspaceBounds(window, action);
-            if (((FrameworkElement)window.FindName("ProjectTabStrip")).ActualWidth < 80)
-                throw new Exception("Project actions squeezed the project tabs out of the compact bar.");
-            var stripEnd = ((FrameworkElement)window.FindName("ProjectTabStrip")).TranslatePoint(new Point(((FrameworkElement)window.FindName("ProjectTabStrip")).ActualWidth, 0), projectBar).X;
-            var newPosition = newProject.TranslatePoint(new Point(), projectBar);
-            var morePosition = barMore.TranslatePoint(new Point(), projectBar);
-            if (newPosition.X - stripEnd > 8 || newPosition.X + newProject.ActualWidth > morePosition.X + 1
-                || Math.Abs(newPosition.Y + newProject.ActualHeight / 2 - morePosition.Y - barMore.ActualHeight / 2) > 1)
-                throw new Exception("\"+\" is not next to the last tab, or New/… lost their single-row order.");
+                || AutomationProperties.GetName(newProject) != Loc.Get("Project.New") || !sidebarPanel.IsAncestorOf(newProject))
+                throw new Exception("Visible New project action lost its existing command, accessible name or sidebar place.");
+            if (!ReferenceEquals(saveButton.Command, project.SaveCommand) || !projectBar.IsAncestorOf(saveButton) || !projectBar.IsAncestorOf(barMore)
+                || !ReferenceEquals(openFile.Command, project.OpenCommand) || !sidebarPanel.IsAncestorOf(openFile))
+                throw new Exception("Save/… are not in the project header, or Open… is not in the sidebar.");
+            foreach (var action in new FrameworkElement[] { newProject, barMore, saveButton, openFile }) AssertWorkspaceBounds(window, action);
             var openItem = (MenuItem)window.FindName("OpenProject");
             var saveItem = (MenuItem)window.FindName("SaveProject");
             if (openItem.InputGestureText != "Ctrl+O" || saveItem.InputGestureText != "Ctrl+S"
@@ -96,8 +92,8 @@ internal static partial class Program
                 throw new Exception("Open/Save lost their menu entries or shortcuts.");
             newProject.Focus(); Pump();
             if (!newProject.IsKeyboardFocusWithin) throw new Exception("New project cannot receive keyboard focus.");
-            newProject.MoveFocus(new(System.Windows.Input.FocusNavigationDirection.Next)); Pump();
-            if (!barMore.IsKeyboardFocusWithin) throw new Exception("New project → More keyboard order was lost.");
+            barMore.Focus(); Pump();
+            if (!barMore.IsKeyboardFocusWithin) throw new Exception("Project menu cannot receive keyboard focus.");
             CaptureToolbar(projectBar, window, Path.Combine(output, $"project-bar-{theme}-{width}.png"));
             Capture(window, Path.Combine(output, $"workspace-adapter-{theme}-{width}.png"));
             var selectedLocal = Descendants(projectSource).OfType<Wpf.Ui.Controls.Button>().Single(b => b.Content?.ToString() == Loc.Get("Profiles.Selected"));

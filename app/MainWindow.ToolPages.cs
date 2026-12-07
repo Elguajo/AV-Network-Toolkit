@@ -24,7 +24,7 @@ public partial class MainWindow
     private void InitializeToolPages()
     {
         // UI Automation can select a radio item without raising Click.
-        foreach (var location in new[] { RailAdapters, RailLinkLocal, RailScanner, RailMdns, RailTests })
+        foreach (var location in new[] { RailProjects, RailLinkLocal, RailScanner, RailMdns, RailTests })
             location.Checked += RailLocationChecked;
         Closed += (_, _) => ShutdownToolPages();
         IsVisibleChanged += (_, _) =>
@@ -47,12 +47,12 @@ public partial class MainWindow
     }
 
     // The selected Adapters button also reveals a sidebar collapsed on the workspace.
-    private void AdaptersPageClick(object sender, RoutedEventArgs e) => IsSidebarExpanded = true;
+    private void ProjectsPageClick(object sender, RoutedEventArgs e) => IsSidebarExpanded = true;
 
     private void ShowToolPage(ToolPageKind kind)
     {
         _toolPage = kind;
-        RailAdapters.IsChecked = kind == ToolPageKind.None;
+        RailProjects.IsChecked = kind == ToolPageKind.None;
         RailLinkLocal.IsChecked = kind == ToolPageKind.LinkLocal;
         RailScanner.IsChecked = kind == ToolPageKind.Scanner;
         RailMdns.IsChecked = kind == ToolPageKind.Mdns;

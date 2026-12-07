@@ -63,7 +63,7 @@ internal static partial class Program
                     if (Directory.GetFiles(root, "*.bak").Length != 1 || !File.ReadAllText(settings).Contains("FutureKey"))
                         throw new Exception("Scanner did not save one coalesced preference snapshot while preserving unknown fields.");
 
-                    ((RadioButton)main.FindName("RailAdapters")).IsChecked = true; Pump();
+                    ((RadioButton)main.FindName("RailProjects")).IsChecked = true; Pump();
                     vm.SelectedAdapter = null;
                     ((TabControl)main.FindName("WorkspaceTabs")).SelectedIndex = 1;
                     Pump();
@@ -84,7 +84,7 @@ internal static partial class Program
                     if (((AdapterDiagnosticsViewModel)independent.DataContext).Source != null || fake.Sends != 0 || fake.Connects != 0)
                         throw new Exception("Opening independent tests selected a source or sent traffic.");
                     independent.Close(); Pump();
-                    ((RadioButton)main.FindName("RailAdapters")).IsChecked = true; Pump();
+                    ((RadioButton)main.FindName("RailProjects")).IsChecked = true; Pump();
 
                     var test = Descendants(main).OfType<Button>().Single(b => b.Content?.ToString() == Loc.Get("Uxs.TestDevice") && b.IsVisible);
                     DeviceClick(test); Pump();

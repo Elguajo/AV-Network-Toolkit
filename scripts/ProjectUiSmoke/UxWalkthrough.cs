@@ -86,8 +86,13 @@ internal static partial class Program
                 InvokeUxButton(refresh);
                 if (adapterReads != readsBeforeRefresh + 1 || main.SelectedAdapter != null)
                     throw new Exception("Empty-state refresh did not refresh once and preserve the empty selection.");
-                var adapters = Descendants(window).OfType<ListBox>().Single(list => ReferenceEquals(list.ItemsSource, main.VisibleAdapters));
+                // ADR-087: the adapter list lives in the page-header picker flyout.
+                var picker = (System.Windows.Controls.Primitives.ToggleButton)window.FindName("AdapterPicker");
+                picker.IsChecked = true; Pump(); Pump();
+                var pickerPanel = (FrameworkElement)window.FindName("AdapterPickerList");
+                var adapters = Descendants(pickerPanel).OfType<ListBox>().Single(list => ReferenceEquals(list.ItemsSource, main.VisibleAdapters));
                 adapters.SelectedItem = main.Adapters.Single(); Pump();
+                picker.IsChecked = false; Pump();
                 var adapter = main.SelectedAdapter ?? throw new Exception("Explicit adapter selection did not reach the workspace.");
                 adapter.Info.IsConnected = false; adapter.UpdateInfo(adapter.Info); Pump();
                 if (((TextBlock)window.FindName("CurrentIpText")).Text != "192.0.2.10") throw new Exception("Disconnected link hid the configured IP.");

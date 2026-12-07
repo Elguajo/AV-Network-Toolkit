@@ -47,8 +47,13 @@ internal static partial class Program
                 var page = (ScrollViewer)window.FindName("RightPanel");
                 Glides("workspace page", page, page.Content as UIElement ?? page);
 
-                var adapterList = (ListBox)Descendants(window).OfType<ListBox>().Single(l => l.Name == "AdapterList");
+                // ADR-087: the adapter list is in the page-header picker flyout.
+                var picker = (System.Windows.Controls.Primitives.ToggleButton)window.FindName("AdapterPicker");
+                picker.IsChecked = true; Pump(); Pump();
+                var pickerPanel = (FrameworkElement)window.FindName("AdapterPickerList");
+                var adapterList = (ListBox)Descendants(pickerPanel).OfType<ListBox>().Single(l => l.Name == "AdapterList");
                 Glides("adapter list", Viewer(adapterList), Item(adapterList));
+                picker.IsChecked = false; Pump();
 
                 var sections = (TabControl)window.FindName("WorkspaceTabs");
                 sections.SelectedIndex = 1; Pump();

@@ -179,7 +179,7 @@ internal static partial class Program
             portInput.BringIntoView(); SettleDiagnostics();
             Capture(mainWindow, Path.Combine(output, $"network-tests-page-tcp-{suffix}.png"));
             // Back to the profiles and Test connection again: same page, same draft, adapter read again, nothing sent.
-            ((RadioButton)mainWindow.FindName("RailAdapters")).IsChecked = true; Pump();
+            ((RadioButton)mainWindow.FindName("RailProjects")).IsChecked = true; Pump();
             int reads = inlineFake.Reads;
             testConnection.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
             Until(() => tests.CanSelect && tests.SelectedAdapter != null);
@@ -191,7 +191,7 @@ internal static partial class Program
             // A running test is not retargeted by Test connection.
             inlineDelay.Entered = false; inlineDelay.Pause = true;
             var running = tests.RunSelectedTestAsync(); Until(() => inlineDelay.Entered);
-            ((RadioButton)mainWindow.FindName("RailAdapters")).IsChecked = true; Pump();
+            ((RadioButton)mainWindow.FindName("RailProjects")).IsChecked = true; Pump();
             testConnection.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump();
             if (!tests.CanStop || !page.IsVisible || tests.SelectedAdapter?.Id != inlineFake.Adapters[0].Id)
                 throw new Exception("Test connection interrupted or retargeted a running test.");

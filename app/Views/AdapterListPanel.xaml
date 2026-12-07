@@ -3,41 +3,28 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
-  <DockPanel Margin="8,4,8,8">
-    <DockPanel DockPanel.Dock="Top" Margin="12,8,0,8">
-      <ui:Button x:Name="AdapterListOptions" DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Padding="6"
-                 Icon="{ui:SymbolIcon MoreHorizontal20}" Click="Options_Click"
-                 ToolTip="{DynamicResource Adapters.ListOptions}"
-                 AutomationProperties.Name="{DynamicResource Adapters.ListOptions}">
-        <ui:Button.ContextMenu>
-          <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-            <MenuItem Header="{DynamicResource Adapters.ShowAll}" IsCheckable="True"
-                      IsChecked="{Binding ShowAllAdapters, Mode=TwoWay}"
-                      AutomationProperties.Name="{DynamicResource Adapters.ShowAll}"
-                      ToolTip="{DynamicResource Adapters.ShowAllHelp}"/>
-          </ContextMenu>
-        </ui:Button.ContextMenu>
-      </ui:Button>
+  <DockPanel Margin="6,4,6,6">
+    <DockPanel DockPanel.Dock="Top" Margin="12,4,0,6">
       <ui:Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Padding="6"
                  Icon="{ui:SymbolIcon ArrowSync20}"
                  Command="{Binding RefreshCommand}"
                  ToolTip="{DynamicResource Common.Refresh}"
                  AutomationProperties.Name="{DynamicResource Common.Refresh}"/>
-      <!-- Hides the whole sidebar; the rail's Adapters button and Ctrl+B bring it back. -->
-      <ui:Button x:Name="HideSidebarButton" DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Padding="6"
-                 Icon="{ui:SymbolIcon PanelLeft20}" Click="HideSidebar_Click"
-                 ToolTip="{DynamicResource Navigation.HideSidebar}"
-                 AutomationProperties.Name="{DynamicResource Navigation.HideSidebar}"
-                 AutomationProperties.AcceleratorKey="Ctrl+B"/>
       <TextBlock Text="{DynamicResource Adapters.Header}" Style="{StaticResource SectionHeaderText}"
                  TextTrimming="CharacterEllipsis" ToolTip="{DynamicResource Adapters.Header}"/>
     </DockPanel>
+
+    <!-- In a flyout a context menu would close the picker, so the filter is a plain check box. -->
+    <CheckBox x:Name="ShowAllAdapters" DockPanel.Dock="Bottom" Margin="12,6,0,2" Content="{DynamicResource Adapters.ShowAll}"
+              IsChecked="{Binding ShowAllAdapters, Mode=TwoWay}" ToolTip="{DynamicResource Adapters.ShowAllHelp}"
+              AutomationProperties.Name="{DynamicResource Adapters.ShowAll}" AutomationProperties.HelpText="{DynamicResource Adapters.ShowAllHelp}"/>
 
     <!-- Navigation-style list: selection is a fill plus the accent pill, nothing else -->
     <ListBox x:Name="AdapterList" ItemContainerStyle="{StaticResource NavigationListItem}" ItemsSource="{Binding VisibleAdapters}"
              AutomationProperties.Name="{DynamicResource Adapters.Header}"
              SelectedItem="{Binding SelectedAdapter}"
              PreviewMouseLeftButtonDown="AdapterList_PreviewMouseLeftButtonDown"
+             MouseLeftButtonUp="AdapterList_MouseLeftButtonUp"
              Background="Transparent" BorderThickness="0" Padding="0"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
              ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.ScrollUnit="Pixel">

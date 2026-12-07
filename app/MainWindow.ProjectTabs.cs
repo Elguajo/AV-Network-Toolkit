@@ -15,7 +15,7 @@ using NetworkProfileManager.ViewModels;
 
 namespace NetworkProfileManager
 {
-    /// <summary>Browser-style project tabs in the project bar (UI-PROJECT-TABS-01 / ADR-079).</summary>
+    /// <summary>Open projects (UI-PROJECT-TABS-01 / ADR-079), listed in the Projects sidebar since ADR-087.</summary>
     public partial class MainWindow
     {
         // Session save: 2 s after the last change, and at most 10 s after the first unsaved one while edits continue.
@@ -29,7 +29,7 @@ namespace NetworkProfileManager
         private void InitializeProjectTabs()
         {
             foreach (var tab in ProjectTabs.Tabs) AttachTab(tab);
-            ProjectTabs.Tabs.CollectionChanged += (_, _) => { FitProjectTabStrip(); UpdateProjectPageCorner(); };
+            ProjectTabs.Tabs.CollectionChanged += (_, _) => { UpdateOpenCount(); RefreshRecentProjects(); };
             ProjectTabs.TabAdded += AttachTab;
             ProjectTabs.TabRemoved += DetachTab;
             ProjectTabs.PropertyChanged += (_, e) =>
@@ -37,13 +37,14 @@ namespace NetworkProfileManager
                 if (e.PropertyName != nameof(ProjectTabsViewModel.Active)) return;
                 Project = ProjectTabs.Active;
                 UpdateWindowTitle();
-                UpdateProjectPageCorner();
+                RefreshRecentProjects();
                 Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(BringActiveTabIntoView));
             };
             ProjectTabs.RestoreSession();
             Project = ProjectTabs.Active;
             UpdateWindowTitle();
-            UpdateProjectPageCorner();
+            UpdateOpenCount();
+            RefreshRecentProjects();
             RegisterProjectTabKeys();
             if (ProjectTabs.PersistsSession)
             {
@@ -85,6 +86,8 @@ namespace NetworkProfileManager
         {
             if (ReferenceEquals(sender, ProjectTabs.Active) && e.PropertyName is nameof(ProjectViewModel.ProjectName)
                 or nameof(ProjectViewModel.IsPristine) or nameof(ProjectViewModel.HasUnsavedChanges)) UpdateWindowTitle();
+            if (e.PropertyName is nameof(ProjectViewModel.RecentProjects) or nameof(ProjectViewModel.SavedPath) or nameof(ProjectViewModel.FilePath))
+                RefreshRecentProjects();
         }
 
         /// <summary>Windows logoff/shutdown or a settings change: keep the session now, without prompts.</summary>
@@ -212,13 +215,19 @@ namespace NetworkProfileManager
             if (ProjectTabStrip?.ItemContainerGenerator.ContainerFromItem(ProjectTabs.Active) is TabItem item) item.Focus();
         }
 
-        // ── Empty bar: double-click for a new project, drop project files to open them ──
+        // ── Empty sidebar space: double-click for a new project, drop project files to open them ──
 
         private void ProjectBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ClickCount != 2) return;
+            // Only the empty space below the lists, not the header, footer or a scroll bar.
+            bool inLists = false;
             for (var node = e.OriginalSource as DependencyObject; node != null && !ReferenceEquals(node, sender); node = System.Windows.Media.VisualTreeHelper.GetParent(node))
-                if (node is TabItem or ButtonBase or TextBox) return;
+            {
+                if (node is TabItem or ButtonBase or TextBox or ScrollBar) return;
+                if (ReferenceEquals(node, ProjectSidebarScroll)) inLists = true;
+            }
+            if (!inLists) return;
             ProjectTabs.NewTab();
             e.Handled = true;
         }
@@ -303,99 +312,72 @@ namespace NetworkProfileManager
             { NotificationService.Warning(Loc.Get("Tabs.ShowFailed")); }
         }
 
-        // ── Overflow and scrolling ─────────────────────────────────────────
+        // ── Sidebar groups (ADR-087) ───────────────────────────────────────
 
-        // Browser-like sizing: tabs share the bar evenly between these widths; below the minimum the strip scrolls.
-        internal const double ProjectTabMaxWidth = 200, ProjectTabMinWidth = 72, ProjectTabIconWidth = 120;
-        public static readonly DependencyProperty ProjectTabsCompactProperty =
-            DependencyProperty.Register(nameof(ProjectTabsCompact), typeof(bool), typeof(MainWindow));
-        /// <summary>Narrow tabs drop the folder icon so the name stays readable (browser behavior).</summary>
-        public bool ProjectTabsCompact
+        public static readonly DependencyProperty OpenCountTextProperty =
+            DependencyProperty.Register(nameof(OpenCountText), typeof(string), typeof(MainWindow), new PropertyMetadata(""));
+        /// <summary>"4 of 10" beside the Open group caption.</summary>
+        public string OpenCountText
         {
-            get => (bool)GetValue(ProjectTabsCompactProperty);
-            private set => SetValue(ProjectTabsCompactProperty, value);
+            get => (string)GetValue(OpenCountTextProperty);
+            private set => SetValue(OpenCountTextProperty, value);
         }
-        public static readonly DependencyProperty ProjectTabWidthProperty =
-            DependencyProperty.Register(nameof(ProjectTabWidth), typeof(double), typeof(MainWindow), new PropertyMetadata(ProjectTabMaxWidth));
-        public double ProjectTabWidth
+        public string OpenCountHelp => Loc.Format("Projects.OpenCountHelp", ProjectTabsViewModel.MaxTabs);
+
+        public static readonly DependencyProperty RecentProjectItemsProperty =
+            DependencyProperty.Register(nameof(RecentProjectItems), typeof(IReadOnlyList<RecentProjectItem>), typeof(MainWindow),
+                new PropertyMetadata(Array.Empty<RecentProjectItem>()));
+        /// <summary>Recent project files that are not open (newest first).</summary>
+        public IReadOnlyList<RecentProjectItem> RecentProjectItems
         {
-            get => (double)GetValue(ProjectTabWidthProperty);
-            private set => SetValue(ProjectTabWidthProperty, value);
+            get => (IReadOnlyList<RecentProjectItem>)GetValue(RecentProjectItemsProperty);
+            private set => SetValue(RecentProjectItemsProperty, value);
         }
-
-        private void ProjectTabHost_SizeChanged(object sender, SizeChangedEventArgs e) => FitProjectTabStrip();
-
-        private void FitProjectTabStrip()
+        public static readonly DependencyProperty HasRecentProjectsProperty =
+            DependencyProperty.Register(nameof(HasRecentProjects), typeof(bool), typeof(MainWindow));
+        public bool HasRecentProjects
         {
-            if (ProjectBar == null || ProjectTabStrip == null || ProjectBarActions == null) return;
-            // Measure from the outer bar, whose width never depends on the tabs, so sizing cannot feed back
-            // into layout. Room for "+" and the all-tabs button is always reserved (they share one size).
-            double buttons = 2 * (NewProject.ActualWidth + NewProject.Margin.Left + NewProject.Margin.Right);
-            double available = ProjectBar.ActualWidth - ProjectBar.Padding.Left - ProjectBar.Padding.Right
-                - ProjectBarActions.ActualWidth - ProjectTabHost.Margin.Left - ProjectTabHost.Margin.Right - buttons;
-            available = Math.Max(ProjectTabStrip.MinWidth, Math.Floor(available));
-            if (Math.Abs(ProjectTabStrip.MaxWidth - available) > 0.5) ProjectTabStrip.MaxWidth = available;
-            const double gap = 2; // TabItem right margin
-            // Layout rounding at fractional scaling (e.g. 125–150 %) can widen each tab by up to one device pixel.
-            const double roundingSlack = 1;
-            var count = Math.Max(1, ProjectTabs.Tabs.Count);
-            var width = Math.Floor(Math.Clamp(available / count - gap - roundingSlack, ProjectTabMinWidth, ProjectTabMaxWidth));
-            if (Math.Abs(ProjectTabWidth - width) > 0.5) ProjectTabWidth = width;
-            ProjectTabsCompact = width < ProjectTabIconWidth;
+            get => (bool)GetValue(HasRecentProjectsProperty);
+            private set => SetValue(HasRecentProjectsProperty, value);
         }
 
-        private void ProjectTabScroller_ScrollChanged(object sender, ScrollChangedEventArgs e)
+        private void UpdateOpenCount() => OpenCountText = Loc.Format("Projects.OpenCount", ProjectTabs.Tabs.Count, ProjectTabsViewModel.MaxTabs);
+
+        internal void RefreshRecentProjects()
         {
-            if (sender is not ScrollViewer scroller) return;
-            var overflow = scroller.ExtentWidth > scroller.ViewportWidth + 0.5;
-            var visibility = overflow ? Visibility.Visible : Visibility.Collapsed;
-            if (ProjectTabList.Visibility != visibility) ProjectTabList.Visibility = visibility;
-            _tabStripOffset = scroller.HorizontalOffset;
-            UpdateProjectPageCorner();
+            var recent = ProjectTabs.Active?.RecentProjects ?? Array.Empty<string>();
+            var items = RecentProjectItem.Build(recent, ProjectTabs.Tabs.Select(t => t.SavedPath), RecentFileExists);
+            RecentProjectItems = items;
+            HasRecentProjects = items.Count > 0;
         }
 
-        private double _tabStripOffset;
-
-        // The first tab starts at the page's left edge; while it is selected and not scrolled away,
-        // the page's top-left corner is square so the tab joins the page without a notch.
-        private void UpdateProjectPageCorner()
+        // Network and UNC paths are not probed: an unreachable share could block the window. The regular open reports them.
+        private static bool RecentFileExists(string path)
         {
-            if (ProjectPage == null) return;
-            var joined = ProjectTabs.Tabs.Count > 0 && ReferenceEquals(ProjectTabs.Tabs[0], ProjectTabs.Active) && _tabStripOffset < 0.5;
-            var corner = joined ? new CornerRadius(0, 8, 8, 8) : new CornerRadius(8);
-            if (ProjectPage.CornerRadius != corner) ProjectPage.CornerRadius = corner;
+            try { return path.StartsWith(@"\\", StringComparison.Ordinal) || !Path.IsPathRooted(path) || File.Exists(path); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return true; }
         }
 
-        private void ProjectTabScroller_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        private void RecentProject_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is not ScrollViewer scroller || scroller.ExtentWidth <= scroller.ViewportWidth) return;
-            scroller.ScrollToHorizontalOffset(scroller.HorizontalOffset - e.Delta / 2.0);
-            e.Handled = true;
+            if ((sender as FrameworkElement)?.DataContext is not RecentProjectItem item) return;
+            OpenProjectFiles(new[] { item.Path });
+            RefreshRecentProjects();
         }
+
+        private void TabMenuManage_Click(object sender, RoutedEventArgs e)
+        {
+            if (TabOf(sender) is not { } tab) return;
+            ProjectTabs.Active = tab;
+            OpenProjectClick(sender, e);
+        }
+
+        private void ProjectMenuRename_Click(object sender, RoutedEventArgs e) => StartRename(ProjectTabs.Active);
+        private void ProjectMenuClose_Click(object sender, RoutedEventArgs e) => ProjectTabs.Close(ProjectTabs.Active);
 
         private void BringActiveTabIntoView()
         {
             if (ProjectTabStrip?.ItemContainerGenerator.ContainerFromItem(ProjectTabs.Active) is TabItem item) item.BringIntoView();
-        }
-
-        private void ProjectTabList_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is not FrameworkElement button || button.ContextMenu is not { } menu) return;
-            menu.Items.Clear();
-            foreach (var tab in ProjectTabs.Tabs)
-            {
-                var item = new MenuItem
-                {
-                    Header = (tab.HasUnsavedChanges ? "● " : "") + tab.ProjectName.Replace("_", "__"),
-                    ToolTip = tab.FilePath, IsCheckable = false, IsChecked = ReferenceEquals(tab, ProjectTabs.Active)
-                };
-                System.Windows.Automation.AutomationProperties.SetName(item, tab.TabAccessibleName);
-                item.Click += (_, _) => ProjectTabs.Active = tab;
-                menu.Items.Add(item);
-            }
-            menu.PlacementTarget = button;
-            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-            menu.IsOpen = true;
         }
 
         // ── Middle-click close and drag to reorder ─────────────────────────
@@ -425,7 +407,7 @@ namespace NetworkProfileManager
             ClearDropMarkers();
         }
 
-        private static bool BeforeHalf(TabItem target, DragEventArgs e) => e.GetPosition(target).X < target.ActualWidth / 2;
+        private static bool BeforeHalf(TabItem target, DragEventArgs e) => e.GetPosition(target).Y < target.ActualHeight / 2;
 
         private void ProjectTab_DragOver(object sender, DragEventArgs e)
         {

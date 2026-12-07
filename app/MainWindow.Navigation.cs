@@ -34,7 +34,7 @@ namespace NetworkProfileManager
                 {
                     IsSidebarExpanded = true;
                     ShowToolPage(ToolPageKind.None);
-                    RailAdapters.Focus();
+                    RailProjects.Focus();
                 }
             }),
                 Key.B, ModifierKeys.Control));
@@ -46,14 +46,14 @@ namespace NetworkProfileManager
         private void UpdateSidebarLayout()
         {
             // SizeChanged can be raised while InitializeComponent is still constructing the tree.
-            if (AdapterSidebar == null || AdapterSplitter == null || NavigationLayout.ActualWidth <= 0) return;
+            if (ProjectSidebar == null || ProjectSplitter == null || NavigationLayout.ActualWidth <= 0) return;
             if (!IsSidebarExpanded || _toolPage != ToolPageKind.None)
             {
-                if (AdapterSplitter.IsDragging) AdapterSplitter.CancelDrag();
-                // The hide button lives in the sidebar; the rail's Adapters button reopens it.
-                if (AdapterSidebar.IsKeyboardFocusWithin || AdapterSplitter.IsKeyboardFocusWithin) RailAdapters.Focus();
-                AdapterSidebar.Visibility = Visibility.Collapsed;
-                AdapterSplitter.Visibility = Visibility.Collapsed;
+                if (ProjectSplitter.IsDragging) ProjectSplitter.CancelDrag();
+                // The hide button lives in the sidebar; the rail's Projects button reopens it.
+                if (ProjectSidebar.IsKeyboardFocusWithin || ProjectSplitter.IsKeyboardFocusWithin) RailProjects.Focus();
+                ProjectSidebar.Visibility = Visibility.Collapsed;
+                ProjectSplitter.Visibility = Visibility.Collapsed;
                 SidebarColumn.MinWidth = 0;
                 SidebarColumn.Width = new GridLength(0);
                 SplitterColumn.Width = new GridLength(0);
@@ -66,8 +66,8 @@ namespace NetworkProfileManager
             SidebarColumn.MinWidth = SidebarMinimum;
             SidebarColumn.Width = new GridLength(Math.Min(_preferredSidebarWidth, maximum));
             SplitterColumn.Width = new GridLength(SplitterWidth);
-            AdapterSidebar.Visibility = Visibility.Visible;
-            AdapterSplitter.Visibility = Visibility.Visible;
+            ProjectSidebar.Visibility = Visibility.Visible;
+            ProjectSplitter.Visibility = Visibility.Visible;
         }
 
         private void SidebarResizeCompleted(object sender, DragCompletedEventArgs e)
@@ -79,6 +79,8 @@ namespace NetworkProfileManager
         {
             if (e.Key == Key.Left || e.Key == Key.Right) RememberSidebarWidth();
         }
+
+        private void HideSidebar_Click(object sender, RoutedEventArgs e) => IsSidebarExpanded = false;
 
         private void RememberSidebarWidth()
         {

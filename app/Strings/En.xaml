@@ -541,7 +541,7 @@
     <sys:String x:Key="Ux.Opened">Project opened. Choose a profile and an adapter when you want to apply settings.</sys:String>
     <sys:String x:Key="Ux.ProfileKept">Profile kept in this project. Save the project file to keep it on disk. Network settings were not changed.</sys:String>
     <sys:String x:Key="Ux.NoAdapter">Choose a network adapter</sys:String>
-    <sys:String x:Key="Ux.NoAdapterHint">Select a connection on the left. If the list is empty, connect the adapter and refresh. You can prepare or open a project without applying network settings.</sys:String>
+    <sys:String x:Key="Ux.NoAdapterHint">Choose a connection with the Network adapter button above. If the list is empty, connect the adapter and refresh. You can prepare or open a project without applying network settings.</sys:String>
     <sys:String x:Key="Ux.PrepareProject">Open or prepare a project</sys:String>
     <sys:String x:Key="Ux.Advanced">Optional adapter hint and profile ID</sys:String>
     <sys:String x:Key="Ux.NameError">Profile name: enter a name you will recognize, such as Video Wall.</sys:String>
@@ -680,9 +680,9 @@
   <sys:String x:Key="LocalApply.AlreadyMatchedDhcp">This profile already matches the DHCP settings. The adapter is waiting for a lease. No changes were made.</sys:String>
   <sys:String x:Key="LocalApply.AddressOnlyRestored">Recorded address settings or DHCP policy verified. Older DNS and route settings were not available; this is not a complete historical restore.</sys:String>
   <sys:String x:Key="Navigation.Tools">Navigation and tools</sys:String>
-  <sys:String x:Key="Navigation.ShowSidebar">Show adapter sidebar</sys:String>
-  <sys:String x:Key="Navigation.HideSidebar">Hide adapter sidebar</sys:String>
-  <sys:String x:Key="Navigation.ResizeSidebar">Drag to resize adapter sidebar. Left / Right arrow keys also resize.</sys:String>
+  <sys:String x:Key="Navigation.ShowSidebar">Show project list</sys:String>
+  <sys:String x:Key="Navigation.HideSidebar">Hide project list</sys:String>
+  <sys:String x:Key="Navigation.ResizeSidebar">Drag to resize the project list. Left / Right arrow keys also resize.</sys:String>
   <sys:String x:Key="Navigation.TestsUnavailable">Select an adapter to open Network tests.</sys:String>
   <sys:String x:Key="Navigation.TestsRunning">Network tests — running</sys:String>
   <sys:String x:Key="Navigation.MdnsListening">mDNS Discovery — listening</sys:String>
@@ -790,6 +790,27 @@
   <sys:String x:Key="Uxs.RecentProjects">Recent projects</sys:String>
   <sys:String x:Key="Uxs.ClearRecent">Clear recent projects</sys:String>
   <!-- Project tabs (UI-PROJECT-TABS-01 / ADR-079) -->
+  <!-- ADR-087: Projects sidebar and adapter picker -->
+  <sys:String x:Key="Projects.Header">Projects</sys:String>
+  <sys:String x:Key="Projects.Open">Open</sys:String>
+  <sys:String x:Key="Projects.OpenCount">{0} of {1}</sys:String>
+  <sys:String x:Key="Projects.OpenCountHelp">Up to {0} projects can be open at once.</sys:String>
+  <sys:String x:Key="Projects.Recent">Recent</sys:String>
+  <sys:String x:Key="Projects.RecentOpen">Open {0}</sys:String>
+  <sys:String x:Key="Projects.RecentMissing">File not found · {0}</sys:String>
+  <sys:String x:Key="Projects.OpenFile">Open…</sys:String>
+  <sys:String x:Key="Projects.OpenFileTooltip">Open a project file (Ctrl+O)</sys:String>
+  <sys:String x:Key="Projects.Summary">{0} · {1}</sys:String>
+  <sys:String x:Key="Projects.Profiles1">1 profile</sys:String>
+  <sys:String x:Key="Projects.ProfilesN">{0} profiles</sys:String>
+  <sys:String x:Key="Projects.Devices1">1 device</sys:String>
+  <sys:String x:Key="Projects.DevicesN">{0} devices</sys:String>
+  <sys:String x:Key="Projects.UnsavedState">Unsaved changes</sys:String>
+  <sys:String x:Key="Projects.Save">Save</sys:String>
+  <sys:String x:Key="Projects.SaveTooltip">Save the project file (Ctrl+S)</sys:String>
+  <sys:String x:Key="Adapters.PickerLabel">Network adapter</sys:String>
+  <sys:String x:Key="Adapters.PickerTooltip">Choose the adapter that profiles apply to. Choosing one changes no settings.</sys:String>
+  <sys:String x:Key="Adapters.PickerNone">Choose an adapter</sys:String>
   <sys:String x:Key="Tabs.Strip">Open projects</sys:String>
   <sys:String x:Key="Tabs.NewTooltip">New project (Ctrl+T)</sys:String>
   <sys:String x:Key="Tabs.AllTabs">All open projects</sys:String>
@@ -798,7 +819,7 @@
   <sys:String x:Key="Tabs.UnsavedName">{0}, unsaved changes</sys:String>
   <sys:String x:Key="Tabs.Close">Close</sys:String>
   <sys:String x:Key="Tabs.CloseOthers">Close other projects</sys:String>
-  <sys:String x:Key="Tabs.CloseRight">Close projects to the right</sys:String>
+  <sys:String x:Key="Tabs.CloseRight">Close projects below</sys:String>
   <sys:String x:Key="Tabs.CopyPath">Copy file path</sys:String>
   <sys:String x:Key="Tabs.ShowInFolder">Show in folder</sys:String>
   <sys:String x:Key="Tabs.ReopenClosed">Reopen closed project</sys:String>
@@ -824,7 +845,7 @@
   <sys:String x:Key="Tabs.PasswordsMissing">device passwords are not kept in drafts; enter them again for {0}.</sys:String>
   <sys:String x:Key="Tabs.Rename">Rename</sys:String>
   <sys:String x:Key="Tabs.RenameName">Project name</sys:String>
-  <sys:String x:Key="Tabs.DropOpen">Drop project files here to open them in tabs.</sys:String>
+  <sys:String x:Key="Tabs.DropOpen">Drop project files here to open them.</sys:String>
   <sys:String x:Key="Tabs.TitleFormat">{0} — {1}</sys:String>
   <sys:String x:Key="Settings.DraftPasswordsTitle">Keep device passwords in drafts</sys:String>
   <sys:String x:Key="Settings.DraftPasswordsHint">Drafts of unsaved projects are readable files. Off: passwords are left out and taken from the saved file after a restart.</sys:String>

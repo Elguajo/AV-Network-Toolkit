@@ -612,3 +612,15 @@ Owner started milestone M1 of the application audit (`docs/audit/IMPROVEMENT-ROA
 - Deferred to AUD-02b (separate review, ELEV-SESSION checks): returning the netsh exit code and sanitized stderr through the elevated wire and showing them in the apply failure notice. Neither the wire contract (ADR-077) nor the stage values change here.
 
 No change to project JSON, profile validation, apply, history, recovery, UAC or the tray menu. One new English string (`Diagnostics.UnexpectedError`). Phase 07 stays AWAITING_REVIEW.
+
+## ADR-087 — Projects sidebar replaces the adapter sidebar and the project tab row, 2026-12-07
+
+The owner, with a screenshot of the mostly empty Network Adapters pane: "лучше эту левую часть перевести в Projects". After advice (Projects replaces the tab row, not added beside it; the adapter becomes a picker) the owner reviewed the [mockup](../docs/design/project-sidebar/mockup.html) and approved it ("Да ок нравится"). The open points were not answered separately; the mockup's proposed defaults apply.
+
+- The left pane lists projects. **Open** is today's project tabs in a vertical list: same `ProjectTabsViewModel`, session restore, unsaved dot, ✕ on hover, middle-click close, drag to reorder (vertical), F2/double-click rename, the item menu (Save, Save as, Rename, Manage project, Close, Close others, Close projects below, Copy path, Show in folder), Ctrl+T/W/Tab/Shift+PgUp/PgDn, limit 10, dropping project files opens them. **Recent** shows the existing recent-file list (5 paths, unchanged storage) minus files already open; a click opens through the regular Open path, a missing file stays listed and the regular open reports it. The header has hide (Ctrl+B) and New project; the footer has New project and Open…. Width, resize, hide and layout persistence are those of the old sidebar.
+- The project tab row is removed. In its place the project header shows the project name, unsaved state and path, **Save** and the existing "…" menu (the Recent submenu moves to the sidebar).
+- The adapter becomes a picker in the page header: caption "Network adapter", then the adapter name with a chevron. It opens the former adapter list (icons, IP, DHCP, Not connected, Refresh, Show all adapters) in a flyout. The choice stays one for the whole app (proposed default; not remembered per project) and is never changed automatically. Profile buttons keep "Apply to {adapter}". The picker stays visible when no adapter is selected.
+- The rail's first button becomes Projects (folder icon); its behavior (show the sidebar, return from tool pages) is unchanged.
+- Deferred from the mockup: the search box (at most 10 open and 5 recent projects); a longer recent list.
+
+Supersedes the adapter sidebar of ADR-049 (DESIGN.md "Keep adapters in the left navigation"), the horizontal tab bar of ADR-079/080 and the tab-to-page join. No change to project JSON, session drafts, apply confirmation, UAC, history, recovery, Ctrl+1–5 or the tray; opening, switching or closing a project never changes network settings. Task UI-PROJECT-SIDEBAR-01. Phase 07 stays AWAITING_REVIEW.

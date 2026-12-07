@@ -48,25 +48,27 @@
      <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True"><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger>
     </Style.Triggers>
    </Style>
-   <!-- UI-PROJECT-TABS-01: document tabs, one per open project. Filled card-style selection
-        (not the accent underline of the workspace section tabs) so the two rows read differently. -->
+   <!-- ADR-087: open projects are a vertical list in the Projects sidebar (formerly document tabs, ADR-079). -->
    <ContextMenu x:Key="ProjectTabMenu" x:Shared="False">
-    <MenuItem Header="{DynamicResource Workspace.SaveProject}" Click="TabMenuSave_Click"/>
+    <MenuItem Header="{DynamicResource Workspace.SaveProject}" InputGestureText="Ctrl+S" Click="TabMenuSave_Click"/>
     <MenuItem Header="{DynamicResource Project.SaveAs}" Click="TabMenuSaveAs_Click"/>
     <MenuItem Header="{DynamicResource Tabs.Rename}" InputGestureText="F2" Click="TabMenuRename_Click"/>
+    <MenuItem Header="{DynamicResource Workspace.ManageProject}" Click="TabMenuManage_Click"/>
+    <Separator/>
+    <MenuItem Header="{DynamicResource Tabs.CopyPath}" IsEnabled="{Binding IsSaved}" Click="TabMenuCopyPath_Click"/>
+    <MenuItem Header="{DynamicResource Tabs.ShowInFolder}" IsEnabled="{Binding IsSaved}" Click="TabMenuShowInFolder_Click"/>
     <Separator/>
     <MenuItem Header="{DynamicResource Tabs.Close}" InputGestureText="Ctrl+W" Click="TabMenuClose_Click"/>
     <MenuItem Header="{DynamicResource Tabs.CloseOthers}" Click="TabMenuCloseOthers_Click"/>
     <MenuItem Header="{DynamicResource Tabs.CloseRight}" Click="TabMenuCloseRight_Click"/>
-    <Separator/>
-    <MenuItem Header="{DynamicResource Tabs.CopyPath}" IsEnabled="{Binding IsSaved}" Click="TabMenuCopyPath_Click"/>
-    <MenuItem Header="{DynamicResource Tabs.ShowInFolder}" IsEnabled="{Binding IsSaved}" Click="TabMenuShowInFolder_Click"/>
    </ContextMenu>
+   <!-- Same look as NavigationListItem (fill plus accent pill); a TabItem keeps the tab keyboard and automation model. -->
    <Style x:Key="ProjectTabItem" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
-    <Setter Property="Padding" Value="10,0,4,0"/>
-    <Setter Property="Height" Value="36"/>
-    <Setter Property="Width" Value="{Binding ProjectTabWidth, ElementName=MainRoot}"/>
-    <Setter Property="Margin" Value="0,0,2,0"/>
+    <Setter Property="Padding" Value="12,7,6,7"/>
+    <Setter Property="Margin" Value="0,1"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
     <Setter Property="AllowDrop" Value="True"/>
     <Setter Property="ToolTip" Value="{Binding FilePath}"/>
     <Setter Property="AutomationProperties.Name" Value="{Binding TabAccessibleName}"/>
@@ -81,23 +83,24 @@
     <EventSetter Event="Drop" Handler="ProjectTab_Drop"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
      <Grid>
-      <Border x:Name="Fill" Background="Transparent" CornerRadius="8,8,0,0" Margin="0,4,0,0"/>
+      <Border x:Name="Fill" Background="Transparent" CornerRadius="{DynamicResource ControlCornerRadius}"/>
+      <Border x:Name="Pill" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left" VerticalAlignment="Center"
+              Background="{DynamicResource AccentFillColorDefaultBrush}" IsHitTestVisible="False" Visibility="Collapsed"/>
       <ContentPresenter x:Name="HeaderPresenter" ContentSource="Header" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
-      <Border x:Name="InsertBefore" Width="2" HorizontalAlignment="Left" Margin="-2,4,0,4" Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
-      <Border x:Name="InsertAfter" Width="2" HorizontalAlignment="Right" Margin="0,4,-2,4" Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+      <Border x:Name="InsertBefore" Height="2" VerticalAlignment="Top" Margin="4,-2,4,0" Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+      <Border x:Name="InsertAfter" Height="2" VerticalAlignment="Bottom" Margin="4,0,4,-2" Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
      </Grid>
      <ControlTemplate.Triggers>
-      <Trigger Property="IsMouseOver" Value="True">
-       <Setter TargetName="Fill" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
-       <Setter TargetName="Fill" Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
-       <Setter TargetName="Fill" Property="Margin" Value="0,4,0,4"/>
-      </Trigger>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fill" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/></Trigger>
       <Trigger Property="IsSelected" Value="True">
-       <Setter TargetName="Fill" Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
-       <Setter TargetName="Fill" Property="CornerRadius" Value="8,8,0,0"/>
-       <Setter TargetName="Fill" Property="Margin" Value="0"/>
-       <Setter TargetName="HeaderPresenter" Property="TextElement.FontWeight" Value="SemiBold"/>
+       <Setter TargetName="Fill" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+       <Setter TargetName="Pill" Property="Visibility" Value="Visible"/>
+       <Setter TargetName="Pill" Property="input:MotionCue.IsActive" Value="True"/>
       </Trigger>
+      <MultiTrigger>
+       <MultiTrigger.Conditions><Condition Property="IsSelected" Value="True"/><Condition Property="IsMouseOver" Value="True"/></MultiTrigger.Conditions>
+       <Setter TargetName="Fill" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
+      </MultiTrigger>
       <Trigger Property="Tag" Value="before"><Setter TargetName="InsertBefore" Property="Visibility" Value="Visible"/></Trigger>
       <Trigger Property="Tag" Value="after"><Setter TargetName="InsertAfter" Property="Visibility" Value="Visible"/></Trigger>
      </ControlTemplate.Triggers>
@@ -106,64 +109,46 @@
    <DataTemplate x:Key="ProjectTabHeader" DataType="{x:Type vm:ProjectViewModel}">
     <Grid>
      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <ui:SymbolIcon x:Name="TabIcon" Symbol="Folder16" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center"/>
-     <TextBlock x:Name="TabName" Grid.Column="1" Text="{Binding ProjectName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,6,0"/>
-     <!-- Inline rename (double-click, F2 or the tab menu): Enter or leaving the box keeps the name, Escape cancels. -->
-     <TextBox x:Name="RenameBox" Grid.Column="1" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,6,0" MaxLength="120"
-              Padding="4,2" MinHeight="0" AutomationProperties.Name="{DynamicResource Tabs.RenameName}"
-              IsVisibleChanged="RenameBox_IsVisibleChanged" KeyDown="RenameBox_KeyDown" LostKeyboardFocus="RenameBox_LostKeyboardFocus"/>
-     <Grid x:Name="EndSlot" Grid.Column="2" Width="22" Height="22">
+     <ui:SymbolIcon x:Name="TabIcon" Symbol="Folder20" FontSize="20" Margin="0,0,12,0" VerticalAlignment="Center"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,6,0">
+      <TextBlock x:Name="TabName" Text="{Binding ProjectName}" FontSize="14" TextTrimming="CharacterEllipsis"/>
+      <!-- Inline rename (double-click, F2 or the item menu): Enter or leaving the box keeps the name, Escape cancels. -->
+      <TextBox x:Name="RenameBox" Visibility="Collapsed" MaxLength="120" Padding="4,2" MinHeight="0"
+               AutomationProperties.Name="{DynamicResource Tabs.RenameName}"
+               IsVisibleChanged="RenameBox_IsVisibleChanged" KeyDown="RenameBox_KeyDown" LostKeyboardFocus="RenameBox_LostKeyboardFocus"/>
+      <TextBlock x:Name="TabSummary" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis">
+       <TextBlock.Text>
+        <MultiBinding Converter="{StaticResource ProjectSidebarSummary}">
+         <Binding Path="Profiles.Count"/>
+         <Binding Path="Devices.Count"/>
+        </MultiBinding>
+       </TextBlock.Text>
+      </TextBlock>
+     </StackPanel>
+     <Grid x:Name="EndSlot" Grid.Column="2" Width="22" Height="22" VerticalAlignment="Center">
       <Ellipse x:Name="UnsavedDot" Width="8" Height="8" Fill="{DynamicResource TextFillColorSecondaryBrush}" Visibility="Collapsed"
                IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"/>
       <ui:Button x:Name="CloseTab" Style="{StaticResource SubtleButton}" Padding="3" Width="22" Height="22" MinWidth="0" MinHeight="0"
-                 Icon="{ui:SymbolIcon Dismiss12}" Click="CloseTab_Click" Focusable="False"
+                 Icon="{ui:SymbolIcon Dismiss12}" Click="CloseTab_Click" Focusable="False" Visibility="Hidden"
                  ToolTip="{DynamicResource Tabs.CloseTooltip}" AutomationProperties.Name="{Binding TabCloseName}"/>
      </Grid>
     </Grid>
     <DataTemplate.Triggers>
-     <DataTrigger Binding="{Binding ProjectTabsCompact, ElementName=MainRoot}" Value="True">
-      <Setter TargetName="TabIcon" Property="Visibility" Value="Collapsed"/>
-     </DataTrigger>
      <DataTrigger Binding="{Binding HasUnsavedChanges}" Value="True">
       <Setter TargetName="UnsavedDot" Property="Visibility" Value="Visible"/>
-      <Setter TargetName="CloseTab" Property="Visibility" Value="Hidden"/>
      </DataTrigger>
-     <MultiDataTrigger>
-      <MultiDataTrigger.Conditions>
-       <Condition Binding="{Binding HasUnsavedChanges}" Value="True"/>
-       <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True"/>
-      </MultiDataTrigger.Conditions>
+     <!-- Hover or keyboard focus shows "×" in place of the dot (browser and editor convention). -->
+     <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
       <Setter TargetName="UnsavedDot" Property="Visibility" Value="Collapsed"/>
       <Setter TargetName="CloseTab" Property="Visibility" Value="Visible"/>
-     </MultiDataTrigger>
-     <MultiDataTrigger>
-      <MultiDataTrigger.Conditions>
-       <Condition Binding="{Binding HasUnsavedChanges}" Value="True"/>
-       <Condition Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True"/>
-      </MultiDataTrigger.Conditions>
+     </DataTrigger>
+     <DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
       <Setter TargetName="UnsavedDot" Property="Visibility" Value="Collapsed"/>
       <Setter TargetName="CloseTab" Property="Visibility" Value="Visible"/>
-     </MultiDataTrigger>
-     <!-- Narrow tabs (browser behavior): "×" only on the active tab; inactive tabs keep the unsaved dot. -->
-     <MultiDataTrigger>
-      <MultiDataTrigger.Conditions>
-       <Condition Binding="{Binding ProjectTabsCompact, ElementName=MainRoot}" Value="True"/>
-       <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="False"/>
-      </MultiDataTrigger.Conditions>
-      <Setter TargetName="CloseTab" Property="Visibility" Value="Collapsed"/>
-      <Setter TargetName="EndSlot" Property="Visibility" Value="Collapsed"/>
-     </MultiDataTrigger>
-     <MultiDataTrigger>
-      <MultiDataTrigger.Conditions>
-       <Condition Binding="{Binding ProjectTabsCompact, ElementName=MainRoot}" Value="True"/>
-       <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="False"/>
-       <Condition Binding="{Binding HasUnsavedChanges}" Value="True"/>
-      </MultiDataTrigger.Conditions>
-      <Setter TargetName="EndSlot" Property="Visibility" Value="Visible"/>
-      <Setter TargetName="UnsavedDot" Property="Visibility" Value="Visible"/>
-     </MultiDataTrigger>
+     </DataTrigger>
      <DataTrigger Binding="{Binding IsRenaming}" Value="True">
-      <Setter TargetName="TabName" Property="Visibility" Value="Hidden"/>
+      <Setter TargetName="TabName" Property="Visibility" Value="Collapsed"/>
       <Setter TargetName="RenameBox" Property="Visibility" Value="Visible"/>
      </DataTrigger>
      <DataTrigger Binding="{Binding IsApplying}" Value="True">
@@ -173,6 +158,45 @@
      </DataTrigger>
     </DataTemplate.Triggers>
    </DataTemplate>
+   <!-- Recent project rows: NavigationListItem look, a button so a click (or Enter) opens the file. -->
+   <Style x:Key="RecentProjectButton" TargetType="Button">
+    <Setter Property="Padding" Value="12,7,6,7"/>
+    <Setter Property="Margin" Value="0,1"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+    <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+     <Grid>
+      <Border x:Name="Fill" Background="Transparent" CornerRadius="{DynamicResource ControlCornerRadius}"/>
+      <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+     </Grid>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fill" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Fill" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+   </Style>
+   <!-- Page-header adapter picker: a large title that opens the adapter list (ADR-087). -->
+   <Style x:Key="AdapterPickerToggle" TargetType="ToggleButton">
+    <Setter Property="Padding" Value="4,0,10,2"/>
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+    <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}"/>
+    <Setter Property="HorizontalAlignment" Value="Left"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
+     <Grid>
+      <Border x:Name="Surface" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" CornerRadius="{DynamicResource ControlCornerRadius}"/>
+      <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+     </Grid>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/></Trigger>
+      <Trigger Property="IsChecked" Value="True">
+       <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+       <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
+      </Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+   </Style>
   </ui:FluentWindow.Resources>
 
   <Grid>
@@ -204,12 +228,12 @@
           <ScrollViewer x:Name="RailScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                         Focusable="False">
             <StackPanel>
-              <RadioButton x:Name="RailAdapters" IsChecked="True" GroupName="MainLocation" Margin="0,0,0,8"
-                           AutomationProperties.Name="{DynamicResource Adapters.Header}" Click="AdaptersPageClick">
+              <RadioButton x:Name="RailProjects" IsChecked="True" GroupName="MainLocation" Margin="0,0,0,8"
+                           AutomationProperties.Name="{DynamicResource Projects.Header}" Click="ProjectsPageClick">
                 <RadioButton.Style>
                   <!-- With the sidebar hidden this button is the way back, so say so. -->
                   <Style TargetType="RadioButton" BasedOn="{StaticResource RailToggle}">
-                    <Setter Property="ToolTip" Value="{DynamicResource Adapters.Header}"/>
+                    <Setter Property="ToolTip" Value="{DynamicResource Projects.Header}"/>
                     <Setter Property="AutomationProperties.HelpText" Value=""/>
                     <Style.Triggers>
                       <MultiDataTrigger>
@@ -223,7 +247,7 @@
                     </Style.Triggers>
                   </Style>
                 </RadioButton.Style>
-                <ui:SymbolIcon Symbol="PlugConnected24" FontSize="20"/>
+                <ui:SymbolIcon Symbol="Folder20" FontSize="20"/>
               </RadioButton>
               <Border Height="1" Margin="4,0,4,8" Background="{DynamicResource DividerStrokeColorDefaultBrush}"/>
               <!-- UI-TOOL-PAGES-01: tools open as full-width pages inside the main window, not as separate windows. -->
@@ -267,23 +291,100 @@
         </Grid>
       </Border>
 
-      <!-- Adapters sit directly on Mica, like a navigation pane -->
-      <views:AdapterListPanel x:Name="AdapterSidebar" Grid.Column="1">
-        <views:AdapterListPanel.Resources>
+      <!-- ADR-087: the Projects sidebar sits directly on Mica, like a navigation pane. Open = the open project
+           documents (ProjectTabs); Recent = recent files that are not open. Nothing here changes network settings. -->
+      <!-- ADR-087: the padded Border keeps the sidebar's outer width equal to the resizable column width. -->
+      <Border x:Name="ProjectSidebar" Grid.Column="1" Padding="8,4,8,8" Background="Transparent"
+              AllowDrop="True" DragOver="ProjectBar_DragOver" Drop="ProjectBar_Drop" MouseLeftButtonDown="ProjectBar_MouseLeftButtonDown">
+      <DockPanel>
+        <DockPanel.Resources>
           <Style TargetType="ScrollBar" BasedOn="{StaticResource {x:Type ScrollBar}}">
             <Setter Property="Opacity" Value="0"/>
             <Style.Triggers>
-              <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True">
+              <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Value="True">
                 <Setter Property="Opacity" Value="1"/>
               </DataTrigger>
-              <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True">
+              <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Value="True">
                 <Setter Property="Opacity" Value="1"/>
               </DataTrigger>
             </Style.Triggers>
           </Style>
-        </views:AdapterListPanel.Resources>
-      </views:AdapterListPanel>
-      <GridSplitter x:Name="AdapterSplitter" Grid.Column="2" Style="{StaticResource SidebarSplitter}"
+          <Style x:Key="SidebarGroupCaption" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}"/>
+          </Style>
+        </DockPanel.Resources>
+        <DockPanel DockPanel.Dock="Top" Margin="12,8,0,8">
+          <ui:Button x:Name="NewProject" DockPanel.Dock="Right" Icon="{ui:SymbolIcon Add20}" Command="{Binding Project.NewCommand, ElementName=MainRoot}"
+                     Style="{StaticResource SubtleButton}" Padding="6" ToolTip="{DynamicResource Tabs.NewTooltip}" ToolTipService.ShowOnDisabled="True"
+                     AutomationProperties.Name="{DynamicResource Project.New}" AutomationProperties.AcceleratorKey="Ctrl+T"/>
+          <!-- Hides the whole sidebar; the rail's Projects button and Ctrl+B bring it back. -->
+          <ui:Button x:Name="HideSidebarButton" DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Padding="6"
+                     Icon="{ui:SymbolIcon PanelLeft20}" Click="HideSidebar_Click"
+                     ToolTip="{DynamicResource Navigation.HideSidebar}"
+                     AutomationProperties.Name="{DynamicResource Navigation.HideSidebar}"
+                     AutomationProperties.AcceleratorKey="Ctrl+B"/>
+          <TextBlock Text="{DynamicResource Projects.Header}" Style="{StaticResource SectionHeaderText}" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" ToolTip="{DynamicResource Projects.Header}" AutomationProperties.HeadingLevel="Level2"/>
+        </DockPanel>
+        <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" Padding="0,8,0,0" Margin="4,4,0,0">
+          <DockPanel>
+            <!-- New project is the header "+" (Ctrl+T); at the 200-unit minimum width two labelled buttons do not fit here. -->
+            <ui:Button x:Name="OpenProjectFile" HorizontalAlignment="Left" Style="{StaticResource SubtleButton}" Padding="10,6"
+                       Icon="{ui:SymbolIcon FolderOpen20}" Content="{DynamicResource Projects.OpenFile}"
+                       Command="{Binding Project.OpenCommand, ElementName=MainRoot}" Click="ProjectOpened_Click"
+                       ToolTip="{DynamicResource Projects.OpenFileTooltip}" AutomationProperties.Name="{DynamicResource Workspace.OpenProject}"
+                       AutomationProperties.AcceleratorKey="Ctrl+O"/>
+          </DockPanel>
+        </Border>
+        <ScrollViewer x:Name="ProjectSidebarScroll" Background="Transparent" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel>
+            <DockPanel Margin="12,4,4,4">
+              <TextBlock x:Name="OpenProjectsCount" DockPanel.Dock="Right" Style="{StaticResource SidebarGroupCaption}"
+                         ToolTip="{Binding OpenCountHelp, ElementName=MainRoot}" Text="{Binding OpenCountText, ElementName=MainRoot}"/>
+              <TextBlock Text="{DynamicResource Projects.Open}" Style="{StaticResource SidebarGroupCaption}" AutomationProperties.HeadingLevel="Level3"/>
+            </DockPanel>
+            <!-- Open projects (ADR-079 tabs, ADR-087 placement). Switching never changes network settings. -->
+            <TabControl x:Name="ProjectTabStrip" ItemsSource="{Binding ProjectTabs.Tabs, ElementName=MainRoot}"
+                        SelectedItem="{Binding ProjectTabs.Active, ElementName=MainRoot, Mode=TwoWay}"
+                        ItemContainerStyle="{StaticResource ProjectTabItem}" ItemTemplate="{StaticResource ProjectTabHeader}"
+                        AutomationProperties.Name="{DynamicResource Tabs.Strip}" Background="Transparent" BorderThickness="0" Padding="0">
+              <TabControl.Template>
+                <ControlTemplate TargetType="TabControl">
+                  <StackPanel IsItemsHost="True" Orientation="Vertical" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                </ControlTemplate>
+              </TabControl.Template>
+            </TabControl>
+            <StackPanel x:Name="RecentProjectsGroup" Margin="0,14,0,0"
+                        Visibility="{Binding HasRecentProjects, ElementName=MainRoot, Converter={StaticResource BoolToVis}}">
+              <TextBlock Text="{DynamicResource Projects.Recent}" Style="{StaticResource SidebarGroupCaption}" Margin="12,4,4,4"
+                         AutomationProperties.HeadingLevel="Level3"/>
+              <ItemsControl x:Name="RecentProjectsList" ItemsSource="{Binding RecentProjectItems, ElementName=MainRoot}" Focusable="False"
+                            AutomationProperties.Name="{DynamicResource Uxs.RecentProjects}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:RecentProjectItem}">
+                    <Button Style="{StaticResource RecentProjectButton}" Click="RecentProject_Click" ToolTip="{Binding Path}"
+                            AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding Path}">
+                      <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <ui:SymbolIcon Symbol="Document20" FontSize="20" Margin="0,0,12,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                          <TextBlock x:Name="RecentName" Text="{Binding Name}" FontSize="14" TextTrimming="CharacterEllipsis"
+                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                          <TextBlock Text="{Binding Caption}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis"
+                                     Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                        </StackPanel>
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+      </Border>
+      <GridSplitter x:Name="ProjectSplitter" Grid.Column="2" Style="{StaticResource SidebarSplitter}"
                     ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" KeyboardIncrement="10" Cursor="SizeWE"
                     DragCompleted="SidebarResizeCompleted" KeyUp="SidebarResizeKeyUp"
                     ToolTip="{DynamicResource Navigation.ResizeSidebar}" AutomationProperties.Name="{DynamicResource Navigation.ResizeSidebar}"/>
@@ -308,54 +409,50 @@
             <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
 
-              <!-- Browser model (owner request): the selected tab joins the page below it, which holds that project's whole workspace. -->
+              <!-- ADR-087: the project page; the open projects are listed in the sidebar, so the page has no tab joined to it. -->
               <Border x:Name="ProjectPage" Grid.Row="1" Grid.RowSpan="3" Margin="12,0,12,12" CornerRadius="8"
                       Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" IsHitTestVisible="False"/>
-              <!-- Left edge matches the page (12) so the first tab starts flush with it (owner review). -->
-              <Border x:Name="ProjectBar" Padding="0" Margin="12,8,20,0" Grid.Row="0" Background="Transparent" DataContext="{Binding Project, ElementName=MainRoot}" SizeChanged="ProjectTabHost_SizeChanged"
-                      AllowDrop="True" DragOver="ProjectBar_DragOver" Drop="ProjectBar_Drop" MouseLeftButtonDown="ProjectBar_MouseLeftButtonDown">
+              <!-- Project header (replaces the project tab row): name, unsaved state and file, Save and the project menu. -->
+              <Border x:Name="ProjectBar" Padding="0" Margin="20,8,20,4" Grid.Row="0" Background="Transparent" DataContext="{Binding Project, ElementName=MainRoot}">
                <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <Grid x:Name="ProjectTabHost" Margin="0,0,12,0" VerticalAlignment="Bottom">
-                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                 <!-- Project tabs (UI-PROJECT-TABS-01 / ADR-079). Switching tabs never changes network settings. -->
-                 <TabControl x:Name="ProjectTabStrip" Grid.Column="1" ItemsSource="{Binding ProjectTabs.Tabs, ElementName=MainRoot}"
-                             SelectedItem="{Binding ProjectTabs.Active, ElementName=MainRoot, Mode=TwoWay}"
-                             ItemContainerStyle="{StaticResource ProjectTabItem}" ItemTemplate="{StaticResource ProjectTabHeader}"
-                             AutomationProperties.Name="{DynamicResource Tabs.Strip}" MinWidth="80" Background="Transparent" BorderThickness="0" Padding="0">
-                  <TabControl.Template>
-                   <ControlTemplate TargetType="TabControl">
-                    <ScrollViewer x:Name="TabScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" CanContentScroll="False"
-                                  Focusable="False" ScrollChanged="ProjectTabScroller_ScrollChanged" PreviewMouseWheel="ProjectTabScroller_PreviewMouseWheel">
-                     <StackPanel IsItemsHost="True" Orientation="Horizontal" KeyboardNavigation.DirectionalNavigation="Cycle"/>
-                    </ScrollViewer>
-                   </ControlTemplate>
-                  </TabControl.Template>
-                 </TabControl>
-                 <ui:Button x:Name="ProjectTabList" Grid.Column="2" Icon="{ui:SymbolIcon ChevronDown20}" Style="{StaticResource SubtleButton}" Padding="6" Margin="2,0,0,0"
-                   Visibility="Collapsed" Click="ProjectTabList_Click" ToolTip="{DynamicResource Tabs.AllTabs}" AutomationProperties.Name="{DynamicResource Tabs.AllTabs}">
-                  <ui:Button.ContextMenu><ContextMenu/></ui:Button.ContextMenu>
-                 </ui:Button>
-                 <ui:Button x:Name="NewProject" Grid.Column="3" Icon="{ui:SymbolIcon Add20}" Command="{Binding NewCommand}" Style="{StaticResource SubtleButton}" Padding="6" Margin="2,0,0,0"
-                   ToolTip="{DynamicResource Tabs.NewTooltip}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{DynamicResource Project.New}"/>
-                </Grid>
-                <StackPanel x:Name="ProjectBarActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                 <ui:Button x:Name="ProjectMore" Icon="{ui:SymbolIcon MoreHorizontal20}" Style="{StaticResource SubtleButton}" Padding="6" Click="ProjectMore_Click"
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <ui:SymbolIcon Symbol="Folder20" FontSize="20" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                <DockPanel Grid.Column="1" VerticalAlignment="Center" LastChildFill="True">
+                 <TextBlock x:Name="ProjectTitle" Text="{Binding ProjectName}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"
+                            TextTrimming="CharacterEllipsis" ToolTip="{Binding ProjectName}" MaxWidth="420" Margin="0,0,12,2"
+                            AutomationProperties.HeadingLevel="Level1"/>
+                 <StackPanel x:Name="ProjectState" Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{Binding FilePath}">
+                  <StackPanel Orientation="Horizontal" Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVis}}">
+                   <Ellipse Width="7" Height="7" Fill="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" Margin="0,1,6,0"/>
+                   <TextBlock Text="{DynamicResource Projects.UnsavedState}" Style="{StaticResource CaptionText}" VerticalAlignment="Center"/>
+                   <TextBlock Text=" · " Style="{StaticResource CaptionText}" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <TextBlock x:Name="ProjectPathText" Text="{Binding FilePath}" Style="{StaticResource CaptionText}" VerticalAlignment="Center"
+                             Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis"/>
+                 </StackPanel>
+                </DockPanel>
+                <StackPanel x:Name="ProjectBarActions" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                 <ui:Button x:Name="SaveProjectButton" Style="{StaticResource SubtleButton}" Padding="10,6" Icon="{ui:SymbolIcon Save20}"
+                   Content="{DynamicResource Projects.Save}" Command="{Binding SaveCommand}"
+                   ToolTip="{DynamicResource Projects.SaveTooltip}" ToolTipService.ShowOnDisabled="True"
+                   AutomationProperties.Name="{DynamicResource Workspace.SaveProject}" AutomationProperties.AcceleratorKey="Ctrl+S"/>
+                 <ui:Button x:Name="ProjectMore" Icon="{ui:SymbolIcon MoreHorizontal20}" Style="{StaticResource SubtleButton}" Padding="6" Margin="4,0,0,0" Click="ProjectMore_Click"
                    ToolTip="{DynamicResource Workspace.MoreProject}" AutomationProperties.Name="{DynamicResource Workspace.MoreProject}">
                   <ui:Button.ContextMenu><ContextMenu>
-                   <!-- Owner request: browser-like bar with tabs and "+" only; Open/Save live here and on Ctrl+O / Ctrl+S. -->
                    <MenuItem x:Name="OpenProject" Header="{DynamicResource Workspace.OpenProject}" Icon="{ui:SymbolIcon FolderOpen20}" InputGestureText="Ctrl+O"
                      Command="{Binding OpenCommand}" Click="ProjectOpened_Click"/>
                    <MenuItem x:Name="SaveProject" Header="{DynamicResource Workspace.SaveProject}" Icon="{ui:SymbolIcon Save20}" InputGestureText="Ctrl+S"
                      Command="{Binding SaveCommand}"/>
                    <MenuItem Header="{DynamicResource Project.SaveAs}" Command="{Binding SaveAsCommand}"/>
+                   <MenuItem Header="{DynamicResource Tabs.Rename}" InputGestureText="F2" Click="ProjectMenuRename_Click"/>
                    <Separator/>
                    <MenuItem Header="{DynamicResource Workspace.ManageProject}" Click="OpenProjectClick"/>
                    <MenuItem x:Name="ReopenClosedMenu" Header="{DynamicResource Tabs.ReopenClosed}" InputGestureText="Ctrl+Shift+T" Click="ReopenClosed_Click"/>
                    <MenuItem x:Name="DraftsFolderMenu" Header="{DynamicResource Tabs.ShowDrafts}" Click="ShowDrafts_Click"/>
-                   <MenuItem x:Name="RecentProjectsMenu" Header="{DynamicResource Uxs.RecentProjects}"/>
                    <MenuItem Header="{DynamicResource Uxs.ClearRecent}" Command="{Binding ClearRecentCommand}"/>
                    <MenuItem Header="{DynamicResource Apply.Recovery}" Click="Recovery_Click"/>
+                   <Separator/>
+                   <MenuItem Header="{DynamicResource Tabs.Close}" InputGestureText="Ctrl+W" Click="ProjectMenuClose_Click"/>
                   </ContextMenu></ui:Button.ContextMenu>
                  </ui:Button>
                 </StackPanel>
@@ -404,21 +501,55 @@
             </TabItem.Header>
             <ScrollViewer x:Name="RightPanel" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
              <StackPanel Margin="16,16,16,16">
-              <StackPanel Style="{StaticResource SelectedAdapterSection}">
-              <!-- ── Adapter header: name, then its live settings as plain facts ── -->
-              <Grid>
+              <!-- ── Adapter header (ADR-087): the adapter is chosen here; the picker stays visible without a selection ── -->
+              <Grid x:Name="AdapterHeader" Margin="0,0,0,2">
                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-               <TextBlock x:Name="AdapterHeading" Text="{Binding SelectedAdapter.Name}" Style="{StaticResource PageTitleText}"
-                          TextWrapping="Wrap" TextTrimming="None" AutomationProperties.HeadingLevel="Level1"/>
+               <StackPanel>
+                <TextBlock Text="{DynamicResource Adapters.PickerLabel}" Style="{StaticResource CaptionText}" Margin="1,0,0,0"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                <ToggleButton x:Name="AdapterPicker" Style="{StaticResource AdapterPickerToggle}" Margin="-5,0,0,0"
+                              ToolTip="{DynamicResource Adapters.PickerTooltip}"
+                              AutomationProperties.Name="{Binding Text, ElementName=AdapterHeading}"
+                              AutomationProperties.HelpText="{DynamicResource Adapters.PickerTooltip}">
+                 <DockPanel>
+                  <ui:SymbolIcon DockPanel.Dock="Right" Symbol="ChevronDown20" FontSize="18" Margin="10,4,0,0" VerticalAlignment="Center"
+                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                  <TextBlock x:Name="AdapterHeading" TextWrapping="Wrap" TextTrimming="None" AutomationProperties.HeadingLevel="Level2">
+                   <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource PageTitleText}">
+                    <Setter Property="Text" Value="{Binding SelectedAdapter.Name}"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding SelectedAdapter}" Value="{x:Null}">
+                     <Setter Property="Text" Value="{DynamicResource Adapters.PickerNone}"/>
+                    </DataTrigger></Style.Triggers>
+                   </Style></TextBlock.Style>
+                  </TextBlock>
+                 </DockPanel>
+                </ToggleButton>
+                <Popup x:Name="AdapterPickerPopup" PlacementTarget="{Binding ElementName=AdapterPicker}" Placement="Bottom" VerticalOffset="4"
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="None"
+                       IsOpen="{Binding IsChecked, ElementName=AdapterPicker, Mode=TwoWay}"
+                       Opened="AdapterPickerPopup_Opened" Closed="AdapterPickerPopup_Closed">
+                 <Border Background="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+                         BorderThickness="1" CornerRadius="8" Padding="2" Width="380" MaxHeight="460" Margin="0,0,16,16"
+                         PreviewKeyDown="AdapterPickerPopup_PreviewKeyDown">
+                  <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.28" Direction="270"/></Border.Effect>
+                  <views:AdapterListPanel x:Name="AdapterPickerList" AdapterChosen="AdapterPickerList_AdapterChosen"/>
+                 </Border>
+                </Popup>
+               </StackPanel>
                <!-- ADR-085: opens the Network tests page for this adapter; nothing is sent until Run test. -->
-               <ui:Button x:Name="TestConnection" Grid.Column="1" Style="{StaticResource SubtleButton}" Padding="10,6"
-                          Margin="12,0,0,0" VerticalAlignment="Top" Icon="{ui:SymbolIcon Pulse20}"
+               <ui:Button x:Name="TestConnection" Grid.Column="1" Padding="10,6"
+                          Margin="12,14,0,0" VerticalAlignment="Top" Icon="{ui:SymbolIcon Pulse20}"
                           Content="{DynamicResource Workspace.TestConnection}"
                           ToolTip="{DynamicResource Workspace.TestConnectionTooltip}"
                           AutomationProperties.Name="{DynamicResource Workspace.TestConnection}"
                           AutomationProperties.HelpText="{DynamicResource Workspace.TestConnectionTooltip}"
-                          Click="TestConnection_Click"/>
+                          Click="TestConnection_Click">
+                <ui:Button.Style><Style TargetType="ui:Button" BasedOn="{StaticResource SubtleButton}">
+                 <Style.Triggers><DataTrigger Binding="{Binding SelectedAdapter}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                </Style></ui:Button.Style>
+               </ui:Button>
               </Grid>
+              <StackPanel Style="{StaticResource SelectedAdapterSection}">
               <TextBlock Text="{Binding SelectedAdapter.Description}"
                          TextWrapping="Wrap" ToolTip="{Binding SelectedAdapter.Description}" Margin="0,2,0,4">
                <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">

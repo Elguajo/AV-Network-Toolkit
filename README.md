@@ -50,7 +50,7 @@ Binaries are unsigned. Verify the download against the release's `SHA256SUMS.txt
 ## Quick start
 
 1. **Select the adapter connected to your equipment.** Check its name and current IP, subnet, gateway and DNS in the workspace.
-2. **Create a network profile.** Choose **Add Profile** in the open project. Profiles belong to the project and apply to the adapter selected on the left. Enter the address the **computer** should use, or start from a vendor preset. To try an address without keeping it, use **Apply once** in the same form.
+2. **Create a network profile.** Choose **Add Profile** in the open project. Profiles belong to the project and apply to the adapter chosen under **Network adapter** at the top of the page. Enter the address the **computer** should use, or start from a vendor preset. To try an address without keeping it, use **Apply once** in the same form.
 3. **Apply deliberately.** Use the adapter-named Apply action, review current and requested settings, then confirm. Windows requests elevation for the change; unsupported configurations are blocked with a reason.
 4. **Add the equipment.** In **Device interfaces**, save its HTTP/HTTPS URL and optionally associate a project profile. Keep the entry, then save the project.
 5. **Open or diagnose.** Use **Open Web Interface** to open the link. Choose **Apply & Open** when the associated profile should be reviewed and applied first, or open **Network tests** to check a specific destination.
@@ -64,7 +64,7 @@ Explore the [example project](examples/project.avnet.json) to see the file struc
 | Area | What you can do |
 |---|---|
 | **Network profiles** | Save static IPv4 or DHCP presets, subnet/prefix, gateway and primary/secondary DNS in the open project. The first five apply with Ctrl+1–5 and appear in the tray. Older JSON profile lists can be imported into a project. |
-| **AV projects** | Keep profiles and device entries in a versioned JSON file; several projects can be open as tabs. Unsaved tabs are kept between runs. |
+| **AV projects** | Keep profiles and device entries in a versioned JSON file; several projects can be open at once in the **Projects** list on the left, with recent files below them. Unsaved projects are kept between runs. |
 | **Device interfaces** | Search and group equipment links. Preserve full HTTP/HTTPS URLs, including ports, paths, queries and fragments; optionally link a network profile. |
 | **Apply and recovery** | Review a named adapter's current/requested state, confirm changes and verify the observed result. Supported original settings are journaled for separately confirmed recovery. |
 | **Network tests** | Run four-request, continuous or single-request Ping, or a TCP check against one port. Open it from the rail or with **Test connection** beside the adapter name, which selects that adapter (and its source IPv4 when it has only one); otherwise choose the adapter/source explicitly. A separate window is also available. |

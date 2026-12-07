@@ -55,7 +55,7 @@ internal static partial class Program
         var host = (Grid)window.FindName("ToolPageHost");
         var page = (FrameworkElement)window.FindName("ToolPage");
         var rail = (FrameworkElement)window.FindName("NavigationRail");
-        var sidebar = (FrameworkElement)window.FindName("AdapterSidebar");
+        var sidebar = (FrameworkElement)window.FindName("ProjectSidebar");
         var workspace = (FrameworkElement)window.FindName("WorkspaceSurface");
         var popOut = (Button)window.FindName("ToolPopOut");
         try
@@ -114,7 +114,7 @@ internal static partial class Program
             var run = tests.RunSelectedTestAsync(); Until(() => delay.Entered);
             Capture(window, Path.Combine(output, $"tool-tests-{suffix}.png"));
 
-            ((RadioButton)window.FindName("RailAdapters")).IsChecked = true; Pump();
+            ((RadioButton)window.FindName("RailProjects")).IsChecked = true; Pump();
             if (!workspace.IsVisible || !sidebar.IsVisible || page.IsVisible || !window.AreTestsRunning || !window.IsMdnsListening
                 || !ReferenceEquals(window.Project, project) || main.SelectedAdapter.EditIp != "192.0.2.42")
                 throw new Exception("Returning to Adapters lost sidebar, active work or draft state.");

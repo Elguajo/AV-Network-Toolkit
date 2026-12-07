@@ -114,17 +114,6 @@ namespace NetworkProfileManager
         {
             if (sender is not FrameworkElement button || button.ContextMenu == null) return;
             button.ContextMenu.DataContext = Project;
-            RecentProjectsMenu.Items.Clear();
-            foreach (string path in Project.RecentProjects)
-            {
-                var item = new System.Windows.Controls.MenuItem { Header = path.Replace("_", "__"), ToolTip = path };
-                item.Click += (_, _) =>
-                {
-                    if (ProjectTabs.OpenPath(path)) ProjectOpened_Click(this, new RoutedEventArgs());
-                };
-                RecentProjectsMenu.Items.Add(item);
-            }
-            RecentProjectsMenu.IsEnabled = RecentProjectsMenu.Items.Count > 0;
             ReopenClosedMenu.IsEnabled = ProjectTabs.HasClosedTabs;
             DraftsFolderMenu.IsEnabled = ProjectTabs.PersistsSession;
             button.ContextMenu.PlacementTarget = button;

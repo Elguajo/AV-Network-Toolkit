@@ -34,7 +34,7 @@ Anyone with the JSON file, its temporary save payload, backup or another copy ca
 
 ## Local and project profiles
 
-A profile describes the **computer's adapter configuration**, not the device's own address. Every profile belongs to the open project (one list per project tab) and applies to the adapter selected on the left. **Ctrl+1 … Ctrl+5** and the tray menu use the first five profiles of the active tab. Unsaved project tabs are kept between runs; save the project file to keep a copy you can move or share.
+A profile describes the **computer's adapter configuration**, not the device's own address. Every profile belongs to the open project and applies to the adapter chosen under **Network adapter** at the top of the page (click the adapter name to pick another; choosing changes no settings). The **Projects** list on the left shows the open projects (unsaved ones have a dot; hover for ×, right-click for Save, Rename, Close and more) and, below them, **Recent** project files; click one to open it. **Ctrl+1 … Ctrl+5** and the tray menu use the first five profiles of the active project. Unsaved projects are kept between runs; save the project file to keep a copy you can move or share.
 
 Select the connected adapter before applying a profile. A project adapter hint does not silently choose a NIC on another computer. The highlighted **Selected** profile matches the adapter's reported static fields; it is not an edit selection or a reachability test.
 
@@ -95,7 +95,7 @@ Recovery is **best effort, non-atomic and can fail**. Restoring DHCP restores po
 
 ## Diagnostics and discovery
 
-Choose **IP Scanner**, **mDNS Discovery**, **Network tests** or **Link-Local** on the navigation rail to open its page. **Adapters** returns to your project and adapter list. Running scans, tests and listeners continue when you change pages. The scanner and Network tests can also open an independent copy with **Open in separate window**. For Network tests, select a source in the new window before running a test.
+Choose **IP Scanner**, **mDNS Discovery**, **Network tests** or **Link-Local** on the navigation rail to open its page. **Projects** returns to your project and the project list. Running scans, tests and listeners continue when you change pages. The scanner and Network tests can also open an independent copy with **Open in separate window**. For Network tests, select a source in the new window before running a test.
 
 To test from the adapter you are looking at, choose **Test connection** beside its name. The Network tests page opens with that adapter selected, and with its source IPv4 when the adapter has only one. Enter the destination and choose Run test. If a test is already running, the page is only shown.
 
@@ -112,7 +112,7 @@ Opening or expanding a diagnostic tool does not start a test. Choose the interfa
 
 Source binding and Windows route prediction do not prove physical packet egress. A Ping failure does not prove a device is offline; a successful TCP connection does not validate HTTP/TLS. Hostnames use Windows DNS and may query another interface; literal IPv4 avoids that lookup. mDNS advertisements are untrusted observations, and an empty list does not prove there are no devices.
 
-Confirmed system filters and idle built-in WAN/debug entries are hidden from the main/tray adapter list by default. Open **… (Adapter list options)** beside Refresh in the Network Adapters header and enable **Show all adapters** to reveal the existing underlying list; it does not disable, remove or configure a Windows interface. Working virtual, disconnected and unknown adapters remain available. If a selected adapter disappears or is hidden, choose its replacement explicitly.
+Confirmed system filters and idle built-in WAN/debug entries are hidden from the main/tray adapter list by default. Open the **Network adapter** picker at the top of the page and enable **Show all adapters** at the bottom of the list to reveal the existing underlying list; it does not disable, remove or configure a Windows interface. Working virtual, disconnected and unknown adapters remain available. If a selected adapter disappears or is hidden, choose its replacement explicitly.
 
 DOC-R01 was traced to timing in the automated smoke check: it sampled the send count before WPF finished hiding the window. The synchronized check now verifies cancellation, completion and no restart on Show for both windows; application code is unchanged. [Investigation and limits](testing/DIAGNOSTIC_HIDE_REVIEW.md). Real-network/manual acceptance remains pending; see the [release limitations](releases/v1.1.3.md#known-limitations).
 

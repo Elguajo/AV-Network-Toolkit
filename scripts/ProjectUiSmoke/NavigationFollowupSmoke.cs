@@ -31,7 +31,7 @@ internal static partial class Program
                 var statePath = Path.Combine(root, "window_layout.json");
                 var window = Create(new WindowLayoutStore(statePath)); window.Show(); Pump();
                 window.Width = 1060; window.Height = 720; window.Left = 90; window.Top = 70; Pump();
-                var splitter = (GridSplitter)window.FindName("AdapterSplitter");
+                var splitter = (GridSplitter)window.FindName("ProjectSplitter");
                 DragNavigation(splitter, 80); Pump(); window.IsSidebarExpanded = false;
                 window.Hide(); Pump();
                 var saved = new WindowLayoutStore(statePath).Load() ?? throw new Exception("Layout did not save on tray hide.");
@@ -46,7 +46,7 @@ internal static partial class Program
                 restored.WindowState = WindowState.Minimized; Pump(); restored.Hide(); Pump(); restored.ShowFromTray(); Pump();
                 if (restored.WindowState != WindowState.Maximized) throw new Exception("Tray restore lost the last maximized state.");
                 restored.WindowState = WindowState.Normal; Pump(); restored.IsSidebarExpanded = true; Pump();
-                var sidebar = (FrameworkElement)restored.FindName("AdapterSidebar");
+                var sidebar = (FrameworkElement)restored.FindName("ProjectSidebar");
                 if (Math.Abs(restored.Width - 1060) > 2 || Math.Abs(sidebar.ActualWidth - 320) > 1)
                     throw new Exception("Normal size or preferred sidebar width did not survive a new window.");
                 var expectedPosition = saved.Place(WindowScreenPlacement.WorkArea(WindowScreenPlacement.CurrentMonitor(restored)), WindowScreenPlacement.WindowDpi(restored));
