@@ -14,10 +14,43 @@ public sealed class ElevatedApplySessionTests
     private static ProjectApplyRequest Request() => new(1, Guid.NewGuid(), DateTimeOffset.UtcNow.AddMinutes(2),
         ProjectApplyTests.Snapshot(), ProjectApplyTests.Intent());
 
+    // The worker's end of the pipe. Counts reads so a test can wait until the worker is
+    // really idle (waiting for the next request) before simulating that it ended.
+    private sealed class ObservedStream(Stream inner) : Stream
+    {
+        private int _started, _finished;
+        internal bool ReadPending => Volatile.Read(ref _started) > Volatile.Read(ref _finished);
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref _started);
+            try { return await inner.ReadAsync(buffer, cancellationToken); }
+            finally { Interlocked.Increment(ref _finished); }
+        }
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+            => ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+            => inner.WriteAsync(buffer, cancellationToken);
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+            => inner.WriteAsync(buffer, offset, count, cancellationToken);
+        public override Task FlushAsync(CancellationToken cancellationToken) => inner.FlushAsync(cancellationToken);
+        public override bool CanRead => inner.CanRead;
+        public override bool CanSeek => false;
+        public override bool CanWrite => inner.CanWrite;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() => inner.Flush();
+        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
+        public override void Write(byte[] buffer, int offset, int count) => inner.Write(buffer, offset, count);
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        protected override void Dispose(bool disposing) { if (disposing) inner.Dispose(); base.Dispose(disposing); }
+    }
+
     private sealed class Worker : IElevatedWorkerChannel
     {
         private readonly NamedPipeServerStream _server;
         private readonly NamedPipeClientStream _client;
+        private ObservedStream? _observed;
         internal readonly TaskCompletionSource ParentExit = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal readonly List<Guid> Requests = new();
         internal readonly List<bool> Boundaries = new();
@@ -38,7 +71,8 @@ public sealed class ElevatedApplySessionTests
             var wait = _server.WaitForConnectionAsync(cancellation);
             await _client.ConnectAsync(cancellation);
             await wait;
-            Serving = Task.Run(() => ProjectApplyElevation.ServeAsync(_client, async (request, boundary) =>
+            _observed = new ObservedStream(_client);
+            Serving = Task.Run(() => ProjectApplyElevation.ServeAsync(_observed, async (request, boundary) =>
             {
                 Requests.Add(request.OperationId);
                 Boundaries.Add(await boundary("Address"));
@@ -52,8 +86,21 @@ public sealed class ElevatedApplySessionTests
             try { await Serving.WaitAsync(grace); } catch { }
             return Serving.IsCompleted;
         }
-        // Simulates the elevated process ending while idle.
-        internal Task<int> EndIdle() { _client.Dispose(); return Serving!; }
+        // Simulates the elevated process ending while idle. The session returns as soon as it
+        // has read the result, while the worker may still be flushing it; a real process ends
+        // on its own, so wait until the worker is waiting for the next request (CI run
+        // 47504986666 disposed the pipe mid-flush: ObjectDisposedException in WriteAsync).
+        internal async Task<int> EndIdle()
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(10);
+            while (_observed is not { ReadPending: true } && !Serving!.IsCompleted)
+            {
+                if (DateTime.UtcNow > deadline) throw new TimeoutException("Worker never became idle.");
+                await Task.Delay(5);
+            }
+            _client.Dispose();
+            return await Serving!;
+        }
         internal Task RawWriteAsync(byte[] frame) => _server.WriteAsync(frame).AsTask();
         public void Dispose() { _server.Dispose(); if (!IgnoreClose) _client.Dispose(); }
     }
