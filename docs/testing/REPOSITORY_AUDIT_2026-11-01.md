@@ -29,7 +29,7 @@ P1 means address before stable acceptance or normal reliance on the affected rec
 
 ### A26-01 — failed backup still deletes the source
 
-Location: [ProfileRepository](../../app/Services/ProfileRepository.cs), lines 48–51; [HistoryRepository](../../app/Services/HistoryRepository.cs), lines 61–64. Both `Load` methods catch any read/parse failure, call `BackupAndReset`, then return an empty list. `BackupAndReset` suppresses a failed `File.Copy` and still deletes the source. Existing `.bak` files are also overwritten on later corruption.
+Location: `ProfileRepository` (removed in `954cc87`, ADR-081), lines 48–51; [HistoryRepository](../../app/Services/HistoryRepository.cs), lines 61–64. Both `Load` methods catch any read/parse failure, call `BackupAndReset`, then return an empty list. `BackupAndReset` suppresses a failed `File.Copy` and still deletes the source. Existing `.bak` files are also overwritten on later corruption.
 
 Controlled reproduction: write invalid fixture JSON and create a directory at the `.bak` path. The copy fails deterministically; loading deletes the original and produces no backup file. Reproduced separately for profiles and history. No user data was read or deleted.
 
@@ -85,7 +85,7 @@ Fix the completion contract without overwriting existing destination data. Disti
 
 ### A26-07 — inconsistent current-profile evidence in the tray
 
-Location: [ProfileViewModel.IsActive](../../app/ViewModels/ProfileViewModel.cs), lines 68–84; [tray use](../../app/Views/TrayPopupWindow.xaml.cs), line 56; compare [ProfileCurrentConverter](../../app/Converters/ProfileCurrentConverter.cs), lines 11–30.
+Location: `ProfileViewModel.IsActive` (removed in `954cc87`, ADR-081), lines 68–84; [tray use](../../app/Views/TrayPopupWindow.xaml.cs), line 56; compare [ProfileCurrentConverter](../../app/Converters/ProfileCurrentConverter.cs), lines 11–30.
 
 Controlled reproduction: same static IP/mask/gateway/primary DNS, different secondary DNS. Tray `IsActive` = true while the main converter = false. The tray ignores secondary DNS and also treats missing current primary DNS as sufficient to match; DHCP matches are less strict than the main presentation. This is a misleading checkmark, not evidence that any network command ran. Reuse one explicit evidence rule across surfaces while retaining reapply.
 

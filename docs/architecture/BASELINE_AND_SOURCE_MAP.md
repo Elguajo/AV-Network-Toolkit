@@ -26,9 +26,9 @@ The investigation was read-only. The user subsequently authorized documentation 
 |---|---|---|
 | Startup | [App.xaml.cs](../../app/App.xaml.cs), `OnStartup` | Dispatch `--run-netsh` before normal UI; otherwise migration, language/theme, tray and monitor |
 | UI orchestration | [MainViewModel.cs](../../app/ViewModels/MainViewModel.cs), constructor / `Refresh` | Concrete services, enumeration, per-adapter profiles/history; restore selection by name with first-adapter fallback |
-| Profile model/state | [IpProfile.cs](../../app/Models/IpProfile.cs), [AdapterViewModel.cs](../../app/ViewModels/AdapterViewModel.cs), [ProfileViewModel.cs](../../app/ViewModels/ProfileViewModel.cs) | ID/name/IP/mask/gateway/DHCP/two DNS/creation time; edit validation, slots and active display |
-| Profile editor | [AddProfileDialog.xaml.cs](../../app/Views/AddProfileDialog.xaml.cs), `Save_Click`; [ProfilePanel.xaml.cs](../../app/Views/ProfilePanel.xaml.cs) | Create/edit dialog returns a new `IpProfile`, including on edit |
-| Persistence | [ProfileRepository.cs](../../app/Services/ProfileRepository.cs), `Load` / `Save` | JSON list, sanitized filename, save limit five; direct writes, best-effort corruption backup/reset |
+| Profile model/state | [IpProfile.cs](../../app/Models/IpProfile.cs), [AdapterViewModel.cs](../../app/ViewModels/AdapterViewModel.cs), `ProfileViewModel.cs` (removed in `954cc87`, ADR-081) | ID/name/IP/mask/gateway/DHCP/two DNS/creation time; edit validation, slots and active display |
+| Profile editor | `AddProfileDialog.xaml.cs` (removed in `954cc87`, ADR-081), `Save_Click`; [ProfilePanel.xaml.cs](../../app/Views/ProfilePanel.xaml.cs) | Create/edit dialog returns a new `IpProfile`, including on edit |
+| Persistence | `ProfileRepository.cs` (removed in `954cc87`, ADR-081), `Load` / `Save` | JSON list, sanitized filename, save limit five; direct writes, best-effort corruption backup/reset |
 | Paths | [AppPaths.cs](../../app/Helpers/AppPaths.cs), `DataDirectory` / `MigrateLegacyDataIfPresent` | LocalAppData, test override; one-shot legacy copy without deleting old files |
 | Import/export | `MainViewModel.ImportProfiles` / `ExportProfiles` | User-picked JSON array; duplicate-name/validation/count filtering on import; no project schema/version |
 | Apply | `MainViewModel.ApplyAsync` / `ApplyProfileAsync` / `ApplyCoreAsync` | Capture target alias/settings; batch, append history, success notification, refresh |
