@@ -40,3 +40,8 @@ Humanizer v2.14.1 LICENSE (https://github.com/Humanizr/Humanizer/blob/v2.14.1/LI
 - ByteSize (https://github.com/omar/ByteSize), Copyright (c) 2013-2014 Omar Khudeira (http://omar.io) — MIT.
 
 The MIT permission and disclaimer above apply to these credits. Keep this notice with distributed build/publish output.
+
+## WPF UI (AUD-04, 2026-12-07)
+
+- WPF-UI 4.3.0 and its dependency WPF-UI.Abstractions 4.3.0 (https://github.com/lepoco/wpfui, source commit 153baadeaf475875a81a4605881ca5c2dbe53972).
+- Both package nuspecs declare MIT: "Copyright (C) 2021-2026 Leszek Pomianowski and WPF UI Contributors". The MIT permission and disclaimer above apply. Keep this notice with distributed build/publish output.
