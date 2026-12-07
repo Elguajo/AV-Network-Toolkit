@@ -28,6 +28,7 @@ internal static partial class Program
         PresentationTraceSources.DataBindingSource.Listeners.Add(new TextWriterTraceListener(errors));
         PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        NetworkProfileManager.Helpers.NumberBoxLayoutFix.Register(); // as App startup does (AUD-04)
         // Match a real WPF event's continuation owner without running App startup.
         System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         app.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ThemesDictionary { Theme = Wpf.Ui.Appearance.ApplicationTheme.Dark });

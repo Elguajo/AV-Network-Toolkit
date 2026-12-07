@@ -94,7 +94,7 @@ Owner instruction, 2026-10-31: **all new buttons, windows and other interface el
 
 ## Source of truth
 
-- [Shared styles](app/Themes/Styles.xaml), WPF-UI 4.2.0 theme/control dictionaries in [App.xaml](app/App.xaml).
+- [Shared styles](app/Themes/Styles.xaml), WPF-UI 4.3.0 theme/control dictionaries in [App.xaml](app/App.xaml).
 - [Main window](app/MainWindow.xaml): Mica navigation, content surface, title-bar tools.
 - [Profile editor](app/Views/ProjectProfilesPanel.xaml): in-page expander below the profile list (ADR-084) with labelled inputs and Cancel / Keep profile in project actions.
 - [Settings](app/Views/ThemeSettingsWindow.xaml) and [scanner](app/Views/IpScannerWindow.xaml): secondary windows, cards, controls and command hierarchy.

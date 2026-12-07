@@ -73,6 +73,7 @@ namespace NetworkProfileManager
             RegisterFaultHandlers();
             base.OnStartup(e);
             Helpers.SmoothWheelScrolling.Register();
+            Helpers.NumberBoxLayoutFix.Register();
 
             // Debug-only screenshot fixture: invented data in a throwaway folder,
             // and nothing below may touch the user's real data or Run entry.

@@ -83,6 +83,15 @@ internal static partial class Program
             scanner.ViewModel.Results.Add(row);
             Descendants(scanner).OfType<DataGrid>().Single().SelectedItem = row;
             Pump();
+            // AUD-04: WPF-UI 4.3.0's hidden compact-spin Flyout must not take the number's width.
+            foreach (var box in Descendants(scanner).OfType<Wpf.Ui.Controls.NumberBox>())
+            {
+                var numberHost = (FrameworkElement)box.Template.FindName("PART_ContentHost", box);
+                var text = new System.Windows.Media.FormattedText(box.Text, System.Globalization.CultureInfo.InvariantCulture, box.FlowDirection,
+                    new System.Windows.Media.Typeface(box.FontFamily, box.FontStyle, box.FontWeight, box.FontStretch), box.FontSize, box.Foreground, 1.0);
+                if (numberHost.ActualWidth < text.Width)
+                    throw new Exception($"Scanner number '{box.Text}' is clipped: {numberHost.ActualWidth:N1} px for {text.Width:N1} px of text.");
+            }
             Capture(window, Path.Combine(output, $"tool-scanner-{suffix}.png"));
             var stage = Descendants(scanner).OfType<Button>().Single(button => button.Command == scanner.ViewModel.StageIpCommand);
             DeviceClick(stage);
