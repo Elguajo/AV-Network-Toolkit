@@ -92,17 +92,30 @@ public sealed class ElevatedApplySessionTests
         // 47504986666 disposed the pipe mid-flush: ObjectDisposedException in WriteAsync).
         internal async Task<int> EndIdle()
         {
+            await WaitIdleAsync();
+            _client.Dispose();
+            return await Serving!;
+        }
+        internal async Task WaitIdleAsync()
+        {
             var deadline = DateTime.UtcNow.AddSeconds(10);
             while (_observed is not { ReadPending: true } && !Serving!.IsCompleted)
             {
                 if (DateTime.UtcNow > deadline) throw new TimeoutException("Worker never became idle.");
                 await Task.Delay(5);
             }
-            _client.Dispose();
-            return await Serving!;
         }
         internal Task RawWriteAsync(byte[] frame) => _server.WriteAsync(frame).AsTask();
-        public void Dispose() { _server.Dispose(); if (!IgnoreClose) _client.Dispose(); }
+        // The application can close only its own end; the worker's end belongs to the
+        // elevated process and closes when that process ends (CI run 47860146085 disposed
+        // it mid-flush: ObjectDisposedException in WriteAsync).
+        public void Dispose()
+        {
+            _server.Dispose();
+            if (IgnoreClose) return;
+            if (Serving == null) _client.Dispose();
+            else Serving.ContinueWith(_ => _client.Dispose(), TaskScheduler.Default);
+        }
     }
 
     private sealed class Host
@@ -197,11 +210,13 @@ public sealed class ElevatedApplySessionTests
         var host = new Host();
         await host.Session.ExecuteAsync(Request(), default);
         var worker = host.Started[0];
+        await worker.WaitIdleAsync(); // an idle worker, not one still flushing its last result
         worker.ParentExit.SetResult();
         Assert.Equal(0, await worker.Serving!.WaitAsync(TimeSpan.FromSeconds(5)));
 
         var closing = new Host();
         await closing.Session.ExecuteAsync(Request(), default);
+        await closing.Started[0].WaitIdleAsync();
         closing.Session.Close();
         Assert.Equal(0, await closing.Started[0].Serving!.WaitAsync(TimeSpan.FromSeconds(5)));
         await Assert.ThrowsAsync<IOException>(() => closing.Session.ExecuteAsync(Request(), default));
