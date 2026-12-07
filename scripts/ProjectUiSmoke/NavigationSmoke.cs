@@ -276,24 +276,41 @@ internal static partial class Program
             var marker = (Border)splitter.Template.FindName("Divider", splitter);
             var scrollbar = Descendants(list).OfType<ScrollBar>().Single(s => s.Orientation == Orientation.Vertical);
             var workspace = (FrameworkElement)window.FindName("WorkspaceSurface");
-            void MoveTo(FrameworkElement control, Point offset)
+            // AUD-13: one SetCursorPos can lose its mouse move (for example when real input arrives
+            // at the same moment), so keep placing the pointer until WPF reports the expected hover.
+            void MoveTo(FrameworkElement control, Point offset, Func<bool> arrived)
             {
-                var point = control.PointToScreen(offset);
-                if (!NavigationSetCursorPos((int)point.X, (int)point.Y)) throw new Exception("Cannot move pointer within fixture.");
-                Pump(); Mouse.Synchronize(); Pump();
+                var deadline = DateTime.UtcNow.AddSeconds(10);
+                do
+                {
+                    var point = control.PointToScreen(offset);
+                    if (!NavigationSetCursorPos((int)point.X, (int)point.Y)) throw new Exception("Cannot move pointer within fixture.");
+                    Pump(); Mouse.Synchronize();
+                    var settle = DateTime.UtcNow.AddMilliseconds(250);
+                    while (!arrived() && DateTime.UtcNow < settle) { Pump(); Thread.Sleep(5); }
+                }
+                while (!arrived() && DateTime.UtcNow < deadline);
+                if (!arrived()) throw new Exception($"Pointer did not reach {control.Name} within the fixture.");
+                Pump();
+            }
+            // Reveal opacity may be set on the next layout or render pass; wait for it, then judge it.
+            bool Settles(Func<bool> condition)
+            {
+                var deadline = DateTime.UtcNow.AddSeconds(2);
+                while (!condition() && DateTime.UtcNow < deadline) { Pump(); Thread.Sleep(5); }
+                return condition();
             }
             toggle.Focus();
-            MoveTo(workspace, new Point(100, 100));
-            Until(() => !splitter.IsMouseOver && !list.IsMouseOver);
-            if (marker.Opacity != 0 || scrollbar.Opacity != 0) throw new Exception("Idle divider or scrollbar remains visible.");
+            MoveTo(workspace, new Point(100, 100), () => !splitter.IsMouseOver && !list.IsMouseOver);
+            if (!Settles(() => marker.Opacity == 0 && scrollbar.Opacity == 0)) throw new Exception("Idle divider or scrollbar remains visible.");
             Capture(window, Path.Combine(output, $"navigation-idle-{theme}.png"));
-            MoveTo(list, new Point(60, 40)); Until(() => list.IsMouseOver);
-            if (scrollbar.Opacity != 1) throw new Exception("Project list scrollbar did not reveal on pointer hover.");
-            MoveTo(splitter, new Point(3, 120)); Until(() => splitter.IsMouseOver);
-            if (marker.Opacity != 1 || splitter.Cursor != Cursors.SizeWE) throw new Exception("Resize target did not reveal/highlight with a resize cursor.");
+            MoveTo(list, new Point(60, 40), () => list.IsMouseOver);
+            if (!Settles(() => scrollbar.Opacity == 1)) throw new Exception("Project list scrollbar did not reveal on pointer hover.");
+            MoveTo(splitter, new Point(3, 120), () => splitter.IsMouseOver);
+            if (!Settles(() => marker.Opacity == 1) || splitter.Cursor != Cursors.SizeWE) throw new Exception("Resize target did not reveal/highlight with a resize cursor.");
             Capture(window, Path.Combine(output, $"navigation-hover-{theme}.png"));
-            MoveTo(workspace, new Point(100, 100)); Until(() => !splitter.IsMouseOver);
-            if (marker.Opacity != 0 || scrollbar.Opacity != 0) throw new Exception("Idle reveal controls did not disappear after pointer exit.");
+            MoveTo(workspace, new Point(100, 100), () => !splitter.IsMouseOver && !list.IsMouseOver);
+            if (!Settles(() => marker.Opacity == 0 && scrollbar.Opacity == 0)) throw new Exception("Idle reveal controls did not disappear after pointer exit.");
             splitter.Focus(); Pump();
             if (marker.Opacity != 1) throw new Exception("Keyboard focus did not reveal the resize target.");
             Capture(window, Path.Combine(output, $"navigation-resize-focus-{theme}.png"));

@@ -145,11 +145,9 @@ public sealed class DevicePasswordTests : IDisposable
     [Fact]
     public void V2ExampleAcceptedAndV1ExampleRetainsVersion()
     {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "AVNetworkToolkit.sln"))) directory = directory.Parent;
-        var data = ProjectJson.Parse(File.ReadAllText(Path.Combine(directory!.FullName, "examples", "project.avnet.v2.json")));
+        var data = ProjectJson.Parse(File.ReadAllText(TestPaths.Combine("examples", "project.avnet.v2.json")));
         Assert.Equal(2, data.SchemaVersion); Assert.Equal("SYNTHETIC-EXAMPLE-ONLY", data.Devices[0].Password);
-        var old = ProjectJson.Parse(File.ReadAllText(Path.Combine(directory.FullName, "examples", "project.avnet.json")));
+        var old = ProjectJson.Parse(File.ReadAllText(TestPaths.Combine("examples", "project.avnet.json")));
         Assert.Equal(1, old.SchemaVersion);
     }
     [Fact]

@@ -14,9 +14,7 @@ public class NativeDialogGuardTests
     [Fact]
     public void ProductCodeUsesNoSystemMessageBoxOutsideTheUpdateWorker()
     {
-        var dir = new DirectoryInfo(System.AppContext.BaseDirectory);
-        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "AVNetworkToolkit.sln"))) dir = dir.Parent;
-        var app = Path.Combine(dir?.FullName ?? throw new DirectoryNotFoundException("AVNetworkToolkit.sln not found"), "app");
+        var app = TestPaths.Combine("app");
         var sep = Path.DirectorySeparatorChar;
         var offenders = Directory.EnumerateFiles(app, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(sep + "obj" + sep) && !f.Contains(sep + "bin" + sep))

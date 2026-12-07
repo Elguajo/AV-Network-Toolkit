@@ -21,6 +21,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- AUD-13: tests that read repository files find the root here, not by walking up from the output folder. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="RepositoryRoot" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\app\NetworkProfileManager.csproj" />
   </ItemGroup>
